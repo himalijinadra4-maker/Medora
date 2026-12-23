@@ -1,0 +1,1718 @@
+<USER_REQUEST>
+# MEDORA Reception Portal – Complete Simplification, Functional Updates & Workflow Improvements
+
+Update the existing MEDORA Reception Portal built using HTML, CSS and JavaScript.
+
+The current Reception Portal is unnecessarily complicated. The primary objective of this update is to simplify the receptionist's daily workflow, remove redundant sections, improve navigation and make every functionality practical and easy to use.
+
+This is an update to the existing project, NOT a new project or a complete redesign.
+
+## 1. Mandatory Instructions Before Making Changes
+
+- First inspect the complete existing Reception Portal, including all pages, modules, forms, JavaScript functions, routes and datasets.
+- Review the original client requirement documents and module sheet available in the project.
+- Preserve all mandatory client functionalities while simplifying their presentation and workflow.
+- Do not unnecessarily modify functionalities that are already working correctly.
+- Do not make any changes to the Doctor Portal.
+- Maintain the existing MEDORA branding.
+- Maintain the existing black, white and gray wireframe color scheme.
+- Do not introduce final UI colors, colorful gradients or unnecessary decorative elements.
+- Maintain professional typography, proper spacing, consistent alignment and readable font sizes.
+- Keep the sidebar and top bar consistent across all pages.
+- Ensure the active sidebar item and active internal tab are correctly highlighted.
+- Avoid unnecessary cards, duplicate navigation, excessive tabs and complicated medical terminology.
+- Use a consistent shared dataset throughout the portal.
+- Ensure all buttons, forms, dropdowns, filters, searches, modals and navigation links work correctly.
+
+The receptionist should be able to complete daily tasks with minimum clicks and without navigating through unnecessarily complicated screens.
+
+---
+
+# 2. Sidebar Navigation Changes
+
+Currently, Billing and Reports are combined into one sidebar item.
+
+Separate them into two independent sidebar items.
+
+The updated sidebar must contain:
+
+**Reception Workspace**
+
+1. Dashboard
+2. Patients & Registration
+3. Appointments
+4. Queue & Check-in
+5. Admissions
+6. Coordination
+7. Billing
+8. Reports
+9. Messages & Alerts
+
+**Account & Support**
+
+10. Help & Support
+11. Settings
+
+Retain the existing Collapse Sidebar functionality.
+
+Ensure Billing and Reports open their respective independent pages. Move existing reporting functionality to Reports without deleting it.
+
+Do not add unnecessary additional sidebar items.
+
+---
+
+# 3. Global Top Bar Changes
+
+## Assigned Hospital
+
+Currently, the top bar contains a hospital selection dropdown.
+
+Remove the hospital selection functionality completely from the receptionist's portal.
+
+The receptionist must not have permission to change the assigned hospital.
+
+Display the following facility by default:
+
+**St. Jude Medical Center**
+
+- Display the assigned facility as read-only information.
+- Remove the dropdown arrow.
+- Remove the ability to switch between hospitals.
+- Automatically use the assigned facility in all relevant forms, registrations, appointments, admissions and invoices.
+- Do not ask the receptionist to repeatedly select the same hospital.
+
+## Online and Offline Status
+
+Make the existing Online status functional.
+
+Allow the receptionist to switch between:
+
+- Online
+- Offline
+
+The status must update immediately throughout the portal and remain consistent when navigating between pages.
+
+Going offline should update the receptionist's availability without automatically logging them out.
+
+Retain the existing global search, notification icon and profile menu.
+
+---
+
+# 4. Settings Page Simplification
+
+Currently, Settings contains My Profile, Preferences, Security and Audit & Activity, including additional nested tabs.
+
+Simplify the Settings page to contain only three main tabs:
+
+1. My Profile
+2. Security
+3. Audit & Activity
+
+## My Profile
+
+Rename the existing field:
+
+Hospital Affiliation → Assigned Facility
+
+Display the receptionist's working hours clearly.
+
+Retain the following relevant profile information:
+
+- Profile photograph
+- Full name
+- Staff ID
+- Designated role
+- Assigned facility
+- Official email address
+- Contact phone number
+- Working hours
+- Assigned shift
+- Hire date, if already required
+
+Example:
+
+- Assigned Facility: St. Jude Medical Center
+- Working Hours: 07:30 AM – 04:30 PM
+- Assigned Shift: Morning Shift
+
+Staff ID, assigned facility, designated role and assigned working hours must remain read-only because these are assigned by authorized administration.
+
+## Security
+
+Merge the existing Preferences and Security functionalities into one simplified Security section.
+
+Include existing relevant functionalities such as:
+
+- Change password
+- Notification preferences
+- Account security
+- Language and regional preferences
+- Other necessary workstation preferences
+
+Organize them using simple sections rather than multiple nested tabs.
+
+Remove duplicate profile settings because My Profile already exists.
+
+Do not allow mandatory safety or compliance alerts to be disabled through ordinary notification preferences.
+
+## Audit & Activity
+
+Retain existing audit and activity functionality.
+
+Display a simple, readable activity history with relevant filters.
+
+---
+
+# 5. Dashboard Simplification
+
+The current dashboard contains too many sections and repeated functionalities.
+
+Simplify the dashboard significantly.
+
+## Remove the Following
+
+- Register Patient button from the dashboard header.
+- Book Appointment button from the dashboard header.
+- Checked-in Patients statistics card.
+- Separate Reception Attention Required panel.
+- Recent Registrations section.
+- Daily Operational Summary section.
+
+Registration and appointment booking must remain available on their respective dedicated pages.
+
+## Dashboard Statistics Cards
+
+Retain the useful existing statistics cards, including:
+
+- Today's Appointments
+- Walk-in Patients
+- Waiting Patients
+- New Registrations
+- Admissions Today
+- Pending Payments
+- Emergency Admissions
+
+Convert the existing four Reception Attention Required items into compact dashboard cards:
+
+- Pending Identity Verification
+- Duplicate Patient Records
+- Missing Consent Forms
+- Pending Referral Scheduling
+
+Also include:
+
+- A compact Daily Statistics card
+- A Patient Identity Verification card
+
+Avoid creating two separate cards for the same identity verification information. Combine related identity verification counts into one compact card where appropriate.
+
+Arrange all cards in a clean, responsive grid with consistent sizes, spacing and typography.
+
+Do not make the dashboard excessively crowded.
+
+## Clickable Dashboard Cards
+
+Make relevant dashboard cards functional.
+
+For example:
+
+- Walk-in Patients → Open Walk-in Registration.
+- Today's Appointments → Open Today's Appointments.
+- Waiting Patients → Open Live Queue.
+- New Registrations → Open Patients & Registration.
+- Pending Payments → Open Billing.
+- Admissions Today → Open Admissions.
+- Duplicate Patient Records → Open duplicate record review.
+- Patient Identity Verification → Open patients requiring identity verification.
+- Missing Consent Forms → Open relevant consent records.
+- Pending Referral Scheduling → Open Referrals.
+- Daily Statistics → Open relevant Reports.
+
+## Combine Today's Appointments and Live Patient Queue
+
+Currently, Today's Scheduled Appointments and Live Patient Queue appear as two separate large dashboard tables.
+
+Combine them into one simplified section named:
+
+**Today's Patient Activity**
+
+Use a single shared table with simple filters:
+
+- All Patients
+- Scheduled Appointments
+- Walk-in Patients
+- Waiting Patients
+
+Display relevant information:
+
+- Patient name
+- MRN
+- Assigned doctor
+- Department
+- Appointment time or arrival time
+- Visit type
+- Priority
+- Current status
+- Relevant action
+
+Avoid displaying the same visit twice simply because it exists in both the appointment and queue datasets.
+
+Show actions according to the patient's current status.
+
+For example:
+
+- Scheduled → Check-in
+- Waiting → Call Patient
+- In Consultation → View Status
+- Consultation Finished → Check-out
+- Completed → View Details
+
+Do not display irrelevant actions for completed visits.
+
+---
+
+# 6. Global Patient Identification – MRN and MEDORA Health ID
+
+Patient identification must be consistent throughout the entire Reception Portal.
+
+Use two permanent patient identifiers:
+
+1. MRN – Medical Record Number
+2. MEDORA Health ID – Unique patient health identifier
+
+## MRN Requirements
+
+- Automatically generate a unique MRN during new patient registration.
+- Do not require receptionists to manually enter a new MRN.
+- Display MRN wherever patient identification is required.
+- Use the same MRN for the same patient across every module.
+- Never generate a new MRN for an existing patient.
+
+## MEDORA Health ID Requirements
+
+- Automatically generate a unique MEDORA Health ID during new patient registration.
+- Display the MEDORA Health ID in patient profiles and relevant forms.
+- For existing patients, automatically populate the existing MEDORA Health ID.
+- Do not generate a new MEDORA Health ID for every appointment, walk-in visit or admission.
+- Allow patient search using either MRN or MEDORA Health ID.
+
+Apply this consistently across:
+
+- Patient registration
+- Patient profiles
+- Appointment booking
+- Care Program registration
+- Walk-in registration
+- Queue management
+- Check-in and check-out
+- Admissions
+- Referrals
+- Laboratory coordination
+- Pharmacy coordination
+- Billing
+- Consent management
+- Guardian records
+- Reports
+
+## Queue Token Simplification
+
+Review whether queue tokens are required according to the original client documentation.
+
+MRN is a permanent patient identifier, whereas a queue token identifies a particular visit's position in the waiting queue.
+
+Retain queue tokens only where operationally necessary, such as Live Queue, patient calling and waiting-room displays.
+
+Remove unnecessary token references from unrelated pages and replace them with MRN wherever appropriate.
+
+Do not remove essential queue functionality merely to replace token numbers.
+
+---
+
+# 7. Patients & Registration Page
+
+Simplify the existing Patients & Registration page.
+
+Currently, the page contains too many tabs:
+
+- Patient Directory
+- New Registration
+- Patient Identity
+- Consent Management
+- Guardians
+- Documents
+- Legacy Records
+
+## Required Changes
+
+- Remove Patient Directory as a separate navigation tab.
+- Display the patient list directly on the main Patients & Registration page.
+- Remove the New Registration tab because the New Patient Registration button already exists.
+- Remove Patient Identity as a separate tab.
+- Integrate identity verification into the patient list, patient profile and relevant dashboard actions.
+- Combine Documents and Legacy Records into one Documents section.
+- Retain Consent Management.
+- Retain Guardians.
+
+The simplified page should contain:
+
+- Main patient list
+- Consent Management
+- Guardians
+- Documents
+
+Keep the New Patient Registration button in the page header.
+
+## Patient List
+
+Display relevant patient information:
+
+- Patient name
+- MRN
+- MEDORA Health ID
+- Registration date
+- Contact information
+- Upcoming appointment
+- Identity verification status
+- Consent status
+
+Add an Edit Profile button beside the existing View Profile button.
+
+Retain the existing Book Appointment action where appropriate.
+
+## Patient Search
+
+Allow the receptionist to search patients using:
+
+- Patient name
+- MRN
+- MEDORA Health ID
+- Phone number
+- National ID
+- Date of birth
+
+Keep the search interface simple and functional.
+
+## View Patient Profile
+
+When clicking View Profile, display complete patient information in an organized and readable layout.
+
+Include:
+
+- Patient photograph
+- Full name
+- MRN
+- MEDORA Health ID
+- Date of birth
+- Age
+- Gender
+- Contact information
+- Residential address
+- Identity verification information
+- National ID details
+- Insurance provider
+- Insurance ID
+- Policy or membership number
+- Insurance coverage details
+- Insurance validity
+- Emergency contact information
+- Guardian information, if applicable
+- Consent status and relevant consent documents
+- Care Program enrollment status
+- Relevant appointment and visit history
+- Relevant patient documents
+
+Only display information that the receptionist is authorized to access.
+
+## Edit Patient Profile
+
+Make Edit Profile functional.
+
+Allow authorized administrative patient details to be updated.
+
+MRN and MEDORA Health ID must remain read-only.
+
+Changes must be reflected throughout all related modules.
+
+---
+
+# 8. New Patient Registration Form
+
+Update the existing New Patient Registration form without unnecessarily redesigning it.
+
+## Registration Categories
+
+Retain registration categories required by the original client documentation, including existing standard, no-phone and emergency registration flows where applicable.
+
+Add conditional fields according to the selected registration category.
+
+Do not display every possible field for every patient.
+
+## Automatic Patient ID Generation
+
+During registration:
+
+- Automatically generate MRN.
+- Automatically generate MEDORA Health ID.
+- Display both identifiers clearly.
+- Finalize the identifiers when registration is successfully completed.
+- Ensure both identifiers are unique.
+
+## Emergency Contact & Guardian Information
+
+Currently, the registration form contains six fields:
+
+- Emergency Contact Name
+- Relationship
+- Emergency Contact Phone
+- Designated Guardian Name
+- Guardian Relationship
+- Guardian Contact Phone
+
+Remove the following three fields from the standard registration form:
+
+- Designated Guardian Name
+- Guardian Relationship
+- Guardian Contact Phone
+
+Retain only:
+
+- Emergency Contact Name
+- Relationship
+- Emergency Contact Phone
+
+Collect guardian-specific information through a separate conditional guardian form when required.
+
+Do not confuse an emergency contact with a legally authorized guardian.
+
+## Insurance & Billing Coverage
+
+Update the insurance section to include relevant coverage details.
+
+Include:
+
+- Insurance provider
+- Insurance ID
+- Policy or membership number
+- Insurance coverage type
+- Coverage details
+- Insurance expiry date
+- Coverage verification status
+- Applicable co-payment, if required
+
+If the patient selects Self-Pay, hide unnecessary insurance-related fields.
+
+Do not make insurance mandatory for self-paying patients.
+
+## Consent Form
+
+Include a proper consent section within new patient registration.
+
+Allow the receptionist to:
+
+- View the relevant consent form.
+- Record whether consent has been received.
+- Upload signed consent documents.
+- Record consent date.
+- Record patient or authorized guardian consent where applicable.
+
+Do not automatically mark consent as received.
+
+The consent status must update in Consent Management and the patient profile.
+
+---
+
+# 9. Automatic Duplicate Patient Detection
+
+Implement automatic duplicate patient detection during new patient registration.
+
+For example, an existing patient may forget that they are already registered and request a new registration.
+
+The system must automatically check existing records as relevant patient information is entered.
+
+Compare appropriate identifiers such as:
+
+- Full name
+- Date of birth
+- Mobile number
+- National ID
+- Existing MRN
+- Existing MEDORA Health ID
+
+When a potential duplicate is detected, display a clear warning within the registration form.
+
+Example:
+
+**Potential Existing Patient Found**
+
+Display:
+
+- Existing patient name
+- MRN
+- MEDORA Health ID
+- Relevant matching information
+
+Provide actions:
+
+- View Existing Patient
+- Use Existing Patient Record
+- Review Potential Duplicate
+
+Do not automatically create a duplicate patient record.
+
+Do not automatically merge records based only on similar names or phone numbers.
+
+Exact identifier matches should prevent duplicate registration, while uncertain matches should be reviewed by authorized staff.
+
+## Duplicate Record Management
+
+Add a compact Duplicate Patient Records card to the dashboard.
+
+Clicking the card should open a simple duplicate review section within Patients & Registration.
+
+Do not create an unnecessary new sidebar module.
+
+Display:
+
+- Potential duplicate patient
+- Existing patient record
+- Matching information
+- Review status
+- Relevant review action
+
+Maintain an audit record of authorized duplicate resolution.
+
+---
+
+# 10. Care Program Patient Registration
+
+Create a separate conditional registration or enrollment form for Care Program patients.
+
+Do not force the receptionist to use the exact same form as general consultation registration.
+
+The Care Program form should include relevant administrative details such as:
+
+- Patient name
+- MRN
+- MEDORA Health ID
+- Selected Care Program
+- Program enrollment date
+- Assigned doctor or coordinator
+- Program or subscription details
+- Insurance coverage
+- Relevant consent
+- Scheduled review or follow-up details
+- Applicable billing information
+- Emergency contact or guardian details where required
+
+If the patient is already registered, reuse the existing patient record.
+
+If the patient is new, create their master patient record first and then complete the Care Program enrollment.
+
+Receptionists must only manage administrative enrollment and scheduling. Clinical treatment decisions must remain restricted to authorized clinical staff.
+
+---
+
+# 11. Automatic Doctor Assignment
+
+When a patient arrives for a general check-up, routine consultation or walk-in visit, automatically suggest an appropriate available doctor.
+
+The system should consider:
+
+- Assigned hospital
+- Relevant department
+- Doctor availability
+- Working hours
+- Existing appointments
+- Current consultation status
+- Available consultation slots
+
+Do not randomly assign doctors.
+
+Do not assign a doctor who is unavailable or unsuitable for the selected department.
+
+Allow the receptionist to confirm the suggested doctor or select another eligible available doctor where permitted.
+
+If no appropriate doctor is available, display a clear message and available alternatives.
+
+---
+
+# 12. Appointments Hub Simplification
+
+## Remove Unnecessary Statistics Cards
+
+Remove the four statistics cards from Today's Appointments:
+
+- Today's Total
+- Checked-in / In Visit
+- Confirmed Slots
+- Scheduled Intake
+
+The appointment list should appear directly below the navigation and relevant filters.
+
+## Main Appointment Tabs
+
+Retain the necessary appointment sections while removing duplicate navigation.
+
+Use:
+
+- Today's Appointments
+- Upcoming Appointments
+- Doctor Availability
+- Care Program Appointments
+
+Remove Appointment History from the top-level navigation because it already exists in the appointment list's secondary navigation.
+
+Retain Appointment History functionality in one appropriate location.
+
+Do not display the same navigation option twice on the same screen.
+
+## Calendar View
+
+Remove Calendar View from Today's Appointments and the appointment table section.
+
+Move Calendar View into Doctor Availability.
+
+The calendar should help receptionists check doctor schedules and available consultation slots.
+
+---
+
+# 13. Doctor Availability Page
+
+Rename Doctor Schedules to:
+
+**Doctor Availability**
+
+Add a functional doctor search bar.
+
+Allow receptionists to search doctors using:
+
+- Doctor name
+- Department
+- Specialty
+
+Display relevant doctor information:
+
+- Doctor name
+- Specialty
+- Department
+- Consultation room
+- Working hours
+- Current availability
+- Available consultation slots
+- Booked consultation slots
+
+Retain the existing Availability and Book Slot functionality where appropriate.
+
+## Calendar View
+
+Include a calendar view within Doctor Availability.
+
+Allow the receptionist to:
+
+- Select a doctor.
+- Select a date.
+- View available slots.
+- View booked slots.
+- Click an available slot to book an appointment.
+
+When an available slot is selected, automatically populate the selected doctor, date and time in the appointment booking form.
+
+Booked or unavailable slots must not be bookable.
+
+Prevent double booking.
+
+---
+
+# 14. Book Consultation Appointment Form
+
+Update the existing Book Consultation Appointment form.
+
+Keep the standard appointment form simple.
+
+Include:
+
+- Patient selection with searchable patient records
+- MRN
+- MEDORA Health ID
+- Department
+- Consulting doctor
+- Consultation type
+- Appointment date
+- Available time slot
+- Reason for visit
+- Administrative notes
+- Relevant consent information
+- Applicable consultation billing
+
+When booking from a specific patient's profile, automatically select that patient.
+
+Do not require the receptionist to select the same patient again.
+
+## Dynamic Consultation Types
+
+The form must dynamically change according to the selected consultation type.
+
+### General Consultation
+
+Display standard consultation fields, doctor availability, appointment date, time and applicable charges.
+
+### Care Program Appointment
+
+Display relevant additional fields:
+
+- Care Program name
+- Enrollment status
+- Assigned coordinator or doctor
+- Scheduled review type
+- Program-related coverage
+- Applicable program charges
+- Relevant priority information
+
+### Home Visit
+
+Display relevant home visit fields:
+
+- Patient address
+- Visit location
+- Contact person
+- Contact number
+- Assigned available doctor or authorized healthcare provider
+- Preferred visit date
+- Preferred visit time
+- Reason for home visit
+- Applicable home visit charges
+- Relevant consent
+
+### Follow-up Consultation
+
+Display relevant previous appointment information and follow-up scheduling details.
+
+Do not display irrelevant fields for every consultation type.
+
+## Appointment Consent
+
+Add a consent section to appointment booking.
+
+Check whether the patient already has valid consent for the selected service.
+
+If valid consent exists, display the existing consent status.
+
+If new consent is required, allow the receptionist to record or upload the appropriate consent form.
+
+Do not repeatedly create duplicate consent records.
+
+---
+
+# 15. Appointment Details and Appointment History
+
+Improve the existing View Details functionality.
+
+When the receptionist opens an appointment, display complete relevant appointment and patient information.
+
+Include:
+
+- Patient name
+- MRN
+- MEDORA Health ID
+- Contact information
+- Assigned doctor
+- Department
+- Appointment date
+- Appointment time
+- Consultation type
+- Appointment status
+- Assigned facility
+- Reason for visit
+- Administrative notes
+- Insurance ID
+- Insurance coverage
+- Guardian information, where applicable
+- Emergency contact
+- Consent status
+- Payment status
+
+Provide access to the complete patient profile without unnecessarily duplicating sensitive information in every table.
+
+Appointment History must display previous visits and their relevant details.
+
+The receptionist should be able to open the linked patient profile directly from Appointment History.
+
+Only display Reschedule, Cancel and Check-in actions when appropriate for the current appointment status.
+
+---
+
+# 16. Queue & Check-in Management
+
+Retain the essential existing sections:
+
+- Live Queue
+- Walk-in Registration
+- Check-in
+- Check-out
+- Queue History
+
+Keep their purposes clear and avoid unnecessary duplication.
+
+## Walk-in Registration
+
+Update the New Walk-in form.
+
+Include:
+
+- Patient selection
+- MRN
+- MEDORA Health ID
+- Target department
+- Automatically suggested available doctor
+- Reason for visit
+- Priority status
+- Care Program visit status, where applicable
+- Relevant consent
+- Applicable billing information
+
+For an existing patient, automatically populate their existing identifiers.
+
+For a new patient, complete the required patient registration process before finalizing the regular walk-in record.
+
+Provide a rapid intake flow for emergency patients.
+
+## Emergency and Priority Flags
+
+Clearly display:
+
+- Emergency Walk-in
+- Priority Patient
+- Routine Patient
+
+Also display applicable priority flags for Care Program patients.
+
+Receptionists may record administrative priority flags, but clinical triage decisions must remain with authorized clinical staff.
+
+## Transfer Patient to Another Queue
+
+Make the Transfer action functional.
+
+Allow the receptionist to transfer a patient to another department's queue when another consultation is required.
+
+Include:
+
+- Current department
+- Target department
+- Available doctor
+- Transfer reason
+- Confirmation action
+
+After transfer:
+
+- Update the patient's queue assignment.
+- Retain the same MRN and MEDORA Health ID.
+- Update the relevant department and doctor.
+- Preserve transfer history.
+- Avoid duplicate active queue entries for the same consultation.
+
+## Call Patient Functionality
+
+Ensure Call Patient and Call Next Patient work correctly.
+
+The Call action represents calling a patient from the waiting area for consultation, not automatically making a telephone call.
+
+Update the patient's queue status appropriately.
+
+Display the relevant called patient or token and consultation room.
+
+Do not mark a patient as In Consultation merely because they have been called unless the consultation has actually started.
+
+Prevent two patients from being assigned simultaneously to the same doctor's consultation slot.
+
+Different doctors may consult different patients at the same time.
+
+Keep the Now Serving information consistent with the selected department or doctor.
+
+## Check-in and Check-out
+
+Ensure the following workflow is connected:
+
+Appointment booked → Patient arrives → Check-in → Waiting Queue → Patient Called → Consultation → Consultation Finished → Check-out
+
+Update the relevant appointment and queue statuses automatically.
+
+Avoid displaying contradictory statuses across different modules.
+
+---
+
+# 17. Integrated Registration, Appointment and Billing Workflow
+
+Billing should not be an entirely disconnected manual process.
+
+Whenever a receptionist registers a patient for a paid consultation, books an appointment or creates a billable walk-in visit, provide the relevant billing step within the same workflow.
+
+The receptionist should not need to manually re-enter all patient details in the Billing page.
+
+## Required Workflow
+
+1. Register or select the patient.
+2. Verify MRN and MEDORA Health ID.
+3. Select consultation or service type.
+4. Complete required consent.
+5. Assign doctor and appointment slot.
+6. Calculate applicable charges.
+7. Generate the invoice.
+8. Record payment or pending payment.
+9. Confirm appointment or walk-in registration.
+10. Update Billing and patient records automatically.
+
+Allow patients to pay consultation charges before their consultation.
+
+Display:
+
+- Consultation fee
+- Registration fee, if applicable
+- Insurance coverage
+- Applicable co-payment
+- Total payable amount
+- Payment method
+- Payment status
+
+If payment is received, generate the appropriate receipt.
+
+If payment is not received, record the invoice as pending according to the applicable facility policy.
+
+Prevent duplicate invoices for the same consultation.
+
+Emergency treatment must not be delayed because of pending payment, incomplete registration or administrative documentation.
+
+---
+
+# 18. Admissions Management
+
+The existing Create Admission Request button is not opening correctly.
+
+Fix this functionality.
+
+Inspect the associated JavaScript function, modal, route, event listener and form submission logic.
+
+Ensure the Admissions module supports the following functionalities according to the original client documentation:
+
+- Create Admission Request
+- Assign Ward
+- Assign Room
+- Assign Bed
+- Print Admission Form
+- View Admission Status
+- Transfer Patient
+- Discharge Coordination
+- Care Program Enrollment Status
+- Guardian Information
+- Emergency Contact Verification
+
+## Create Admission Request Form
+
+Include relevant administrative information:
+
+- Patient selection
+- MRN
+- MEDORA Health ID
+- Admission type
+- Admission date and time
+- Admission authorization or request reference
+- Assigned department
+- Assigned doctor
+- Ward
+- Room
+- Bed
+- Guardian information, where applicable
+- Emergency contact verification
+- Insurance information
+- Care Program enrollment status
+- Administrative notes
+- Relevant consent and documents
+
+Do not make the form unnecessarily complicated.
+
+Display conditional fields according to the admission type.
+
+Receptionists coordinate admissions based on appropriate clinical authorization and facility policies.
+
+## Admission Status
+
+Maintain clear admission statuses, such as:
+
+- Admission Requested
+- Pending Bed Assignment
+- Admitted
+- Transfer Pending
+- Discharge Pending
+- Discharged
+
+Display only relevant actions according to the current admission status.
+
+For example, do not display Discharge as an available action for a patient who has not yet been admitted.
+
+## Emergency Admission
+
+Create a simplified Emergency Admission form.
+
+Initially require only minimal available information, such as:
+
+- Patient name, if known
+- Contact number, if available
+- Basic identification information
+- Emergency admission reason
+
+Support unknown or anonymous emergency patients when required.
+
+Generate or associate the appropriate patient identifiers through the rapid registration workflow.
+
+Allow remaining administrative details to be completed later.
+
+Do not block emergency admission because optional information is unavailable.
+
+---
+
+# 19. Bed & Ward Management
+
+Simplify the existing Bed & Ward Assignment interface.
+
+Add a functional Ward Filter dropdown.
+
+Example options:
+
+- All Wards
+- General Ward
+- Emergency / Observation Ward
+- Premium Ward
+
+Use approximately three clear ward categories for the simplified interface, but preserve any additional ward types required by the original client documentation.
+
+Do not delete valid existing ward records merely to reduce the number of visible categories.
+
+When a ward is selected, display its relevant rooms and beds.
+
+Display:
+
+- Ward name
+- Room number
+- Bed number
+- Availability status
+- Occupancy status
+- Assigned patient information where authorized
+
+Allow receptionists to:
+
+- View available beds.
+- Assign an available bed.
+- View occupied bed status.
+- Transfer a patient to another available bed or ward.
+- Update administrative bed allocation.
+
+Prevent assigning the same bed to multiple patients.
+
+Ensure bed availability counts update automatically after admission, transfer and discharge.
+
+## Care Program Admission Facilities
+
+For Care Program or subscription patients, display their applicable admission benefits.
+
+Where supported by the patient's selected plan, show:
+
+- Premium ward eligibility
+- Special room eligibility
+- Applicable insurance or program coverage
+- Relevant admission benefits
+
+Do not automatically assign every Care Program patient to a premium ward.
+
+Check program eligibility, bed availability and clinical requirements before assigning the appropriate facility.
+
+---
+
+# 20. Independent Billing Page
+
+Separate Billing from Reports.
+
+Retain the necessary existing Billing functionality in its own dedicated page.
+
+Include:
+
+- Invoices
+- Pending Payments
+- Payment History
+- Care Program Billing
+- Package Billing
+- Subscription Billing
+
+Remove Reports from Billing because it will have a separate sidebar page.
+
+## Generate Invoice Form
+
+Make the invoice form dynamic according to the selected billing type.
+
+Automatically populate patient information:
+
+- Patient name
+- MRN
+- MEDORA Health ID
+- Insurance information
+- Applicable service details
+
+### General Consultation Billing
+
+Display consultation fee, registration fee where applicable, insurance coverage, payable amount and payment details.
+
+### Care Program Billing
+
+Display:
+
+- Care Program name
+- Enrollment details
+- Program charges
+- Covered services
+- Additional applicable charges
+- Insurance or program coverage
+- Total payable amount
+
+### Subscription Billing
+
+Display:
+
+- Subscription plan
+- Subscription ID, if applicable
+- Billing period
+- Subscription start date
+- Renewal or expiry date
+- Subscription amount
+- Applicable coverage
+- Payment status
+
+### Package Billing
+
+Display:
+
+- Package name
+- Included services
+- Package price
+- Applicable discounts or coverage
+- Additional charges
+- Total payable amount
+
+### Admission Billing
+
+Display relevant admission charges, ward or room charges, deposits, insurance coverage and outstanding balance.
+
+## Billing Rules
+
+- Calculate amounts according to the selected service and configured pricing.
+- Do not display inconsistent charges between selected billing type and payable amount.
+- Prevent unauthorized modification of configured prices.
+- Update paid amount, pending amount and outstanding balance correctly.
+- Generate appropriate invoices and receipts.
+- Update payment history automatically.
+- Ensure print and download actions work.
+- Use the same patient identifiers across all billing records.
+
+Do not use one identical invoice structure for every billing category.
+
+---
+
+# 21. Independent Reports Page
+
+Create a separate Reports page using the existing reporting functionality.
+
+Move all existing reports from Billing & Reports into this dedicated page.
+
+Keep reporting simple and relevant to receptionist responsibilities.
+
+Include applicable reports such as:
+
+- Daily Registration Report
+- Appointment Report
+- Walk-in Patient Report
+- Queue and Waiting Time Report
+- Admission Report
+- Payment and Collection Report
+- Pending Payment Report
+- Care Program Administrative Report
+
+Retain only reports permitted by the original client requirements.
+
+Provide relevant filters:
+
+- Date range
+- Department
+- Doctor
+- Report type
+- Status
+
+Retain working print, download and export functionalities where applicable.
+
+Do not create unnecessarily complicated analytics dashboards or duplicate operational statistics.
+
+---
+
+# 22. Coordination – Referrals
+
+Update the existing Receive Referral form.
+
+Currently, the Inbound Patient Referral Intake form does not contain sufficient administrative document information.
+
+Include:
+
+- Referred patient
+- MRN
+- MEDORA Health ID
+- Referring facility or hospital
+- Referring physician
+- Target specialty department
+- Referral letter upload
+- Patient ID proof
+- Insurance proof
+- Consent proof
+- Administrative intake notes
+
+For existing patients, automatically populate available patient information.
+
+If relevant documents already exist in the patient profile, allow the receptionist to reuse them instead of repeatedly uploading the same documents.
+
+For a new referred patient, link to the new patient registration workflow where necessary.
+
+Retain existing referral scheduling, status tracking and coordination functionality.
+
+Keep confidential clinical diagnosis and treatment information restricted according to the receptionist's permissions.
+
+---
+
+# 23. Coordination – Pharmacy
+
+Simplify the existing Pharmacy section.
+
+Remove the Payment action button from Pharmacy.
+
+The receptionist should not perform pharmacy-specific payment or dispensing operations from this section.
+
+Retain relevant administrative tracking information:
+
+- Patient name
+- MRN
+- MEDORA Health ID
+- Prescription reference
+- Assigned pharmacy location
+- Prescription processing status
+- Pickup status
+
+Replace the removed Payment action with:
+
+**Check Status**
+
+When clicking Check Status, display relevant prescription coordination information:
+
+- Current processing status
+- Pharmacy location
+- Whether the prescription is ready
+- Pickup instructions
+- Collection status
+
+Retain Guide Patient where useful.
+
+The receptionist should only coordinate and guide patients.
+
+Medication dispensing, dosage changes, prescription approval and clinical pharmacy operations must remain restricted to authorized pharmacy staff.
+
+---
+
+# 24. Coordination – Departments and Laboratory
+
+Retain existing working Department and Laboratory Coordination functionality.
+
+Do not unnecessarily redesign these sections.
+
+Ensure:
+
+- Department information is accurate.
+- Doctor availability is synchronized with Appointments.
+- Relevant consultation booking actions work.
+- Laboratory coordination statuses are functional.
+- MRN and MEDORA Health ID remain consistent.
+- Receptionists can view only authorized administrative information.
+
+Remove unnecessary repeated actions or information if the same functionality is already available elsewhere.
+
+---
+
+# 25. Messages & Alerts
+
+Simplify the existing Messages interface.
+
+Add a functional category dropdown above the conversation list.
+
+Include relevant categories such as:
+
+- All Staff
+- Doctors
+- Billing
+- Pharmacy
+- Laboratory
+- Nursing
+- Admissions
+- Reception
+
+After selecting a category, display only relevant staff members or department contacts.
+
+Add a search bar below or beside the category dropdown.
+
+For example:
+
+If Doctors is selected:
+
+- Display the available doctors associated with the assigned facility.
+- Display their profile photographs or existing monochrome avatars.
+- Allow the receptionist to search by doctor name.
+
+If Billing is selected:
+
+- Display relevant billing staff or billing desk contacts.
+
+If Pharmacy is selected:
+
+- Display relevant pharmacy staff or pharmacy desk contacts.
+
+Ensure:
+
+- Category filtering works.
+- Staff search works.
+- Conversation selection works.
+- Message input remains visible.
+- Send Message works in the demo.
+- Message history is displayed correctly.
+- Unread message counts update correctly.
+- Existing Notifications and Priority Alerts remain functional.
+
+Do not add unnecessary communication modules or complicated messaging interfaces.
+
+---
+
+# 26. Guardian Management
+
+Update the existing Guardians section.
+
+Guardian information should be managed through a separate, simplified guardian-specific form.
+
+Do not include unnecessary guardian fields in every standard patient registration form.
+
+When guardian information is required, display relevant fields such as:
+
+- Linked patient
+- Patient MRN
+- MEDORA Health ID
+- Guardian full name
+- Relationship to patient
+- Contact number
+- Email address, where applicable
+- Guardian identification
+- Legal authorization or supporting document, where applicable
+- Consent authority
+- Verification status
+
+Allow authorized receptionists to add, view and update guardian information.
+
+Link the guardian record to the existing patient record.
+
+Display guardian information in the patient's profile and relevant admissions or consent workflows.
+
+Do not assume that every adult patient's emergency contact is their legal guardian.
+
+---
+
+# 27. Consent Management
+
+Retain Consent Management as a dedicated section within Patients & Registration.
+
+Ensure consent functionality is connected to:
+
+- New Patient Registration
+- Book Appointment
+- Care Program Enrollment
+- Home Visit
+- Admissions
+- Guardian authorization
+- Referrals
+
+Allow receptionists to view existing consent records and record new consent when required.
+
+Display:
+
+- Patient name
+- MRN
+- MEDORA Health ID
+- Consent type
+- Consent status
+- Date requested
+- Date received
+- Relevant document
+- Appropriate action
+
+Reuse valid consent records where applicable.
+
+Do not automatically mark consent as received or verified.
+
+Ensure consent requirements follow the original client documentation and applicable service workflow.
+
+---
+
+# 28. Documents and Legacy Records
+
+Merge the existing Documents and Legacy Records tabs into one Documents section.
+
+Retain all essential existing document management functionality, including:
+
+- Patient document upload
+- Identity documents
+- Insurance documents
+- Consent documents
+- Referral documents
+- Guardian documents
+- Legacy paper record scanning
+- Existing OCR demonstration functionality
+- Document verification
+- Attach document to patient record
+
+Organize these using simple document category filters or a compact secondary section.
+
+Do not maintain two separate large modules when the functionality can be presented together.
+
+Ensure documents are linked to the correct patient MRN and MEDORA Health ID.
+
+Clearly identify simulated OCR or external document verification functionality.
+
+---
+
+# 29. Shared Data and Functional Synchronization
+
+All modules must use a consistent shared data structure.
+
+When a new patient is registered, the patient must automatically become available in:
+
+- Patient list
+- Appointment booking
+- Walk-in registration
+- Admissions
+- Referrals
+- Billing
+- Guardian Management
+- Consent Management
+
+When an appointment is booked:
+
+- Update Today's or Upcoming Appointments.
+- Update doctor availability.
+- Update the selected patient's appointment history.
+- Update dashboard statistics.
+- Generate the applicable billing record.
+- Update consent information where applicable.
+
+When a patient checks in:
+
+- Update appointment status.
+- Add or update the relevant queue entry.
+- Update dashboard statistics.
+
+When a patient is admitted:
+
+- Update admission status.
+- Update bed availability.
+- Update patient records.
+- Update applicable billing information.
+
+When payment is received:
+
+- Update the invoice status.
+- Update payment history.
+- Update pending payments.
+- Update patient payment information.
+- Update dashboard statistics.
+
+Do not maintain unrelated hardcoded datasets that produce contradictory patient information across different pages.
+
+Use centralized JavaScript state and appropriate demo persistence for fictional patient data.
+
+Do not store real confidential patient information in insecure browser storage.
+
+---
+
+# 30. Authentication and Access Control
+
+Preserve the existing authentication workflow.
+
+The Reception Portal must first display the Login page when the user is not authenticated.
+
+Retain the approved Sign Up or account request functionality according to the original client requirements.
+
+Do not display the sidebar or application top bar on authentication pages.
+
+Ensure:
+
+- Login works.
+- Logout works.
+- Unauthenticated users cannot directly open protected dashboard routes in the demo.
+- Receptionists cannot switch their assigned facility.
+- Receptionists cannot modify their assigned role or permissions.
+- Receptionists cannot access unauthorized clinical functions.
+- Account creation does not automatically grant unauthorized staff privileges.
+
+---
+
+# 31. UI, Spacing and Alignment Requirements
+
+Maintain the existing professional wireframe design.
+
+- Use black, white and gray colors only.
+- Keep typography consistent across all screens.
+- Maintain proper spacing between headings, cards, forms and tables.
+- Use consistent button sizes.
+- Use consistent icon sizes.
+- Ensure form labels and input fields are properly aligned.
+- Ensure modal content is readable and scrollable where necessary.
+- Avoid unnecessary horizontal scrolling.
+- Ensure table action buttons are not cut off.
+- Keep modal footer buttons visible.
+- Avoid excessive empty spaces.
+- Avoid unnecessary nested cards.
+- Avoid duplicate tabs and repeated navigation.
+- Keep the sidebar collapsible.
+- Maintain the same top bar across all authenticated pages.
+- Ensure the interface works properly at standard desktop and laptop screen sizes.
+
+The final portal must look significantly simpler than the existing version without losing essential functionality.
+
+---
+
+# 32. Complete Functional Testing
+
+After implementing all changes, perform a complete module-by-module functional audit.
+
+Test every updated page and functionality, including:
+
+- Login and logout
+- Assigned facility restriction
+- Online and Offline status
+- Dashboard card navigation
+- Combined patient activity table
+- New patient registration
+- Automatic MRN generation
+- Automatic MEDORA Health ID generation
+- Duplicate patient detection
+- Patient profile
+- Edit Profile
+- Insurance coverage
+- Consent forms
+- Guardian registration
+- Care Program enrollment
+- Doctor availability search
+- Calendar booking
+- General consultation booking
+- Care Program appointment booking
+- Home visit booking
+- Appointment history
+- Walk-in registration
+- Automatic doctor assignment
+- Emergency and priority flags
+- Call Patient
+- Call Next Patient
+- Queue transfer
+- Check-in
+- Check-out
+- Create Admission Request
+- Ward filtering
+- Room assignment
+- Bed assignment
+- Emergency admission
+- Care Program admission eligibility
+- Patient transfer
+- Discharge coordination
+- Invoice generation
+- Payment recording
+- Care Program Billing
+- Subscription Billing
+- Package Billing
+- Independent Reports page
+- Referral document uploads
+- Pharmacy Check Status
+- Messaging category dropdown
+- Staff search
+- Send Message
+- Settings
+- Security
+- Audit & Activity
+
+Fix all broken routes, undefined JavaScript values, missing event listeners, non-functional buttons, incorrect modal behavior, inconsistent statuses and layout issues.
+
+Ensure the browser console does not contain JavaScript errors.
+
+Do not mark functionality as working unless it has actually been tested.
+
+---
+
+# 33. Original Client Requirement Verification
+
+After completing the updates, compare the simplified Reception Portal against all 28 original Reception Portal modules and their sub-functionalities.
+
+Removing a tab or combining sections must not accidentally remove a mandatory client requirement.
+
+If a mandatory functionality is currently missing, implement it in the most appropriate existing section without making the sidebar or interface unnecessarily complicated.
+
+If a requested simplification conflicts with a mandatory client requirement, preserve the required functionality in a simpler location and report the conflict.
+
+Do not invent new clinical permissions or unsupported requirements.
+
+Provide a final audit report containing:
+
+- Original module ID and module name
+- Required functionality
+- Updated page or section
+- Implementation status
+- Functional test result
+- Remaining issues
+- Backend integration requirements
+
+Clearly distinguish functional frontend demonstrations from features requiring actual backend integration, including:
+
+- Real authentication
+- Secure patient database
+- National ID and Ghana Card verification
+- Production-level duplicate detection
+- Real-time doctor availability
+- Insurance verification
+- Payment gateways
+- Digital signatures
+- Real-time messaging
+- OCR integration
+- Secure document storage
+- Cross-portal synchronization
+- Production audit logging
+
+Do not pretend that simulated frontend functionality is a completed backend integration.
+
+---
+
+# Final Instruction
+
+The most important requirement is SIMPLICITY.
+
+The current Reception Portal has become unnecessarily complicated. Make it practical for a receptionist who needs to manage patients, appointments, walk-ins, admissions, billing and coordination throughout the day.
+
+Reduce unnecessary clicks, remove repeated sections, simplify forms, automatically populate existing patient information, and connect related workflows.
+
+Implement every change mentioned above.
+
+Do not redesign the entire project from scratch.
+
+Do not modify the Doctor Portal.
+
+Do not break any already-working functionality.
+
+Do not change the existing wireframe color scheme or MEDORA branding.
+
+Do not stop after providing an implementation plan. Apply the changes to the existing project, test them, fix any remaining issues and provide the final working Reception Portal along with the module-wise audit report.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-27T11:20:50+05:30.
+</ADDITIONAL_METADATA>
