@@ -27,6 +27,7 @@ window.MedoraSearchPage = (function() {
         // Status filter
         if (statusFilter === 'verified' && p.identityStatus !== 'Verified') return false;
         if (statusFilter === 'pending-id' && p.identityStatus === 'Verified') return false;
+        if (statusFilter === 'temporary' && !p.isTemporary) return false;
         if (statusFilter === 'care-program') {
           const isEnrolled = carePrograms.some(c => c.patientId === p.id || c.patientName === p.name);
           if (!isEnrolled && !p.careProgramEnrolled) return false;
@@ -35,23 +36,28 @@ window.MedoraSearchPage = (function() {
         if (!q) return true;
 
         if (searchCriteria === 'name') return p.name.toLowerCase().includes(q);
-        if (searchCriteria === 'mrn') return p.mrn.toLowerCase().includes(q);
-        if (searchCriteria === 'healthId') return (p.healthId || '').toLowerCase().includes(q);
+        if (searchCriteria === 'mrn') return p.mrn.toLowerCase().includes(q) || (p.hospitalPatientId || '').toLowerCase().includes(q);
+        if (searchCriteria === 'healthId') return (p.healthId || '').toLowerCase().includes(q) || (p.medoraId || '').toLowerCase().includes(q);
         if (searchCriteria === 'phone') return (p.phone || '').includes(q);
         if (searchCriteria === 'nationalId') return (p.ghanaCardId || '').toLowerCase().includes(q);
         if (searchCriteria === 'dob') return (p.dob || '').includes(q);
         if (searchCriteria === 'appointment') return appts.some(a => a.patientId === p.id && a.id.toLowerCase().includes(q));
 
-        // 'all': matches across any field including appointment ID
+        // 'all': matches across any field including Medora ID, Hospital ID, Temp ID, historical temp IDs, appointment ID
         const matchAppointment = appts.some(a => a.patientId === p.id && a.id.toLowerCase().includes(q));
+        const matchHistoricalTemp = Array.isArray(p.historicalTempIds) && p.historicalTempIds.some(t => t.toLowerCase().includes(q));
 
         return (
           p.name.toLowerCase().includes(q) ||
           p.mrn.toLowerCase().includes(q) ||
+          (p.hospitalPatientId && p.hospitalPatientId.toLowerCase().includes(q)) ||
+          (p.medoraId && p.medoraId.toLowerCase().includes(q)) ||
+          (p.tempPatientId && p.tempPatientId.toLowerCase().includes(q)) ||
           (p.healthId && p.healthId.toLowerCase().includes(q)) ||
           (p.phone && p.phone.includes(q)) ||
           (p.ghanaCardId && p.ghanaCardId.toLowerCase().includes(q)) ||
           (p.dob && p.dob.includes(q)) ||
+          matchHistoricalTemp ||
           matchAppointment
         );
       });
@@ -99,6 +105,7 @@ window.MedoraSearchPage = (function() {
             <option value="all" ${statusFilter === 'all' ? 'selected' : ''}>All Patients</option>
             <option value="verified" ${statusFilter === 'verified' ? 'selected' : ''}>Verified Identity</option>
             <option value="pending-id" ${statusFilter === 'pending-id' ? 'selected' : ''}>Pending ID Verification</option>
+            <option value="temporary" ${statusFilter === 'temporary' ? 'selected' : ''}>Temporary Emergency IDs</option>
             <option value="care-program" ${statusFilter === 'care-program' ? 'selected' : ''}>Care Program Enrolled</option>
           </select>
 
@@ -166,6 +173,13 @@ window.MedoraSearchPage = (function() {
       return records.map(p => {
         const patientAppts = appts.filter(a => a.patientId === p.id && a.status !== 'Cancelled');
         const nextAppt = patientAppts.length ? `<span class="text-mono" style="font-weight:600;">${patientAppts[0].id}</span> • ${patientAppts[0].date} (${patientAppts[0].time})` : 'None Scheduled';
+        const isEstAge = p.ageInputMode === 'estimated' || !p.dob;
+        const ageText = isEstAge
+          ? `<span style="color:#B45309; font-weight:500;">${store.formatPatientAge ? store.formatPatientAge(p) : (p.ageDisplay || 'Estimated Age')}</span> • DOB Not Provided`
+          : `DOB: ${p.dob} (${store.formatPatientAge ? store.formatPatientAge(p) : ((p.age || 30) + ' yrs')})`;
+        const idLine = p.isTemporary
+          ? `<span class="badge badge-critical" style="font-size:10px; padding:1px 5px;">${p.tempPatientId || p.mrn}</span> · Emergency Temporary`
+          : `${p.hospitalPatientId || p.mrn} • ${p.medoraId || p.healthId || 'MID-PENDING'}`;
 
         return `
           <tr>
@@ -173,20 +187,27 @@ window.MedoraSearchPage = (function() {
               <div style="display:flex; align-items:center; gap:10px;">
                 ${components.renderAvatar(p.name, 36)}
                 <div>
-                  <div style="font-weight:600; font-size:13.5px; color:#111111;">${components.renderPatientNameLink(p.name, p.id, p.mrn)}</div>
-                  <div class="text-mono" style="font-size:11px; color:#555555;">
-                    ${p.mrn} • ${p.healthId || 'MID-PENDING'}
+                  <div style="font-weight:600; font-size:13.5px; color:#111111; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    ${components.renderPatientNameLink(p.name, p.id, p.mrn)}
+                    ${p.isTemporary ? `<span class="badge badge-warning" style="font-size:10px;">Temporary</span>` : ''}
+                    ${Array.isArray(p.historicalTempIds) && p.historicalTempIds.length ? `<span class="badge badge-neutral" style="font-size:10px;" title="Historical Temporary Emergency ID retained">Prev: ${p.historicalTempIds[0]}</span>` : ''}
+                  </div>
+                  <div class="text-mono" style="font-size:11px; color:#555555; margin-top:2px;">
+                    ${idLine}
                   </div>
                   <div style="font-size:11px; color:#777777;">
-                    DOB: ${p.dob || 'N/A'} (${p.age || 30}y, ${p.gender || 'Not specified'})
+                    ${ageText} • ${p.gender || 'Unknown'}
                   </div>
                 </div>
               </div>
             </td>
-            <td style="font-size:12px; color:#555555;">${p.regDate || '2026-01-15'}</td>
+            <td style="font-size:12px; color:#555555;">
+              <div>${p.regDate || '2026-01-15'}</div>
+              ${p.registeredBy ? `<div style="font-size:10.5px; color:#888888;">${p.registeredBy}</div>` : ''}
+            </td>
             <td>
-              <div style="font-weight:500; font-size:12.5px;">${p.phone || 'No Phone'}</div>
-              <div style="font-size:11px; color:#777777;">${p.address || p.email || 'Accra Central'}</div>
+              <div style="font-weight:500; font-size:12.5px;">${p.phone || 'Not Available'}</div>
+              <div style="font-size:11px; color:#777777;">${p.address || p.email || 'Not Provided'}</div>
             </td>
             <td>
               <span style="font-size:12px; font-weight:500; color:#111111;">${nextAppt}</span>
@@ -198,29 +219,40 @@ window.MedoraSearchPage = (function() {
               </span>
             </td>
             <td>
-              <span class="badge ${p.consentSigned || p.consentStatus === 'Verified' ? 'badge-success' : 'badge-warning'}">
-                ${p.consentSigned || p.consentStatus === 'Verified' ? 'Consent Signed' : 'Pending Consent'}
+              <span class="badge ${p.consentSigned || p.consentStatus === 'Verified' || p.consentStatus === 'Accepted' ? 'badge-success' : 'badge-warning'}">
+                ${p.consentSigned || p.consentStatus === 'Verified' || p.consentStatus === 'Accepted' ? 'Consent Active' : (p.consentStatus || 'Pending Consent')}
               </span>
             </td>
             <td style="text-align:right;">
               <div class="table-actions" style="justify-content:flex-end;">
-                ${p.regType === 'Anonymous' || p.anonymous ? `
+                ${p.isTemporary ? `
+                  <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openUpdateTemporaryPatientModal('${p.id}')" title="Update Verified Patient Details">
+                    Update Details
+                  </button>
+                  <button class="btn btn-primary btn-sm" onclick="MedoraActions.openLinkTemporaryToMedoraModal('${p.id}')" title="Link to Existing Universal Medora ID">
+                    Link Medora ID
+                  </button>
+                ` : (p.regType === 'Anonymous' || p.anonymous ? `
                   <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openConvertAnonymousModal('${p.id}')" title="Convert Anonymous to Full Registration">
                     ${icons.get('check')} Convert
                   </button>
-                ` : ''}
+                ` : '')}
                 <a href="#patient-profile?id=${p.id}" class="btn btn-secondary btn-sm" title="View Administrative Profile">
                   ${icons.get('eye')} View
                 </a>
-                <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openEditPatientModal('${p.id}')" title="Edit Demographic Info">
-                  Edit
-                </button>
+                ${!p.isTemporary ? `
+                  <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openEditPatientModal('${p.id}')" title="Edit Demographic Info">
+                    Edit
+                  </button>
+                ` : ''}
                 <button class="btn btn-icon-only" onclick="MedoraActions.printRegistrationSlip('${p.id}')" title="Print Official Registration Slip">
                   ${icons.get('printer')}
                 </button>
-                <button class="btn btn-primary btn-sm" onclick="MedoraActions.openBookForPatient('${p.id}')" title="Book Appointment">
-                  ${icons.get('plus')} Book
-                </button>
+                ${!p.isTemporary ? `
+                  <button class="btn btn-primary btn-sm" onclick="MedoraActions.openBookForPatient('${p.id}')" title="Book Appointment">
+                    ${icons.get('plus')} Book
+                  </button>
+                ` : ''}
               </div>
             </td>
           </tr>

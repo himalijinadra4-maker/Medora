@@ -15,13 +15,14 @@ window.MedoraIdentityPage = (function() {
   const icons = window.MedoraIcons;
   const components = window.MedoraComponents;
 
-  let activeTab = 'queue'; // 'queue' | 'duplicates' | 'merges'
+  let activeTab = 'temporary'; // 'temporary' | 'queue' | 'duplicates' | 'merges'
   let queueSearchTerm = '';
   let queueStatusFilter = 'all';
   let duplicateSearchTerm = '';
+  let tempSearchTerm = '';
 
   function render(container, requestedTab = null) {
-    if (requestedTab && ['queue', 'duplicates', 'merges'].includes(requestedTab)) {
+    if (requestedTab && ['temporary', 'queue', 'duplicates', 'merges'].includes(requestedTab)) {
       activeTab = requestedTab;
     }
 
@@ -29,6 +30,9 @@ window.MedoraIdentityPage = (function() {
     const records = (store && store.getFacilityIdentityRecords) ? store.getFacilityIdentityRecords() : [];
     const duplicates = (store && store.getFacilityDuplicateRecords) ? store.getFacilityDuplicateRecords() : [];
     const mergeReqs = (store && store.getFacilityMergeRequests) ? store.getFacilityMergeRequests() : [];
+    const facilityPatients = (store && store.getFacilityPatients) ? store.getFacilityPatients() : [];
+    const temporaryPatients = facilityPatients.filter(p => p.isTemporary);
+    const linkedHistory = records.filter(r => r.verificationStatus === 'Linked & Reconciled' || r.historicalTempId);
 
     const verifiedCount = records.filter(r => (r.verificationStatus === 'Verified' || r.status === 'Verified')).length;
     const pendingCount = records.filter(r => (r.verificationStatus && r.verificationStatus.includes('Pending')) || (r.status && r.status.includes('Pending'))).length;
@@ -40,12 +44,15 @@ window.MedoraIdentityPage = (function() {
         <div class="page-header">
           <div class="page-title-group">
             <h1 class="page-title">Patient Identity Management</h1>
-            <p class="page-subtitle">Centralized verification of Ghana Card biometrics, MEDORA Health IDs, duplicate detection algorithms, and merge request governance.</p>
+            <p class="page-subtitle">Temporary emergency patient identity reconciliation, Ghana Card verification, MEDORA Health IDs, duplicate detection and merge governance.</p>
           </div>
         </div>
 
-        <!-- 3 Working Tabs Header -->
+        <!-- 4 Working Tabs Header -->
         <div class="tabs-header">
+          <button class="tab-btn ${activeTab === 'temporary' ? 'active' : ''}" data-tab="temporary">
+            Temporary Emergency IDs <span class="tab-count">${temporaryPatients.length}</span>
+          </button>
           <button class="tab-btn ${activeTab === 'queue' ? 'active' : ''}" data-tab="queue">
             Verification Queue <span class="tab-count">${pendingCount}</span>
           </button>
@@ -67,6 +74,126 @@ window.MedoraIdentityPage = (function() {
     }
 
     function renderTabContent() {
+      // TAB 0: Temporary Emergency Patient IDs (Update Details OR Link to Existing Medora ID)
+      if (activeTab === 'temporary') {
+        let temps = temporaryPatients;
+        if (tempSearchTerm) {
+          const q = tempSearchTerm.toLowerCase();
+          temps = temps.filter(p =>
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.tempPatientId || p.mrn || '').toLowerCase().includes(q) ||
+            (p.emergencyReason || '').toLowerCase().includes(q)
+          );
+        }
+
+        return `
+          <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h3 style="font-size:15px; font-weight:600; margin:0 0 2px 0;">Temporary Emergency Patient Identity Reconciliation</h3>
+              <div style="font-size:12px; color:var(--text-secondary);">
+                Locate temporary emergency records (<span class="text-mono">TEMP-YYYY-NNN</span>) and either update verified demographic details or link to an existing Universal Medora ID via side-by-side verification.
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <input type="text" class="form-control" id="temp-search-input" placeholder="Search TEMP ID, label, reason..." value="${tempSearchTerm}" style="width:230px; height:34px; font-size:12px;" />
+              <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openEmergencyRegistrationModal()">
+                ${icons.get('alertTriangle')} New Emergency Intake
+              </button>
+            </div>
+          </div>
+
+          <div style="padding:10px 14px; background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; margin-bottom:14px; font-size:12px; color:#444444;">
+            <strong>Reconciliation Rules:</strong> Records are never automatically merged on name similarity alone. Linking preserves all emergency records, consultations, admissions, clinical documentation, billing, and audit logs, while retaining the Temporary ID as a historical reference. <em>(Final cross-facility reconciliation rules remain configurable pending client confirmation.)</em>
+          </div>
+
+          ${temps.length === 0 ? `
+            <div style="text-align:center; padding:32px; color:var(--text-secondary);">
+              No unlinked temporary emergency patient records pending verification.
+            </div>
+          ` : `
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Temporary Patient ID</th>
+                    <th>Patient Label / Details</th>
+                    <th>Arrival Date & Time</th>
+                    <th>Emergency Reason</th>
+                    <th>Guardian / Contact</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Reconciliation Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${temps.map(p => `
+                    <tr>
+                      <td>
+                        <span class="badge badge-critical text-mono" style="font-weight:700;">${p.tempPatientId || p.mrn}</span>
+                        <div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">By: ${p.registeredBy || 'Reception Staff'}</div>
+                      </td>
+                      <td>
+                        <div style="font-weight:600;">${components.renderPatientNameLink(p.name, p.id, p.mrn)}</div>
+                        <div style="font-size:11px; color:var(--text-secondary);">
+                          ${store.formatPatientAge ? store.formatPatientAge(p) : (p.ageDisplay || 'Unknown Age')} • ${p.gender || 'Unknown'}
+                        </div>
+                      </td>
+                      <td style="font-size:12px; white-space:nowrap;">${p.arrivalDateTime || p.regDate}</td>
+                      <td style="font-size:12px; max-width:220px;">${p.emergencyReason || 'Emergency Arrival'}</td>
+                      <td style="font-size:12px;">
+                        ${(p.guardian && p.guardian.name) ? `<div><strong>${p.guardian.name}</strong> (${p.guardian.relationship || 'Companion'})</div><div style="font-size:11px; color:var(--text-secondary);">${p.guardian.phone || 'No Phone'}</div>` : '<span style="color:var(--text-muted);">Not Available</span>'}
+                      </td>
+                      <td>
+                        <span class="badge badge-warning"><span class="badge-dot"></span>${p.identityStatus || 'Pending Verification'}</span>
+                      </td>
+                      <td style="text-align:right; white-space:nowrap;">
+                        <div class="table-actions" style="justify-content:flex-end; gap:6px;">
+                          <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openUpdateTemporaryPatientModal('${p.id}')" title="Update verified demographic info when no existing Medora ID is confirmed">
+                            Update Patient Details
+                          </button>
+                          <button class="btn btn-primary btn-sm" onclick="MedoraActions.openLinkTemporaryToMedoraModal('${p.id}')" title="Link to existing Universal Medora ID with side-by-side verification">
+                            Link to Medora ID
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+
+          ${linkedHistory.length > 0 ? `
+            <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-light);">
+              <h4 style="font-size:13px; font-weight:700; margin:0 0 8px 0; color:var(--text-primary);">Historical Reconciled & Linked Temporary IDs</h4>
+              <div class="table-responsive">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Historical Temp ID</th>
+                      <th>Linked / Updated Patient</th>
+                      <th>Universal Medora ID</th>
+                      <th>Reconciled By & Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${linkedHistory.map(h => `
+                      <tr>
+                        <td class="text-mono" style="font-weight:600;">${h.tempPatientId || h.historicalTempId || h.idNumber}</td>
+                        <td style="font-weight:600;">${h.linkedToName || h.patientName} (${h.linkedToMrn || h.mrn})</td>
+                        <td class="text-mono">${h.linkedToMedoraId || h.medoraId || h.healthId}</td>
+                        <td style="font-size:12px;">${h.verifiedBy || 'Reception'} · ${h.dateVerified || 'Recorded'}</td>
+                        <td><span class="badge badge-success">${h.verificationStatus || h.status}</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        `;
+      }
       // TAB 1: Verification Queue (Verify Ghana Card, Verify Medora Health ID, Identity Status)
       if (activeTab === 'queue') {
         let queueItems = records;
@@ -361,6 +488,19 @@ window.MedoraIdentityPage = (function() {
         };
       });
 
+      // Temp Search
+      const tempSearch = container.querySelector('#temp-search-input');
+      if (tempSearch) {
+        tempSearch.oninput = (e) => {
+          tempSearchTerm = e.target.value;
+          const card = container.querySelector('#identity-tab-content-card');
+          if (card) card.innerHTML = renderTabContent();
+          attachSubEvents();
+          const inp = container.querySelector('#temp-search-input');
+          if (inp) { inp.focus(); inp.setSelectionRange(tempSearchTerm.length, tempSearchTerm.length); }
+        };
+      }
+
       // Queue Search & Filter
       const queueSearch = container.querySelector('#queue-search-input');
       if (queueSearch) {
@@ -395,6 +535,17 @@ window.MedoraIdentityPage = (function() {
     }
 
     function attachSubEvents() {
+      const tempSearch = container.querySelector('#temp-search-input');
+      if (tempSearch) {
+        tempSearch.oninput = (e) => {
+          tempSearchTerm = e.target.value;
+          const card = container.querySelector('#identity-tab-content-card');
+          if (card) card.innerHTML = renderTabContent();
+          attachSubEvents();
+          const inp = container.querySelector('#temp-search-input');
+          if (inp) { inp.focus(); inp.setSelectionRange(tempSearchTerm.length, tempSearchTerm.length); }
+        };
+      }
       const queueSearch = container.querySelector('#queue-search-input');
       if (queueSearch) {
         queueSearch.oninput = (e) => {

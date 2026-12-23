@@ -73,7 +73,7 @@ window.MedoraSettingsPage = (function() {
               </div>
               <div class="form-group">
                 <label class="form-label">Staff ID (Read-only)</label>
-                <input type="text" class="form-control" value="${receptionist.staffId || 'REC-2026-014'}" readonly style="background:#F5F5F5;" />
+                <input type="text" class="form-control" value="${receptionist.staffId || 'REC-2026-014'}" readonly style="background:var(--app-bg); color:var(--text-secondary);" />
               </div>
             </div>
 
@@ -91,7 +91,7 @@ window.MedoraSettingsPage = (function() {
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
               <div class="form-group">
                 <label class="form-label">Assigned Facility</label>
-                <input type="text" class="form-control" value="${receptionist.facilityName || 'St. Jude Medical Center'}" readonly style="background:#F5F5F5;" />
+                <input type="text" class="form-control" value="${receptionist.facilityName || 'St. Jude Medical Center'}" readonly style="background:var(--app-bg); color:var(--heading-color); font-weight:600;" />
               </div>
               <div class="form-group">
                 <label class="form-label">Department <span class="required">*</span></label>
@@ -222,7 +222,7 @@ window.MedoraSettingsPage = (function() {
 
             <div class="form-group" style="margin-bottom:18px;">
               <label class="form-label">Default Financial Currency</label>
-              <input type="text" class="form-control" value="GHS — Ghana Cedi (Demonstration Standard)" disabled style="background:#EEEEEE;" />
+              <input type="text" class="form-control" value="GHS — Ghana Cedi (Demonstration Standard)" disabled style="background:var(--app-bg); color:var(--text-secondary);" />
             </div>
 
             <div style="display:flex; justify-content:flex-end;">

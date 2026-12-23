@@ -25,9 +25,8 @@ window.MedoraAuthPage = (function() {
           <div class="auth-wrapper" style="max-width: ${authStep === 'signup' ? '540px' : '460px'};">
             <div class="auth-header">
               <div class="auth-logo-badge">
-                ${icons.get('brand')}
+                <img src="assets/logo/medorea-logo.png" alt="MEDOREA" style="height: 44px; width: auto; max-width: 220px; object-fit: contain; display: block;" />
               </div>
-              <h1 class="auth-title">MEDORA</h1>
               <div class="auth-subtitle">Reception Portal — Front Desk Access & Patient Intake</div>
             </div>
 
@@ -78,7 +77,7 @@ window.MedoraAuthPage = (function() {
                 <input type="checkbox" id="auth-remember" checked />
                 <span>Remember Me on this workstation</span>
               </label>
-              <a href="javascript:void(0)" id="link-forgot-pwd" style="color:var(--text-secondary); text-decoration:none;">Forgot Password?</a>
+              <a href="javascript:void(0)" id="link-forgot-pwd" style="color:var(--primary-btn); font-weight:500; text-decoration:none;">Forgot Password?</a>
             </div>
 
             <button type="submit" class="btn btn-primary" style="width:100%; height:38px;">
@@ -86,7 +85,7 @@ window.MedoraAuthPage = (function() {
             </button>
 
             <div style="text-align:center; margin-top:16px; font-size:12.5px; color:var(--text-secondary);">
-              Don't have an account? <a href="javascript:void(0)" id="link-to-signup" style="font-weight:600; color:var(--text-primary); text-decoration:underline;">Sign Up</a>
+              Don't have an account? <a href="javascript:void(0)" id="link-to-signup" style="font-weight:600; color:var(--primary-btn); text-decoration:underline;">Sign Up</a>
             </div>
           </form>
         `;
@@ -181,7 +180,7 @@ window.MedoraAuthPage = (function() {
             </button>
 
             <div style="text-align:center; margin-top:14px; font-size:12.5px; color:var(--text-secondary);">
-              Already have an account? <a href="javascript:void(0)" id="link-to-signin" style="font-weight:600; color:var(--text-primary); text-decoration:underline;">Sign In</a>
+              Already have an account? <a href="javascript:void(0)" id="link-to-signin" style="font-weight:600; color:var(--primary-btn); text-decoration:underline;">Sign In</a>
             </div>
           </form>
         `;
@@ -192,13 +191,13 @@ window.MedoraAuthPage = (function() {
         const u = pendingUser || { name: 'New Staff', employeeId: 'REC-2026-PENDING', facility: 'St. Jude Medical Center' };
         return `
           <div style="text-align:center; padding:10px 0;">
-            <div style="width:52px; height:52px; border-radius:50%; background:#EEEEEE; border:1px solid #DDDDDD; color:#111111; display:inline-flex; align-items:center; justify-content:center; margin-bottom:14px;">
+            <div style="width:52px; height:52px; border-radius:50%; background:var(--kpi-blue-bg); border:1px solid var(--kpi-blue-border); color:var(--primary-btn); display:inline-flex; align-items:center; justify-content:center; margin-bottom:14px;">
               ${icons.get('clock')}
             </div>
-            <h2 style="font-size:17px; font-weight:700; margin-bottom:6px;">Staff Registration Submitted</h2>
+            <h2 style="font-size:17px; font-weight:700; margin-bottom:6px; color:var(--heading-color);">Staff Registration Submitted</h2>
             <div class="badge badge-warning" style="margin-bottom:14px;">Administrative Clearance Pending</div>
 
-            <div style="background:#F5F5F5; border:1px solid var(--border-color); border-radius:6px; padding:14px; font-size:12px; text-align:left; margin-bottom:18px; line-height:1.5;">
+            <div style="background:var(--app-bg); border:1px solid var(--border-color); border-radius:6px; padding:14px; font-size:12px; text-align:left; margin-bottom:18px; line-height:1.5;">
               <div><strong>Staff Name:</strong> ${u.name}</div>
               <div><strong>Employee ID:</strong> ${u.employeeId}</div>
               <div><strong>Facility:</strong> ${u.facility}</div>
