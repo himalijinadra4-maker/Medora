@@ -1,0 +1,76 @@
+/* ==========================================================================
+   MEDORA-TOKENS.CSS — Centralized Official Design Tokens
+   Source of Truth: S:\medora\nurse-portal\css\style.css
+   ========================================================================== */
+
+:root {
+  /* Core Monochrome Shell Palette (Nurse Portal Reference) */
+  --medora-sidebar-bg: #242424;
+  --medora-sidebar-hover: #353535;
+  --medora-sidebar-active: #414141;
+  --medora-sidebar-text: #E0E0E0;
+  --medora-sidebar-muted: #8E8E8E;
+  --medora-sidebar-border: #333333;
+
+  --medora-page-bg: #F8F9FA;
+  --medora-header-bg: #FFFFFF;
+  --medora-card-bg: #FFFFFF;
+  --medora-surface-secondary: #F6F7F8;
+
+  --medora-text-primary: #111827;
+  --medora-text-secondary: #6B7280;
+  --medora-text-muted: #9CA3AF;
+  --medora-primary: #1D211F;
+  --medora-primary-btn: #303030;
+  --medora-primary-btn-hover: #181818;
+
+  --medora-border-color: #E5E7EB;
+  --medora-border-subtle: #F3F4F6;
+  --medora-table-header: #F9FAFB;
+
+  /* Official Dimensions */
+  --medora-sidebar-expanded-width: 252px;
+  --medora-sidebar-collapsed-width: 64px;
+  --medora-header-height: 64px;
+  --medora-content-padding: 24px;
+  --medora-card-gap: 16px;
+  --medora-card-padding: 16px 18px;
+
+  /* Radius & Elevation */
+  --medora-radius-sm: 4px;
+  --medora-radius-md: 6px;
+  --medora-radius-lg: 8px;
+  --medora-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --medora-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --medora-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.06);
+
+  /* Typography */
+  --medora-font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --medora-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Remap Common Legacy Portal Variables to Official Nurse Portal Tokens */
+  --sidebar-bg: #242424;
+  --sidebar-dark: #242424;
+  --facility-sidebar: #242424;
+  --sidebar-hover: #353535;
+  --sidebar-active: #414141;
+  --sidebar-text: #E0E0E0;
+  --sidebar-muted: #8E8E8E;
+  --sidebar-border: #333333;
+  --sidebar-expanded-width: 252px;
+  --sidebar-collapsed-width: 64px;
+  --header-height: 64px;
+  --header-bg: #FFFFFF;
+  --app-bg: #F8F9FA;
+  --page-bg: #F8F9FA;
+  --card-bg: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --border-color: #E5E7EB;
+  --border-subtle: #F3F4F6;
+  --table-header: #F9FAFB;
+  --primary: #1D211F;
+  --primary-button: #303030;
+  --primary-button-hover: #181818;
+  --primary-btn: #303030;
+}

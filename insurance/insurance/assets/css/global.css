@@ -1,0 +1,357 @@
+/* ==========================================================================
+   GLOBAL.CSS — Medora Insurance Claims Portal Design Tokens & Shared Styles
+   Extends Medora Hospital monochrome design system with semantic status tokens
+   ========================================================================== */
+
+:root {
+  --pending: #D97706;
+  --pending-bg: #FFFBEB;
+  --pending-border: #FDE68A;
+  --pending-text: #92400E;
+
+  --approved: #16A34A;
+  --approved-bg: #F0FDF4;
+  --approved-border: #BBF7D0;
+  --approved-text: #166534;
+
+  --rejected: #DC2626;
+  --rejected-bg: #FEF2F2;
+  --rejected-border: #FECACA;
+  --rejected-text: #991B1B;
+
+  --completed: #0284C7;
+  --completed-bg: #F0F9FF;
+  --completed-border: #BAE6FD;
+  --completed-text: #075985;
+
+  --ins-radius: 8px;
+  --ins-radius-sm: 6px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Form Controls */
+.ins-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 5px;
+}
+
+.ins-input,
+.ins-select {
+  width: 100%;
+  height: 36px;
+  padding: 0 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  background: #FFFFFF;
+  border: 1px solid #D1D5DB;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.ins-input:focus,
+.ins-select:focus {
+  border-color: #303030;
+  box-shadow: 0 0 0 2px rgba(48, 48, 48, 0.08);
+}
+
+.ins-input-error {
+  border-color: var(--rejected) !important;
+}
+
+.ins-error-text {
+  font-size: 11.5px;
+  color: var(--rejected);
+  margin-top: 4px;
+}
+
+/* Buttons */
+.ins-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.ins-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.ins-btn-sm {
+  height: 31px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.ins-btn-primary {
+  background: var(--primary-button);
+  color: var(--primary-button-text);
+}
+
+.ins-btn-primary:hover:not(:disabled) {
+  background: var(--primary-button-hover);
+}
+
+.ins-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ins-btn-secondary {
+  background: #FFFFFF;
+  color: #374151;
+  border-color: #D1D5DB;
+}
+
+.ins-btn-secondary:hover:not(:disabled) {
+  background: #F9FAFB;
+  border-color: #9CA3AF;
+}
+
+.ins-btn-danger {
+  background: var(--rejected);
+  color: #FFFFFF;
+}
+
+.ins-btn-danger:hover:not(:disabled) {
+  background: #B91C1C;
+}
+
+.ins-btn-ghost {
+  background: transparent;
+  color: #4B5563;
+}
+
+.ins-btn-ghost:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+/* Status Badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.status-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-pending {
+  background: var(--pending-bg);
+  color: var(--pending-text);
+  border-color: var(--pending-border);
+}
+
+.status-approved {
+  background: var(--approved-bg);
+  color: var(--approved-text);
+  border-color: var(--approved-border);
+}
+
+.status-rejected {
+  background: var(--rejected-bg);
+  color: var(--rejected-text);
+  border-color: var(--rejected-border);
+}
+
+.status-completed {
+  background: var(--completed-bg);
+  color: var(--completed-text);
+  border-color: var(--completed-border);
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  background: #F3F4F6;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+}
+
+.ins-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  background: #1F2937;
+  color: #FFFFFF;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+  font-size: 12.5px;
+  line-height: 1.4;
+  border-left: 3px solid #6B7280;
+}
+
+.ins-toast-success { border-left-color: #22C55E; }
+.ins-toast-error { border-left-color: #EF4444; }
+.ins-toast-warning { border-left-color: #F59E0B; }
+.ins-toast-info { border-left-color: #38BDF8; }
+
+.ins-toast svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Global Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1500;
+  padding: 16px;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 460px;
+  background: #FFFFFF;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h4 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.modal-body {
+  padding: 18px;
+  font-size: 13px;
+  color: #374151;
+}
+
+.modal-footer {
+  padding: 12px 18px;
+  background: #F9FAFB;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4B5563;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.btn-icon:hover {
+  background: #F3F4F6;
+  color: #111827;
+}
+
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Master UI Fixes: Sidebar Logout Button, Non-Dashboard KPI Removal, Modal Overflow */
+button.nav-item,
+#sidebarLogoutBtn {
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: #475569;
+  cursor: pointer;
+}
+
+button.nav-item:hover,
+#sidebarLogoutBtn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+#mainContent:not([data-page="dashboard"]) .pre-kpi-row,
+#mainContent:not([data-page="dashboard"]) .ins-kpi-grid,
+#mainContent:not([data-page="dashboard"]) .elig-kpi-grid,
+#mainContent:not([data-page="dashboard"]) .cv-kpi-grid,
+#mainContent:not([data-page="dashboard"]) .cc-kpi-grid,
+#mainContent:not([data-page="dashboard"]) .cl-kpi-grid-4,
+#mainContent:not([data-page="dashboard"]) .cl-kpi-grid-6,
+#mainContent:not([data-page="dashboard"]) .cop-kpi-grid,
+#mainContent:not([data-page="dashboard"]) .pol-kpi-grid,
+#mainContent:not([data-page="dashboard"]) .pre-kpi-grid {
+  display: none !important;
+}
+
+.ins-modal-body {
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
+body {
+  overflow-x: hidden;
+}

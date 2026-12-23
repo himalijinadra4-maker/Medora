@@ -1,0 +1,173 @@
+/* ==========================================================================
+   MEDORA-SHELL-OVERRIDES.CSS — Non-Destructive Nurse Portal Alignment Layer
+   Aligns Sidebar, Top Header, Typography, Cards, Buttons & settings-v2
+   without breaking role-specific portal components or JavaScript selectors.
+   ========================================================================== */
+
+/* Typography Standardization */
+html, body {
+  font-family: var(--medora-font-sans);
+  background-color: var(--medora-page-bg);
+  color: var(--medora-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+code, pre, .font-mono, .mono-code {
+  font-family: var(--medora-font-mono);
+}
+
+/* Sidebar Standardization (removes gradients / mismatched dark shades) */
+.sidebar,
+aside.sidebar,
+.app-sidebar,
+#sidebar {
+  background: var(--medora-sidebar-bg) !important;
+  background-color: var(--medora-sidebar-bg) !important;
+  border-right: 1px solid var(--medora-sidebar-border) !important;
+  color: var(--medora-sidebar-text);
+  box-shadow: none !important;
+}
+
+.sidebar .nav-item:hover,
+.app-sidebar .nav-item:hover,
+.sidebar .sidebar-link:hover,
+.sidebar a:hover {
+  background-color: var(--medora-sidebar-hover);
+}
+
+.sidebar .nav-item.active,
+.app-sidebar .nav-item.active,
+.sidebar .sidebar-link.active {
+  background-color: var(--medora-sidebar-active) !important;
+  color: #FFFFFF !important;
+}
+
+/* Top Header Standardization */
+.top-header,
+.topbar,
+.app-header,
+header.top-header {
+  height: var(--medora-header-height);
+  min-height: var(--medora-header-height);
+  background-color: var(--medora-header-bg) !important;
+  border-bottom: 1px solid var(--medora-border-color) !important;
+}
+
+/* Primary Buttons Standardization */
+.btn-primary,
+.ins-btn-primary {
+  background-color: var(--medora-primary-btn) !important;
+  border-color: var(--medora-primary-btn) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-primary:hover,
+.ins-btn-primary:hover {
+  background-color: var(--medora-primary-btn-hover) !important;
+  border-color: var(--medora-primary-btn-hover) !important;
+}
+
+/* Card & Table Baseline Consistency */
+.card,
+.kpi-card,
+.stat-card,
+.dash-v2-card,
+.table-card {
+  background: var(--medora-card-bg);
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-lg);
+  box-shadow: var(--medora-shadow-xs);
+}
+
+table thead th {
+  background-color: var(--medora-table-header);
+  color: var(--medora-text-secondary);
+  border-bottom: 1px solid var(--medora-border-color);
+  font-weight: 600;
+}
+
+/* Hide multi-facility switcher controls in single-hospital mode while preserving data/context logic */
+.facility-switcher-wrap,
+.multi-facility-switcher,
+[data-facility-switcher="true"] {
+  display: none !important;
+}
+
+/* Reusable Nurse-Style settings-v2 Baseline (safe for portals without it) */
+.settings-v2-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--medora-card-bg);
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-lg);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.settings-v2-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--medora-sidebar-bg);
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.settings-v2-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.settings-v2-nav {
+  background: var(--medora-card-bg);
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-lg);
+  padding: 10px;
+}
+
+.settings-v2-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border: none;
+  border-radius: var(--medora-radius-md);
+  background: transparent;
+  color: var(--medora-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+
+.settings-v2-nav-item:hover {
+  background: var(--medora-surface-secondary);
+}
+
+.settings-v2-nav-item.active {
+  background: var(--medora-primary-btn);
+  color: #FFFFFF;
+}
+
+.settings-v2-panel {
+  background: var(--medora-card-bg);
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-lg);
+  padding: 20px 22px;
+}
+
+@media (max-width: 900px) {
+  .settings-v2-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEDORA — Imaging Portal</title>
+
+  <!-- Typography & Stylesheets (Matching MEDORA Doctor & Reception Portals) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css?v=20261201-02" />
+  <link rel="stylesheet" href="css/layout.css?v=combined-20261205" />
+  <link rel="stylesheet" href="css/components.css?v=combined-20261205" />
+  <link rel="stylesheet" href="css/pages.css?v=leave-layout" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Medora Shared Nurse-Portal Design Tokens & Alignment Layer -->
+  <link rel="stylesheet" href="../shared/css/medora-tokens.css">
+  <link rel="stylesheet" href="../shared/css/medora-shell-overrides.css">
+</head>
+<body>
+  <!-- Dynamic Application Root Shell -->
+  <div id="main-root"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- Core Architecture & State -->
+  <script src="js/data.js?v=20261204-staff"></script>
+  <script src="js/store.js?v=combined-20261205"></script>
+  <script src="js/router.js?v=combined-20261205"></script>
+  <script src="js/components.js?v=combined-20261205"></script>
+
+  <!-- Page Modules -->
+  <script src="js/pages/auth.js?v=20261204-01"></script>
+  <script src="js/pages/dashboard.js?v=combined-20261205"></script>
+  <script src="js/pages/imaging-orders.js?v=combined-20261205"></script>
+  <script src="js/pages/appointments.js?v=walkin-popup"></script>
+  <script src="js/pages/patients.js?v=20261204-01"></script>
+  <script src="js/pages/imaging-reports.js?v=exam-actions"></script>
+  <script src="js/pages/billing-status.js?v=20261203-01"></script>
+  <script src="js/pages/reports.js?v=20261204-01"></script>
+  <script src="js/pages/messages-alerts.js?v=20261204-01"></script>
+  <script src="js/pages/critical-findings.js?v=20261204-01"></script>
+  <script src="js/pages/consent-management.js?v=audit-20261205"></script>
+  <script src="js/pages/profile.js?v=20261201-01"></script>
+  <script src="js/pages/settings.js?v=leave-layout"></script>
+  <script src="js/pages/support.js?v=20261201-01"></script>
+
+  <script src="js/workflow.js?v=exam-actions"></script>
+
+  <!-- App Entry Point -->
+  <script src="js/app.js?v=combined-20261205"></script>
+  <script src="../shared/js/medora-data-bridge.js"></script>
+  <script src="../shared/js/medora-identity.js"></script>
+  <script src="../shared/js/medora-ui-init.js"></script>
+  <script src="../shared/js/medora-settings-v2.js"></script>
+  <script src="../hr-payroll-portal/js/pdf-export.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+/* ==========================================================================
+   CLAIM-VALIDATION.CSS — INS-P1-008 Claim Validation Module
+   ========================================================================== */
+
+.cv-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cv-kpi-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  border-top: 3px solid #303030;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cv-kpi-card:hover { border-color: #9CA3AF; box-shadow: var(--shadow-sm); }
+.cv-kpi-card.active { border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+.cv-kpi-card.kpi-awaiting { border-top-color: #6B7280; }
+.cv-kpi-card.kpi-passed { border-top-color: #16A34A; }
+.cv-kpi-card.kpi-failed { border-top-color: #DC2626; }
+.cv-kpi-card.kpi-review { border-top-color: #EA580C; }
+.cv-kpi-card.kpi-ready { border-top-color: #0284C7; }
+
+/* Validation Status Badges */
+.cv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.cv-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cv-awaiting-validation, .cv-not-applicable { background: #F3F4F6; color: #374151; border-color: #D1D5DB; }
+.cv-in-progress { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+.cv-passed, .cv-ready-for-submission { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+.cv-failed, .cv-error { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+.cv-warning, .cv-revalidation-required { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+.cv-requires-review { background: #FFF7ED; color: #C2410C; border-color: #FED7AA; }
+
+/* Filter Bar */
+.cv-filter-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 0.9fr 1fr 0.9fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Expandable Category Accordion */
+.cv-cat-card {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+
+.cv-cat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background: #F9FAFB;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.cv-cat-header:hover {
+  background: #F3F4F6;
+}
+
+.cv-cat-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cv-cat-body {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 1200px) {
+  .cv-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cv-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .cv-kpi-grid,
+  .cv-filter-grid { grid-template-columns: 1fr; }
+}

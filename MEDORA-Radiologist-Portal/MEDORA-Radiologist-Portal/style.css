@@ -1,0 +1,229 @@
+/* Radiologist adapters for the copied MEDORA Imaging component styles. */
+:root{--ink:var(--text-primary);--muted:var(--text-secondary);--line:var(--border-color);--paper:var(--card-bg);--bg:var(--app-bg);--dark:var(--sidebar-bg);--red:var(--critical-text);--green:var(--mint-text);--amber:var(--warning-text)}
+button,input,select,textarea{font:inherit}
+button,summary,select{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--mint-text);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+small,.muted{color:var(--text-secondary)}
+label{display:grid;gap:5px;font-weight:500}
+label:has(input[type=checkbox]){display:flex;align-items:center}
+input:not([type=checkbox],[type=file],[type=range]),select,textarea{min-width:0;border:1px solid var(--border-color);border-radius:var(--border-radius);color:var(--text-primary);padding:8px 12px;background:white}
+input:not([type=checkbox],[type=file],[type=range]),select{min-height:38px}
+input[readonly]{background:var(--app-bg)!important}
+textarea{width:100%;min-height:88px;resize:vertical}
+p{margin:0 0 10px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ico{width:18px;height:18px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.shell{display:flex;height:100dvh;overflow:hidden}
+.app-sidebar .nav-link{width:100%;border:0;background:transparent;text-align:left}
+.app-sidebar .nav-link.active{background:var(--sidebar-active-bg)}
+.app-sidebar .nav-link:hover{background:var(--sidebar-hover-bg)}
+.app-sidebar .nav-link.active:hover{background:var(--sidebar-active-bg)}
+.governance-title{margin-top:14px;border-top:1px solid var(--sidebar-border)}
+.app-topbar .facility-dropdown-trigger{cursor:default;white-space:nowrap}
+.app-topbar .facility-dropdown-trigger:hover{background:#fff}
+.topbar-center{min-width:0}
+.topbar-left,.topbar-right{flex-shrink:0}
+.global-search-wrapper input.global-search-input{padding:0 67px 0 36px;background:var(--app-bg);height:38px}
+.global-search-wrapper input.global-search-input::-webkit-search-cancel-button{display:none}
+.top-pop{position:relative;min-width:0}
+.top-pop summary{list-style:none}
+.top-pop summary::-webkit-details-marker{display:none}
+.top-pop .dropdown-menu-popover{display:none;padding:4px 0}
+.top-pop[open] .dropdown-menu-popover{display:block}
+.availability-menu .dropdown-menu-popover{width:140px}
+.notifications-menu .dropdown-menu-popover{width:min(340px,90vw)}
+.profile-menu .dropdown-menu-popover{width:225px}
+.system-status-indicator{padding:5px 8px;border:1px solid var(--border-color);background:var(--card-bg);border-radius:6px;color:var(--text-primary);font-weight:500}
+.system-status-indicator svg,.doctor-profile-trigger>svg{width:14px;height:14px;color:var(--text-muted)}
+.availability-dot{width:7px;height:7px;border-radius:50%;background:#94A3B8;flex:none}
+.availability-dot.online{background:var(--success)}
+.dropdown-heading{padding:12px 14px;border-bottom:1px solid var(--border-light)}
+.dropdown-item{display:flex;align-items:center;gap:8px;text-align:left;width:100%;border:0;background:var(--card-bg);padding:8px 14px;color:var(--text-primary)}
+.dropdown-item:hover,.dropdown-item.current{background:#F1F5F4}
+.read-notifications{width:auto;padding:4px;color:var(--mint-text);font-size:11px}
+.notification-list{max-height:280px;overflow:auto}
+.doctor-profile-trigger .avatar{background:var(--primary-btn);color:white}
+#results{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:100}
+#results .pop{display:grid;gap:3px;max-height:340px;overflow:auto;background:white;border:1px solid var(--border-color);border-radius:8px;padding:6px;box-shadow:var(--shadow-dropdown)}
+#results .btn{display:block;height:auto;min-height:36px;white-space:normal;text-align:left}
+.radiologist-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.analytics-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat-card{text-align:left}
+.panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:var(--border-radius-lg);margin-bottom:16px;min-width:0}
+.table-card{overflow:hidden}
+.pad,.panelhead{padding:16px 18px}
+.panelhead{margin:0;border-bottom:1px solid var(--border-light)}
+.panelhead h2,.card-title{margin:0}
+.row,.actions,.filters,.tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.tablewrap{overflow:auto}
+.medora-table td,.medora-table th{padding-inline:10px}
+.medora-table td .btn{height:30px;padding-inline:9px;font-size:12px}
+.medora-table td small{display:block}
+.medora-table td .actions{gap:5px}
+.empty{text-align:center;padding:26px;color:var(--text-secondary)}
+.filters{padding:12px 16px;border-bottom:1px solid var(--border-light)}
+.filters input[type=search]{flex:1;min-width:150px}
+.tabs{border-bottom:1px solid var(--border-light);padding:0 12px;gap:4px}
+.tabs .btn{border:0;border-radius:0;border-bottom:2px solid transparent;white-space:normal}
+.tabs .active{border-bottom-color:var(--mint-text);background:var(--mint-bg);color:var(--mint-text)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stack{display:grid;gap:12px}
+.definition{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.definition dt{font-size:12px;color:var(--text-secondary)}
+.definition dd{overflow-wrap:anywhere}
+.profile-summary{padding:20px 24px;margin-bottom:24px;gap:16px}
+.profile-summary>.row{gap:18px}
+.profile-name{font-size:18px}
+.settings{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}
+.settings-nav{padding:8px 0}
+.settings-nav h2{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:8px 16px}
+.settings-nav-item{width:100%;min-height:44px;text-align:left;border:0;border-left:3px solid transparent;background:transparent;gap:8px}
+.settings-nav-item .row{gap:10px;flex-wrap:nowrap}
+.settings-nav-item.danger{border-top:1px solid var(--border-light);margin-top:8px;color:var(--critical)}
+.settings-content{padding:24px}
+.settings-content .form-actions{display:flex;justify-content:flex-end}
+.avatar{width:34px;height:34px;display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:var(--mint-bg);color:var(--mint-text);font-weight:600}
+.avatar img{width:100%;height:100%;object-fit:cover;filter:grayscale(100%)}
+.avatar.large{width:64px;height:64px;font-size:18px}
+.auth-wrapper.radiologist-auth{max-width:450px}
+.auth-demo-box .text-mono{font-size:11.5px;overflow-wrap:anywhere}
+.auth-password{position:relative;margin-top:4px}
+.auth-password input{width:100%;padding-right:42px!important}
+.auth-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--text-muted);display:flex;padding:4px}
+.auth-link.btn{height:auto;padding:2px 0;background:none;border:0;color:var(--mint-text);font-size:12px;text-decoration:underline}
+.auth-signup{text-align:center;border-top:1px solid var(--border-light);margin-top:18px;padding-top:14px;color:var(--text-secondary)}
+.error{color:var(--critical-text);margin:0}
+.error:empty{display:none}
+.danger{color:var(--critical-text)}
+.demo{padding:12px;background:var(--app-bg);border:1px solid var(--border-color);border-radius:var(--border-radius)}
+.support-search{background:var(--sidebar-bg);color:white;padding:28px;text-align:center;margin-bottom:24px}
+.support-search h2{color:white;font-size:20px;margin-bottom:6px}
+.support-search p{color:#A7B2AD;margin-bottom:18px}
+.help-query{position:relative;max-width:540px;margin:auto}
+.help-query input{width:100%;height:42px;padding-left:38px!important}
+.guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 24px}
+.guide-card{display:flex;text-align:left;align-items:center;gap:10px;padding:14px}
+.guide-card .stat-icon-wrapper{background:var(--mint-bg);color:var(--mint-text)}
+.support-columns{display:grid;grid-template-columns:1.5fr 1fr;gap:20px}
+.faq{padding:12px 0;border-bottom:1px solid var(--border-light)}
+.faq p{margin:8px 0 0}
+.faq summary{font-weight:600}
+.consent-warning{margin-bottom:16px;padding:12px 16px;border:1px solid var(--warning);background:var(--warning-bg);border-radius:var(--border-radius)}
+.report{background:white;padding:20px}
+.report p{white-space:pre-wrap;overflow-wrap:anywhere}
+.report header{border-bottom:1px solid var(--border-light);margin-bottom:16px;padding-bottom:12px}
+.report .definition{margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:8px}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--primary-btn);color:white}
+.brand small{display:block}
+dialog.modal-box{position:fixed;inset:0;margin:auto;width:min(700px,94vw);max-height:90dvh;padding:0;border:1px solid var(--border-color);border-radius:var(--border-radius-lg);color:var(--text-primary);transform:none;overflow:auto}
+dialog::backdrop{background:#151b1780}
+dialog .modalbody{padding:15px 18px;max-height:68dvh;overflow:auto}
+dialog footer{padding:12px 18px;border-top:1px solid var(--border-light)}
+.modal-close-control.btn{width:30px;height:30px;padding:0;font-size:20px}
+#toast{position:fixed;z-index:120;bottom:22px;right:22px;max-width:min(420px,90vw);background:var(--sidebar-bg);color:white;border-radius:8px;padding:11px 16px;display:none}
+#toast.show{display:block}
+.print-only{display:none}
+@media(max-width:1400px){.app-topbar{gap:10px;padding-inline:16px}.topbar-center{margin-inline:0}.topbar-right{gap:9px}.topbar-left{gap:9px}}
+@media(max-width:1050px){.radiologist-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app-topbar{height:auto;min-height:var(--topbar-height);padding-block:8px;flex-wrap:wrap}.topbar-center{order:3;flex:1 0 100%;max-width:none}.settings{grid-template-columns:220px minmax(0,1fr)}}
+@media(max-width:760px){.app-sidebar{width:var(--sidebar-width-collapsed)}.app-sidebar :is(.brand-info,.nav-label,.nav-section-title,.toggle-text,.nav-badge){display:none}.app-sidebar .nav-icon{margin:auto}.app-sidebar .sidebar-header{padding-inline:16px}.topbar-right{gap:6px}.doctor-meta{display:none!important}.page-container{padding:14px 10px}.support-columns,.settings,.definition,.fields{grid-template-columns:1fr}.analytics-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.critical-alert-banner{padding-inline:10px}}
+@media print{body>*{display:none!important}body>.print-only{display:block!important}.report{padding:0}}
+
+.viewer{background:#161a18;color:#f1f5f2;border-radius:9px;overflow:hidden}.viewer small{color:#b2beb6}.viewer button{background:#2b332e;color:white;border-color:#48534c;font-size:12px}.viewer button.selected{background:#4b6855}.viewgrid{display:grid;grid-template-columns:136px minmax(0,1fr) minmax(210px,26%);gap:1px;background:#3c4540}.viewside,.viewmain,.viewreport{background:#161a18;padding:10px;min-width:0}.viewside button{width:100%;display:block;margin-bottom:8px;text-align:left}.viewside canvas{display:block;width:100%;height:64px;object-fit:contain;background:#090b0a}.frames{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:4px;margin:8px 0}.frame{position:relative;background:#070908;overflow:hidden;min-height:185px;display:grid;place-items:center}.frame:first-child:last-child{min-height:390px}.frame canvas{width:100%;height:100%;max-height:480px;object-fit:contain;touch-action:none}.frame span{position:absolute;left:8px;top:7px;font-size:11px;background:#151917cf;padding:2px 5px;pointer-events:none}.viewreport textarea{min-height:63px}.viewer:fullscreen{overflow:auto;border-radius:0}.ranges{display:flex;flex-wrap:wrap;gap:8px}.ranges label{font-size:11px}.ranges input{width:85px;padding:0}
+@media(max-width:1100px){.viewgrid{grid-template-columns:115px minmax(0,1fr)}.viewreport{grid-column:1/-1}}
+@media(max-width:760px){.viewgrid{grid-template-columns:1fr}.viewside{display:flex;gap:5px;overflow:auto}.viewside button{min-width:80px}.frame:first-child:last-child{min-height:250px}}
+dialog.modal-box:not([open]){display:none}
+dialog.modal-box{width:min(640px,94vw)}
+.section-subtitle{margin:18px 0 8px}
+.top-pop .doctor-profile-trigger .avatar{background:#E2E8E5;color:#272A28;border:1px solid var(--border-color)}
+@media(min-width:1051px){.app-topbar{height:var(--topbar-height);padding-block:0;flex-wrap:nowrap}.topbar-right{flex-wrap:nowrap}}
+@media(min-width:1401px){.medora-table td,.medora-table th{padding-inline:14px}}
+.profile-summary .avatar{background:var(--sidebar-bg);color:white}
+.settings-content .card-header p{margin:2px 0 0}
+.auth-remember{font-size:12px;padding:4px 0 2px}
+/* Imaging screenshot workstation density. Keep logical dimensions and type from the shared UI kit. */
+@media(min-width:1051px){
+  .shell{zoom:.75;height:133.333333dvh}
+  .shell .app-sidebar,.shell .app-main{height:100%}
+  .shell .radiologist-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .shell .app-topbar{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(220px,440px) minmax(max-content,1fr);gap:20px;padding-inline:18px}
+  .shell .topbar-center{width:100%;margin:0}
+  .shell .topbar-right{justify-self:end;gap:12px}
+  dialog.modal-box{zoom:.85}
+}
+@media(min-width:1051px) and (max-width:1200px){
+  .shell .radiologist-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .shell .app-topbar{grid-template-columns:max-content minmax(180px,1fr) max-content;gap:12px}
+}
+.global-search-wrapper input.global-search-input{border-color:transparent}
+.global-search-wrapper input.global-search-input:focus{border-color:var(--text-primary)}
+.critical-alert-banner{min-height:var(--banner-height)}
+.dashboard-worklist{margin-bottom:20px}
+.dashboard-worklist .card-header{padding-bottom:12px;border-bottom:1px solid var(--border-light);margin-bottom:6px}
+.dashboard-worklist .tabs-header{margin-bottom:14px}
+.nowrap{white-space:nowrap}
+.patient-link{border:0;background:none;color:var(--text-primary);padding:0;font-weight:600;text-align:left;text-decoration:underline;text-decoration-color:var(--border-color);text-underline-offset:3px}
+.patient-link:hover{text-decoration-color:var(--text-primary)}
+.modality-tag{display:inline-block;padding:2px 7px;border-radius:3px;background:#E9EEEB;border:1px solid #D9E2DD;color:#34413B;font-size:11px;white-space:nowrap}
+.dashboard-worklist .medora-table th,.table-card .medora-table th{padding-block:9px}
+.dashboard-worklist .medora-table td,.table-card .medora-table td{padding-block:10px}
+.study-actions,.study-profile,.study-tabs{margin-bottom:16px}
+.study-profile{padding:20px 24px;gap:16px}
+.study-profile>.row{gap:16px}
+.study-profile .avatar.large{width:52px;height:52px;background:var(--sidebar-bg);color:white}
+.study-profile h1{line-height:1.2}
+.study-profile p{margin:5px 0 0}
+.study-profile-context{text-align:right;color:var(--text-secondary);font-size:12px}
+.study-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.study-overview .definition{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.study-overview .definition dt,.study-overview .definition dd{display:inline;font-size:12.5px}
+.study-overview .definition dt{color:var(--text-primary);font-weight:600;margin-right:5px}
+.study-overview .definition dt::after{content:':'}
+.study-overview .card-header{padding-bottom:12px;border-bottom:1px solid var(--border-light)}
+.study-overview .consent-warning{margin-bottom:12px}
+.settings-grid input[readonly],.settings-content input[readonly]{background:#F1F2F3!important;color:var(--text-secondary)}
+.faq summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary svg{color:var(--text-muted);width:16px;height:16px}
+.faq[open] summary svg{transform:rotate(180deg)}
+@media(max-width:760px){.study-overview{grid-template-columns:1fr}.study-profile-context{text-align:left}}
+.reporting-filters,.reporting-list,.analytics-filters{margin-bottom:18px}
+.reporting-filters .filters{border:0;padding:0}
+.reporting-list .medora-table td{padding-block:10px}
+.analytics-filters .card-header{border-bottom:1px solid var(--border-light);padding-bottom:12px}
+.analytics-filters .row{gap:12px}
+.analytics-filters label{min-width:min(250px,100%)}
+@media(min-width:1201px){
+  .shell .topbar-center{transform:translateX(24px)}
+  .shell .critical-alert-banner{min-height:54px}
+}
+.app-sidebar .governance-title{margin-top:8px;padding-top:9px}
+.reporting-progress{display:flex;flex-wrap:wrap;gap:7px 18px;list-style:none;margin:0 0 12px;padding:10px 14px;border:1px solid var(--border-color);border-radius:var(--border-radius);background:var(--card-bg);color:var(--text-secondary)}
+.reporting-progress li{display:flex;align-items:center;gap:6px;font-size:12px}
+.reporting-progress svg{width:15px;height:15px}
+.reporting-progress .complete{color:var(--mint-text)}
+.reporting-progress [aria-current=step]{font-weight:700;color:var(--text-primary)}
+.progress-dot{width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
+.image-observations{padding:10px 0;margin-bottom:8px;border-block:1px solid #46504a}
+.image-observations ul{list-style:none;margin-top:6px}
+.image-observations li{padding:5px 0}
+.image-observations li p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.publication-card{margin:0 20px 14px}
+.hub-tabs{margin-bottom:16px}
+dialog.modal-box:has([data-form=template]){width:min(94vw,780px);max-width:780px;overflow:hidden}
+dialog.modal-box:has([data-form=template]) .modalbody{min-height:0;max-height:none;overflow:auto}
+dialog.modal-box:has([data-form=template]) .modal-footer{justify-content:flex-end;flex-shrink:0}
+.template-field{display:grid;gap:5px}
+.template-field small{display:inline}
+.template-field textarea{min-height:0;line-height:1.5}
+.template-field [aria-invalid=true]{border-color:var(--critical)}
+.template-structure{display:grid;gap:10px;border-top:1px solid var(--border-light);padding-top:12px}
+.template-structure h3{margin:0}
+.template-status{display:flex;align-items:center;gap:18px;border:0}
+.template-status legend{float:left;margin-right:16px;font-weight:600}
+.template-status label{display:flex;align-items:center;gap:5px}
+.template-status input[type=radio]{min-height:0!important;padding:0!important}
+dialog.modal-box:has([data-form=template]){zoom:1}
+.template-status input{accent-color:var(--primary-btn)}

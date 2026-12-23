@@ -1,0 +1,133 @@
+/* MEDORA AHP PORTAL — MONOCHROME WIREFRAME DESIGN SYSTEM */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Strict Grayscale Wireframe Palette (Black, White, Gray only) */
+  --facility-primary: #262626;
+  --facility-secondary: #F3F4F6;
+  --facility-accent: #404040;
+  --facility-accent-bg: #EBEBEB;
+  --facility-sidebar: #1F1F1F;
+  --facility-active: #3A3A3A;
+  --facility-hover: #2E2E2E;
+  --facility-border: #141414;
+  --facility-focus-ring: rgba(38, 38, 38, 0.16);
+  --facility-kpi-bg: #FFFFFF;
+  --facility-kpi-border: #D4D4D4;
+  --facility-kpi-accent-bg: #F5F5F5;
+  --facility-kpi-accent-border: #D4D4D4;
+
+  /* Brand & Core Palette */
+  --sidebar-bg: #1F1F1F;
+  --sidebar-active-bg: #3A3A3A;
+  --sidebar-hover-bg: #2E2E2E;
+  --sidebar-border: #141414;
+  --primary-btn: #262626;
+  --primary-btn-hover: #141414;
+  --app-bg: #F2F2F2;
+  --card-bg: #FFFFFF;
+  --topbar-bg: #FFFFFF;
+
+  /* Text Colors */
+  --text-primary: #171717;
+  --text-secondary: #525252;
+  --text-muted: #737373;
+  --border-color: #D4D4D4;
+  --border-light: #E5E5E5;
+
+  /* Grayscale Status Tokens */
+  --mint-bg: #EDEDED;
+  --mint-text: #262626;
+  --mint-border: #BDBDBD;
+  --brand-green: #404040;
+  --success: #404040;
+  --success-bg: #EFEFEF;
+  --success-text: #171717;
+  --warning: #525252;
+  --warning-bg: #E5E5E5;
+  --warning-text: #262626;
+  --critical: #171717;
+  --critical-bg: #DCDCDC;
+  --critical-text: #171717;
+  --info-bg: #F0F0F0;
+  --info-text: #262626;
+
+  /* Dimensions */
+  --sidebar-width-expanded: 242px;
+  --sidebar-width-collapsed: 66px;
+  --topbar-height: 62px;
+  --banner-height: 40px;
+  --border-radius: 6px;
+  --border-radius-lg: 8px;
+  --border-radius-sm: 4px;
+
+  /* Transitions & Subtle Wireframe Shadows */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-dropdown: 0 6px 18px rgba(0, 0, 0, 0.10);
+  --shadow-modal: 0 14px 36px rgba(0, 0, 0, 0.18);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  height: 100vh;
+}
+
+/* Monochrome rule applied globally to images/logos/avatars */
+img,
+img.grayscale-photo,
+.patient-photo,
+.doctor-photo,
+.avatar-photo,
+.auth-logo-img,
+.sidebar-logo-full,
+.sidebar-logo-icon,
+.telemedicine-video-frame img {
+  filter: grayscale(100%) contrast(1.05);
+  object-fit: cover;
+}
+
+h1, .heading-1 { font-size: 22px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; }
+h2, .heading-2 { font-size: 16px; font-weight: 600; color: var(--text-primary); letter-spacing: -0.005em; }
+h3, .heading-3 { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+
+.text-sub { font-size: 12px; color: var(--text-secondary); }
+.text-muted { color: var(--text-muted); }
+.text-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+.semibold { font-weight: 600; }
+.medium { font-weight: 500; }
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; font-size: 13px; cursor: pointer; border: none; background: none; outline: none; }
+input, select, textarea { font-family: inherit; font-size: 13px; color: var(--text-primary); }
+
+.flex { display: flex; }
+.flex-col { display: flex; flex-direction: column; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.justify-end { justify-content: flex-end; }
+.justify-center { justify-content: center; }
+.gap-1 { gap: 4px; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.gap-5 { gap: 20px; }
+.gap-6 { gap: 24px; }
+.flex-1 { flex: 1; }
+.w-full { width: 100%; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

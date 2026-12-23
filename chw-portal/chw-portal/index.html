@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Community Health Worker Portal — Medora</title>
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Shared Medora Design System (from Nurse Portal) -->
+  <link rel="stylesheet" href="css/style.css?v=20261222a">
+  <link rel="stylesheet" href="css/layout.css?v=20261222a">
+  <link rel="stylesheet" href="css/components.css?v=20261222a">
+  <link rel="stylesheet" href="css/responsive.css?v=20261222a">
+  <!-- CHW Portal Field & Auth Enhancements -->
+  <link rel="stylesheet" href="css/chw.css?v=20261222a">
+</head>
+<body class="theme-light">
+
+  <!-- ========================================================================= -->
+  <!-- 1. AUTHENTICATION VIEW (LOGIN & FORGOT PASSWORD RECOVERY)                 -->
+  <!-- ========================================================================= -->
+  <div id="loginView" class="login-view">
+    <div class="login-container chw-login-container">
+      <!-- Left Branding Pane -->
+      <div class="login-left-pane">
+        <div>
+          <div class="login-brand">
+            <div class="medora-logo-mark lg">m</div>
+            <div>
+              <div class="brand-title">MEDORA</div>
+              <div class="brand-subtitle">Hospital Management System</div>
+            </div>
+          </div>
+
+          <div class="login-pitch">
+            <div class="chw-role-pill-dark">
+              <i data-lucide="heart-handshake"></i>
+              <span>Community Health Worker</span>
+            </div>
+            <h2>Field Care, Simple &amp; Connected</h2>
+            <p>
+              Sign in to manage your assigned community visits, follow-ups, and care updates at
+              <strong>Medora Hospital</strong>. Built for mobile phones, tablets, and desktop workstations.
+            </p>
+          </div>
+        </div>
+
+        <div class="login-illustration" aria-hidden="true">
+          <svg class="pulse-svg" viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 65 H75 L92 32 L112 92 L130 48 L146 65 H185 L202 24 L220 96 L238 55 L252 65 H310"
+                  stroke="#525252" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="202" cy="24" r="4" fill="#E5E5E5" />
+          </svg>
+        </div>
+
+        <div class="login-footer-info">
+          <div class="trust-badge">
+            <i data-lucide="shield-check"></i>
+            <span>Authorized Community Health Workers Only &bull; Secure Session</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Authentication Form Pane -->
+      <div class="login-right-pane">
+        <div id="authContainer" class="login-card">
+          <!-- Rendered dynamically by js/auth.js -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 2. PROTECTED APPLICATION SHELL (REQUIRES CHW AUTHENTICATION)              -->
+  <!-- ========================================================================= -->
+  <div id="appShell" class="app-shell hidden">
+
+    <!-- Mobile/Tablet Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- A. LEFT SIDEBAR (MINIMAL INITIAL MENU) -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <!-- Sidebar Header -->
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="medora-logo-mark">m</div>
+          <div class="medora-brand-text">
+            <div class="medora-brand-name">MEDORA</div>
+            <div class="medora-brand-sub">CHW PORTAL</div>
+          </div>
+        </div>
+        <button id="sidebarToggleBtn" class="sidebar-collapse-btn" type="button" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <!-- Minimal Navigation Menu -->
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">WORKSPACE</div>
+        <a href="#dashboard" class="nav-item active" data-page="dashboard" title="Dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#households" class="nav-item" data-page="households" title="Households">
+          <i data-lucide="home"></i>
+          <span class="nav-label">Households</span>
+          <span class="badge hidden" id="navBadgePendingSync">0</span>
+        </a>
+        <a href="#patients" class="nav-item" data-page="patients" title="Patients">
+          <i data-lucide="users"></i>
+          <span class="nav-label">Patients</span>
+        </a>
+        <a href="#visits" class="nav-item" data-page="visits" title="Home Visits">
+          <i data-lucide="calendar-check"></i>
+          <span class="nav-label">Home Visits</span>
+        </a>
+        <a href="#health-checks" class="nav-item" data-page="health-checks" title="Health Checks">
+          <i data-lucide="activity"></i>
+          <span class="nav-label">Health Checks</span>
+        </a>
+        <a href="#care-programs" class="nav-item" data-page="care-programs" title="Care Programs">
+          <i data-lucide="clipboard-list"></i>
+          <span class="nav-label">Care Programs</span>
+        </a>
+        <a href="#referrals" class="nav-item" data-page="referrals" title="Referrals">
+          <i data-lucide="send"></i>
+          <span class="nav-label">Referrals</span>
+        </a>
+        <a href="#tasks-alerts" class="nav-item" data-page="tasks-alerts" title="Tasks & Alerts">
+          <i data-lucide="bell-ring"></i>
+          <span class="nav-label">Tasks &amp; Alerts</span>
+        </a>
+        <a href="#messages" class="nav-item" data-page="messages" title="Messages & Alerts">
+          <i data-lucide="message-square"></i>
+          <span class="nav-label">Messages</span>
+        </a>
+        <a href="#reports" class="nav-item" data-page="reports" title="Reports">
+          <i data-lucide="file-text"></i>
+          <span class="nav-label">Reports</span>
+        </a>
+        <a href="#consent" class="nav-item" data-page="consent" title="Consent Management">
+          <i data-lucide="shield-check"></i>
+          <span class="nav-label">Consent Management</span>
+        </a>
+
+        <div class="nav-group-title">ACCOUNT</div>
+        <a href="#settings" class="nav-item" data-page="settings" title="Settings">
+          <i data-lucide="settings"></i>
+          <span class="nav-label">Settings</span>
+        </a>
+        <a href="#help" class="nav-item" data-page="help" title="Help & Support">
+          <i data-lucide="help-circle"></i>
+          <span class="nav-label">Help &amp; Support</span>
+        </a>
+      </nav>
+
+      <!-- Bottom Fixed Collapse Button -->
+      <button id="sidebarBottomCollapseBtn" class="sidebar-bottom-collapse" type="button" title="Collapse Sidebar">
+        <i data-lucide="panel-left-close"></i>
+        <span>Collapse Sidebar</span>
+      </button>
+    </aside>
+
+    <!-- B. APP CONTENT WRAPPER -->
+    <div class="app-main-wrapper">
+
+      <!-- TOP HEADER -->
+      <header id="topHeader" class="top-header">
+        <div class="header-left">
+          <!-- Mobile/Tablet Menu Button -->
+          <button id="mobileSidebarToggle" class="btn-icon chw-mobile-menu-btn" type="button" title="Open Menu" aria-label="Open Menu">
+            <i data-lucide="menu"></i>
+          </button>
+
+          <!-- Desktop Sidebar Expand/Collapse Button -->
+          <button id="headerSidebarToggle" class="btn-icon chw-desktop-toggle-btn" type="button" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+
+          <!-- Active Hospital Facility -->
+          <div class="header-select-wrapper" title="Assigned Facility" style="cursor:default; padding-right:12px;">
+            <i data-lucide="building-2"></i>
+            <span id="activeFacilityNameText" style="font-size:13px; font-weight:600; color:#111827; white-space:nowrap;">Medora Hospital</span>
+          </div>
+
+          <!-- Compact Mobile Brand Title -->
+          <div class="chw-mobile-header-title">
+            <span class="medora-logo-mark xs">m</span>
+            <span>MEDORA</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Synchronization Status Indicator -->
+          <div class="header-online-wrapper" style="position:relative;">
+            <button type="button" id="headerSyncBtn" class="chw-sync-btn" title="Synchronization Status" aria-label="Synchronization Status">
+              <span id="headerSyncDot" class="chw-status-dot"></span>
+              <span id="headerSyncText">Online</span>
+              <span id="headerSyncPendingPill" class="chw-sync-count hidden">0</span>
+              <i data-lucide="chevron-down" class="chw-sync-chevron"></i>
+            </button>
+            <div id="headerSyncMenu" class="chw-sync-popover hidden">
+              <div class="chw-sync-pop-head">
+                <div>
+                  <div class="chw-sync-pop-title" id="syncPopStateLabel">Online &amp; Up to Date</div>
+                  <div class="chw-sync-pop-sub" id="syncPopLastTime">Last synced: Just now</div>
+                </div>
+                <span class="chw-demo-tag">Simulated</span>
+              </div>
+              <div id="syncPopWarning" class="chw-sync-pop-warn hidden"></div>
+              <div class="chw-sync-pop-stats">
+                <div><span>Pending Uploads</span><strong id="syncPopPending">0</strong></div>
+                <div><span>Mode</span><strong id="syncPopConnMode">Online</strong></div>
+              </div>
+              <button type="button" id="syncNowBtn" class="chw-sync-now-btn">
+                <i data-lucide="refresh-cw" style="width:14px; height:14px;"></i>
+                <span>Sync Now</span>
+              </button>
+              <button type="button" class="btn btn-secondary" style="width:100%; margin-top:6px; height:34px; font-size:12px;" onclick="window.location.hash='#sync-centre'; document.getElementById('headerSyncMenu')?.classList.add('hidden');">
+                Open Sync Centre
+              </button>
+              <div class="chw-sync-mode-row">
+                <span>Demo Connectivity:</span>
+                <button type="button" id="toggleDemoOfflineBtn" class="chw-sync-link-btn">Switch Offline</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notification Bell -->
+          <div class="notification-wrapper">
+            <button class="btn-icon" id="headerNotifBtn" type="button" title="Notifications" aria-label="Notifications">
+              <i data-lucide="bell"></i>
+              <span class="badge-count hidden" id="headerNotifBadge">0</span>
+            </button>
+            <div class="notif-dropdown hidden" id="headerNotifDropdown">
+              <div class="notif-dropdown-header">
+                <h5>Notifications</h5>
+                <button class="btn-text-sm" id="dropdownMarkAllRead" type="button">Mark all read</button>
+              </div>
+              <div class="notif-dropdown-list" id="headerNotifList">
+                <!-- Injected via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Avatar & Dropdown -->
+          <div class="profile-menu-wrapper">
+            <div class="profile-pill" id="profilePillBtn" role="button" tabindex="0" aria-label="Account menu">
+              <div class="nurse-avatar-header" id="headerAvatar">AV</div>
+              <div class="profile-info-compact">
+                <span class="name" id="headerUserName">Anita Verma</span>
+                <span class="role" id="headerUserRole">CHW &bull; CHW-2041</span>
+              </div>
+              <i data-lucide="chevron-down" class="chevron-profile"></i>
+            </div>
+            <div class="profile-dropdown hidden" id="profileDropdown">
+              <div class="p-header">
+                <div class="p-name" id="dropdownUserName">Anita Verma</div>
+                <div class="p-id" id="dropdownUserId">Staff ID: CHW-2041</div>
+                <div class="p-dept" id="dropdownUserArea">Zone B &bull; Sector 4 Community</div>
+              </div>
+              <ul class="p-links">
+                <li><a href="#profile" class="p-link"><i data-lucide="user"></i> My Profile</a></li>
+                <li><a href="#settings" class="p-link"><i data-lucide="settings"></i> Settings</a></li>
+                <li class="divider"></li>
+                <li><button id="headerLogoutBtn" class="p-link-logout" type="button"><i data-lucide="log-out"></i> Logout</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- OFFLINE BANNER (SHOWN WHEN OFFLINE) -->
+      <div id="offlineBanner" class="chw-offline-banner hidden" role="status" aria-live="polite">
+        <div class="chw-offline-banner-left">
+          <i data-lucide="wifi-off"></i>
+          <div>
+            <strong>You are currently offline.</strong>
+            <span id="offlineBannerText">Showing saved records. New changes will be queued for sync.</span>
+          </div>
+        </div>
+        <span class="chw-offline-banner-meta" id="offlineBannerMeta"></span>
+      </div>
+
+      <!-- MAIN SCROLLABLE CONTENT AREA -->
+      <main id="mainContent" class="main-content">
+        <!-- Rendered dynamically via js/navigation.js & js/pages.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 3. GLOBAL MODAL CONTAINER                                                 -->
+  <!-- ========================================================================= -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalBox" class="modal-box">
+      <div class="modal-header">
+        <h4 id="modalTitle">Modal Title</h4>
+        <button id="modalCloseBtn" class="btn-icon" type="button" title="Close" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- SCRIPTS -->
+  <script src="js/data.js?v=20261222b"></script>
+  <script src="js/app.js?v=20261222b"></script>
+  <script src="js/auth.js?v=20261222b"></script>
+  <script src="js/pages.js?v=20261222b"></script>
+  <script src="js/dashboard.js?v=20261222b"></script>
+  <script src="js/households.js?v=20261222c"></script>
+  <script src="js/patients.js?v=20261222d"></script>
+  <script src="js/visits.js?v=20261222e"></script>
+  <script src="js/health-checks.js?v=20261222f"></script>
+  <script src="js/care-programs.js?v=20261222g"></script>
+  <script src="js/referrals.js?v=20261222h"></script>
+  <script src="js/tasks-alerts.js?v=20261222i"></script>
+  <script src="js/messages.js?v=20261222l"></script>
+  <script src="js/reports.js?v=20261222j"></script>
+  <script src="js/sync-centre.js?v=20261222k"></script>
+  <script src="js/consent.js?v=20261222k"></script>
+  <script src="js/navigation.js?v=20261222k"></script>
+  <script src="../shared/js/medora-data-bridge.js"></script>
+  <script src="../shared/js/medora-identity.js"></script>
+  <script src="../shared/js/medora-settings-v2.js"></script>
+  <script src="../shared/js/medora-ui-init.js"></script>
+  <script src="../hr-payroll-portal/js/pdf-export.js"></script>
+</body>
+</html>

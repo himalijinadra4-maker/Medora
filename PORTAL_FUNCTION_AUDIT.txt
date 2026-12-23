@@ -1,0 +1,346 @@
+================================================================================
+MEDORA PORTAL SUITE - COMPLETE FUNCTION & CONNECTION AUDIT REPORT
+Generated: 2026-12-23T06:44:30.355Z
+Root: S:\medora
+Mode: READ-ONLY AUDIT (no existing source files modified)
+================================================================================
+SUMMARY TABLE BY PORTAL
+--------------------------------------------------------------------------------
+Portal                     | JS(L/U) | MissRef | MissHTML | Syntax | MissFn | Stubs | Dups | Routes | TODOs | Unused
+---------------------------+---------+---------+----------+--------+--------+-------+------+--------+-------+-------
+root (nurse-portal copy)   | 12/0    | 0       | 0        | 0      | 0      | 0     | 1    | 0      | 0     | 1
+chw-portal                 | 18/0    | 0       | 0        | 0      | 0      | 0     | 1    | 0      | 0     | 0
+core-platform-engines      | 32/0    | 0       | 0        | 0      | 0      | 0     | 2    | 0      | 0     | 3
+department-lead-portal     | 14/0    | 0       | 0        | 0      | 0      | 0     | 0    | 0      | 0     | 1
+executive-portal           | 11/0    | 0       | 0        | 0      | 0      | 0     | 0    | 0      | 0     | 0
+hr-payroll-portal          | 14/0    | 0       | 0        | 0      | 0      | 0     | 0    | 0      | 0     | 0
+identity-steward           | 4/0     | 0       | 0        | 0      | 0      | 0     | 2    | 0      | 0     | 1
+insurance                  | 46/0    | 0       | 0        | 0      | 0      | 0     | 20   | 0      | 0     | 0
+laboratory-portal          | 15/0    | 0       | 0        | 0      | 0      | 0     | 1    | 0      | 0     | 0
+medical-director-portal    | 13/0    | 0       | 0        | 0      | 0      | 0     | 0    | 0      | 0     | 0
+medora-ahp-portal          | 20/0    | 0       | 0        | 0      | 0      | 0     | 5    | 0      | 0     | 1
+medora-billing-portal      | 24/0    | 0       | 0        | 0      | 0      | 0     | 6    | 0      | 0     | 0
+medora-compliance-quality-portal | 19/0    | 0       | 0        | 0      | 0      | 0     | 2    | 0      | 0     | 1
+medora-doctor-portal       | 25/0    | 0       | 0        | 0      | 0      | 0     | 16   | 0      | 0     | 0
+medora-facility-admin-portal | 26/0    | 0       | 0        | 0      | 0      | 0     | 3    | 0      | 0     | 0
+medora-imaging-portal      | 21/0    | 0       | 0        | 0      | 0      | 0     | 6    | 0      | 0     | 0
+medora-platform-support-portal | 18/0    | 0       | 0        | 0      | 0      | 0     | 3    | 0      | 0     | 0
+MEDORA-Radiologist-Portal  | 8/0     | 0       | 0        | 0      | 0      | 0     | 1    | 0      | 0     | 0
+medora-reception-portal    | 46/0    | 0       | 0        | 0      | 0      | 0     | 19   | 0      | 0     | 11
+nurse-portal               | 13/0    | 0       | 0        | 0      | 0      | 0     | 1    | 0      | 0     | 1
+nurse-portal-live          | 13/0    | 0       | 0        | 0      | 0      | 0     | 1    | 0      | 0     | 1
+procurement-portal         | 14/0    | 0       | 0        | 0      | 0      | 0     | 0    | 0      | 0     | 0
+---------------------------+---------+---------+----------+--------+--------+-------+------+--------+-------+-------
+TOTALS (22 portals)        |  /0    | 0       | 0        | 0      | 0      | 0     | 90   | 0      | 0     | 21
+
+LEGEND:
+- JS(L/U)  = Loaded JS files / Unloaded JS files found inside the portal folder.
+- MissRef  = Missing <script src>, <link rel="stylesheet">, or broken <a href>.
+- MissHTML = Missing .html page targets referenced in JS redirects/links.
+- Syntax   = JS syntax errors reported by `node --check`.
+- MissFn   = Inline/template event handler calls not found in loaded JS.
+- Stubs    = Empty, console.log-only, or coming-soon alert() stub functions.
+- Dups     = Same function name declared in multiple loaded JS files.
+- Routes   = data-page / data-route / data-section / data-view unmatched in JS.
+- TODOs    = Explicit TODO / FIXME / coming soon / not implemented markers.
+- Unused   = Declared functions referenced only once (may still be dynamic).
+
+
+--------------------------------------------------------------------------------
+PORTAL: root (nurse-portal copy)
+Path:   S:\medora
+Loaded JS: 12 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 32
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (1):
+    - getInitials  [js/clinical.js:2281 | js/dashboard.js:309 | js/tasks.js:2099 | js/tasks.js:6663 | js/tasks.js:7447 | js/tasks.js:9841 | js/tasks.js:12513 | js/tasks.js:13231]
+  [INFO] Potentially Unconnected / Never-Called Functions (1):
+    - _medoraReturnToDashboard (js/dashboard.js:214)
+
+--------------------------------------------------------------------------------
+PORTAL: chw-portal
+Path:   S:\medora\chw-portal
+Loaded JS: 18 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 46
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (1):
+    - val  [js/households.js:456 | js/patients.js:569 | js/patients.js:941 | js/referrals.js:335 | js/visits.js:605]
+
+--------------------------------------------------------------------------------
+PORTAL: core-platform-engines
+Path:   S:\medora\core-platform-engines
+Loaded JS: 32 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 59
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (2):
+    - _clone  [js/engine/clinical-data-service.js:23 | js/engine/mock-data-provider.js:308]
+    - p  [js/engine/consent-engine.js:215 | js/engine/identity-permissions-engine.js:227]
+  [INFO] Potentially Unconnected / Never-Called Functions (3):
+    - CoreAIAggregation (js/engine/ai-aggregation-engine.js:159)
+    - CoreOAuthEngine (js/engine/oauth-api-engine.js:119)
+    - CoreTenantIsolation (js/engine/tenant-isolation-engine.js:114)
+
+--------------------------------------------------------------------------------
+PORTAL: department-lead-portal
+Path:   S:\medora\department-lead-portal
+Loaded JS: 14 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 20
+--------------------------------------------------------------------------------
+  [INFO] Potentially Unconnected / Never-Called Functions (1):
+    - settingsModule (js/settings.js:891)
+
+--------------------------------------------------------------------------------
+PORTAL: executive-portal
+Path:   S:\medora\executive-portal
+Loaded JS: 11 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 23
+--------------------------------------------------------------------------------
+  [OK] No missing or disconnected functions detected.
+
+--------------------------------------------------------------------------------
+PORTAL: hr-payroll-portal
+Path:   S:\medora\hr-payroll-portal
+Loaded JS: 14 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 35
+--------------------------------------------------------------------------------
+  [OK] No missing or disconnected functions detected.
+
+--------------------------------------------------------------------------------
+PORTAL: identity-steward
+Path:   S:\medora\identity-steward
+Loaded JS: 4 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 256
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (2):
+    - init  [js/app.js:7461 | js/auth.js:858]
+    - pad  [js/app.js:5144 | js/data.js:1444]
+  [INFO] Potentially Unconnected / Never-Called Functions (1):
+    - seedAuditLogFromExistingHistory (js/data.js:2106)
+
+--------------------------------------------------------------------------------
+PORTAL: insurance
+Path:   S:\medora\insurance
+Loaded JS: 46 | Unloaded JS: 0 | HTML files: 2 | Global symbols: 165
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (20):
+    - relDate  [assets/js/appeals.js:10 | assets/js/emergency-treatment.js:11 | assets/js/info-requests.js:11 | assets/js/insurer-adapters.js:12 | assets/js/remittance.js:11 | assets/js/retrospective-auth.js:10]
+    - getBadgeClass  [assets/js/appeals.js:145 | assets/js/emergency-treatment.js:198 | assets/js/insurer-adapters.js:338 | assets/js/remittance.js:208 | assets/js/retrospective-auth.js:113 | assets/js/version-management.js:9]
+    - render  [assets/js/appeals.js:154 | assets/js/emergency-treatment.js:207 | assets/js/insurer-adapters.js:345 | assets/js/permissions.js:218 | assets/js/remittance.js:273 | assets/js/retrospective-auth.js:122]
+    - setSearch  [assets/js/appeals.js:495 | assets/js/emergency-treatment.js:714 | assets/js/info-requests.js:649 | assets/js/insurer-adapters.js:655 | assets/js/remittance.js:827 | assets/js/retrospective-auth.js:599]
+    - setProviderFilter  [assets/js/appeals.js:496 | assets/js/emergency-treatment.js:715 | assets/js/info-requests.js:654 | assets/js/remittance.js:830 | assets/js/retrospective-auth.js:600]
+    - setStatusFilter  [assets/js/appeals.js:497 | assets/js/info-requests.js:659 | assets/js/insurer-adapters.js:657 | assets/js/remittance.js:831 | assets/js/retrospective-auth.js:601]
+    - clearFilters  [assets/js/appeals.js:499 | assets/js/emergency-treatment.js:718 | assets/js/info-requests.js:665 | assets/js/insurer-adapters.js:658 | assets/js/remittance.js:832 | assets/js/retrospective-auth.js:602]
+    - d  [assets/js/audit-service.js:91 | assets/js/claim-creation-data.js:10 | assets/js/claim-creation-data.js:214 | assets/js/claim-validation-data.js:18 | assets/js/claims-data.js:36 | assets/js/copayment-data.js:17 | assets/js/eligibility-data.js:450 | assets/js/preauth-data.js:29 | assets/js/reconciliation-data.js:21 | assets/js/reconciliation-data.js:125 | assets/js/reconciliation-data.js:175 | assets/js/reconciliation-data.js:210 | assets/js/refund-data.js:16]
+    - sync  [assets/js/audit-trail.js:119 | assets/js/claim-creation.js:182 | assets/js/claim-submission.js:153 | assets/js/claim-tracking.js:164 | assets/js/claim-validation.js:176 | assets/js/claims-history.js:118 | assets/js/copayment.js:159 | assets/js/policy.js:193 | assets/js/preauth-status.js:208 | assets/js/preauth.js:180 | assets/js/refund.js:138 | assets/js/rejection.js:151]
+    - fmtDT  [assets/js/claim-creation-data.js:215 | assets/js/claim-validation-data.js:19 | assets/js/copayment-data.js:18 | assets/js/preauth-data.js:30 | assets/js/refund-data.js:17]
+    - getHistory  [assets/js/duplicate-detector.js:20 | assets/js/permissions.js:85]
+    - renderMainPage  [assets/js/emergency-treatment.js:216 | assets/js/remittance.js:287 | assets/js/retrospective-auth.js:135]
+    - openDetails  [assets/js/emergency-treatment.js:360 | assets/js/remittance.js:418 | assets/js/retrospective-auth.js:518]
+    - renderDetails  [assets/js/emergency-treatment.js:367 | assets/js/remittance.js:425 | assets/js/retrospective-auth.js:525]
+    - backToList  [assets/js/emergency-treatment.js:709 | assets/js/remittance.js:820]
+    - refresh  [assets/js/emergency-treatment.js:713 | assets/js/retrospective-auth.js:598]
+    - seedRequests  [assets/js/info-requests.js:18 | assets/js/retrospective-auth.js:17]
+    - getRequests  [assets/js/info-requests.js:131 | assets/js/retrospective-auth.js:83]
+    - saveRequests  [assets/js/info-requests.js:144 | assets/js/retrospective-auth.js:96]
+    - setSubTab  [assets/js/insurer-adapters.js:651 | assets/js/permissions.js:428]
+
+--------------------------------------------------------------------------------
+PORTAL: laboratory-portal
+Path:   S:\medora\laboratory-portal
+Loaded JS: 15 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 45
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (1):
+    - getInitials  [js/dashboard.js:172 | js/ops-admin.js:272]
+
+--------------------------------------------------------------------------------
+PORTAL: medical-director-portal
+Path:   S:\medora\medical-director-portal
+Loaded JS: 13 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 28
+--------------------------------------------------------------------------------
+  [OK] No missing or disconnected functions detected.
+
+--------------------------------------------------------------------------------
+PORTAL: medora-ahp-portal
+Path:   S:\medora\medora-ahp-portal
+Loaded JS: 20 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 183
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (5):
+    - init  [js/app.js:105 | js/router.js:78]
+    - render  [js/pages/assessments.js:14 | js/pages/auth.js:14 | js/pages/consent.js:26 | js/pages/dashboard.js:10 | js/pages/messages.js:66 | js/pages/patients.js:16 | js/pages/profile.js:10 | js/pages/referrals.js:12 | js/pages/reports.js:23 | js/pages/scheduling.js:50 | js/pages/settings.js:45 | js/pages/tasks.js:12 | js/pages/telemedicine.js:19 | js/pages/therapy-plans.js:13]
+    - renderLanding  [js/pages/assessments.js:27 | js/pages/telemedicine.js:31 | js/pages/therapy-plans.js:24]
+    - setTab  [js/pages/assessments.js:432 | js/pages/consent.js:288 | js/pages/messages.js:256 | js/pages/referrals.js:264 | js/pages/scheduling.js:349 | js/pages/tasks.js:114 | js/pages/telemedicine.js:185 | js/pages/therapy-plans.js:323]
+    - openById  [js/pages/referrals.js:71 | js/pages/tasks.js:67]
+  [INFO] Potentially Unconnected / Never-Called Functions (1):
+    - ProfilePage (js/pages/profile.js:7)
+
+--------------------------------------------------------------------------------
+PORTAL: medora-billing-portal
+Path:   S:\medora\medora-billing-portal
+Loaded JS: 24 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 328
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (6):
+    - init  [js/app.js:8 | js/router.js:108]
+    - render  [js/pages/accounts.js:13 | js/pages/auth.js:10 | js/pages/cash-management.js:79 | js/pages/dashboard.js:16 | js/pages/financial-approvals.js:15 | js/pages/insurance-claims.js:11 | js/pages/invoices.js:15 | js/pages/patient-billing.js:38 | js/pages/patient-detail.js:10 | js/pages/payments-receipts.js:11 | js/pages/refunds-discounts.js:10 | js/pages/reports.js:32 | js/pages/revenue-management.js:23 | js/pages/settings.js:10 | js/pages/support.js:12]
+    - switchTab  [js/pages/accounts.js:117 | js/pages/cash-management.js:196 | js/pages/financial-approvals.js:130 | js/pages/insurance-claims.js:131 | js/pages/invoices.js:165 | js/pages/patient-billing.js:138 | js/pages/payments-receipts.js:90 | js/pages/refunds-discounts.js:50 | js/pages/reports.js:182 | js/pages/revenue-management.js:71]
+    - renderBody  [js/pages/accounts.js:133 | js/pages/cash-management.js:205 | js/pages/refunds-discounts.js:57 | js/pages/revenue-management.js:73]
+    - finish  [js/pages/billing-workspace.js:834 | js/pages/staff-settings.js:74]
+    - renderTabBody  [js/pages/patient-detail.js:127 | js/pages/payments-receipts.js:95]
+
+--------------------------------------------------------------------------------
+PORTAL: medora-compliance-quality-portal
+Path:   S:\medora\medora-compliance-quality-portal
+Loaded JS: 19 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 147
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (2):
+    - draw  [js/components.js:96 | js/pages/auth.js:15]
+    - render  [js/pages/accreditation.js:8 | js/pages/auth.js:9 | js/pages/dashboard.js:7 | js/pages/fraud.js:25 | js/pages/incidents-capa.js:14 | js/pages/messages.js:16 | js/pages/patient-access.js:10 | js/pages/regulatory.js:77 | js/pages/reports.js:8 | js/pages/settings.js:8 | js/pages/sops.js:10 | js/pages/support.js:32]
+  [INFO] Potentially Unconnected / Never-Called Functions (1):
+    - onload (js/components.js:213)
+
+--------------------------------------------------------------------------------
+PORTAL: medora-doctor-portal
+Path:   S:\medora\medora-doctor-portal
+Loaded JS: 25 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 560
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (16):
+    - openCreateCarePlanModal  [js/actions.js:1592 | js/pages/care-management.js:1990]
+    - init  [js/app.js:17 | js/router.js:154]
+    - openRequestAccessModal  [js/components.js:224 | js/pages/consent-management.js:583 | js/pages/patients.js:3979]
+    - markAllNotificationsRead  [js/components.js:878 | js/pages/messages.js:489 | js/store.js:6044]
+    - render  [js/pages/appointments.js:15 | js/pages/audit.js:11 | js/pages/billing-payments.js:13 | js/pages/care-management.js:30 | js/pages/clinical-alerts.js:9 | js/pages/consent-management.js:13 | js/pages/consultations.js:11 | js/pages/dashboard.js:9 | js/pages/diagnostics.js:87 | js/pages/messages.js:25 | js/pages/patients.js:37 | js/pages/prescriptions.js:25 | js/pages/remote-monitoring.js:9 | js/pages/reports-analytics.js:14 | js/pages/settings.js:12 | js/pages/support.js:10 | js/pages/tasks-referrals.js:10 | js/pages/telemedicine.js:21]
+    - attachListeners  [js/pages/appointments.js:436 | js/pages/audit.js:109 | js/pages/billing-payments.js:448 | js/pages/care-management.js:1117 | js/pages/clinical-alerts.js:214 | js/pages/consent-management.js:550 | js/pages/diagnostics.js:703 | js/pages/messages.js:399 | js/pages/prescriptions.js:399 | js/pages/settings.js:1856 | js/pages/support.js:117 | js/pages/tasks-referrals.js:235]
+    - acceptAppointment  [js/pages/appointments.js:452 | js/store.js:3468]
+    - sendConsentReminder  [js/pages/appointments.js:816 | js/store.js:5629]
+    - formatMoney  [js/pages/billing-payments.js:9 | js/pages/reports-analytics.js:11 | js/store.js:3126]
+    - openEscalationModal  [js/pages/clinical-alerts.js:242 | js/pages/diagnostics.js:412]
+    - markNotificationRead  [js/pages/messages.js:483 | js/store.js:6036]
+    - acknowledgeAlert  [js/pages/messages.js:501 | js/store.js:5448]
+    - renderReferralsTab  [js/pages/patients.js:2546 | js/pages/tasks-referrals.js:155]
+    - renderTasksTab  [js/pages/patients.js:3254 | js/pages/tasks-referrals.js:63]
+    - completeFollowUp  [js/pages/patients.js:4349 | js/store.js:4300]
+    - attachOverviewListeners  [js/pages/remote-monitoring.js:141 | js/pages/telemedicine.js:123]
+
+--------------------------------------------------------------------------------
+PORTAL: medora-facility-admin-portal
+Path:   S:\medora\medora-facility-admin-portal
+Loaded JS: 26 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 216
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (3):
+    - formatAmPm  [js/pages/appointments.js:23 | js/pages/hospital-management.js:600]
+    - render  [js/pages/appointments.js:112 | js/pages/auth.js:12 | js/pages/billing-payments.js:31 | js/pages/care-management.js:21 | js/pages/communication.js:18 | js/pages/dashboard.js:13 | js/pages/department-ops.js:28 | js/pages/emergency.js:35 | js/pages/help-support.js:55 | js/pages/hospital-management.js:15 | js/pages/notifications.js:21 | js/pages/opd-ipd-beds.js:24 | js/pages/patient-management.js:21 | js/pages/privacy-compliance.js:25 | js/pages/reports.js:14 | js/pages/roles-permissions.js:48 | js/pages/settings.js:50 | js/pages/staff-management.js:90 | js/pages/task-management.js:18]
+    - fieldBox  [js/pages/billing-payments.js:17 | js/pages/care-management.js:14 | js/pages/department-ops.js:23 | js/pages/opd-ipd-beds.js:17]
+
+--------------------------------------------------------------------------------
+PORTAL: medora-imaging-portal
+Path:   S:\medora\medora-imaging-portal
+Loaded JS: 21 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 269
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (6):
+    - init  [js/app.js:9 | js/router.js:122]
+    - render  [js/pages/appointments.js:23 | js/pages/auth.js:10 | js/pages/billing-status.js:10 | js/pages/consent-management.js:52 | js/pages/critical-findings.js:13 | js/pages/dashboard.js:10 | js/pages/imaging-orders.js:32 | js/pages/imaging-reports.js:14 | js/pages/messages-alerts.js:23 | js/pages/patients.js:48 | js/pages/profile.js:14 | js/pages/reports.js:32 | js/pages/settings.js:14 | js/pages/support.js:13]
+    - attachListeners  [js/pages/appointments.js:409 | js/pages/consent-management.js:276 | js/pages/messages-alerts.js:223 | js/pages/profile.js:142 | js/pages/reports.js:285 | js/pages/settings.js:444]
+    - openDetailsModal  [js/pages/appointments.js:881 | js/pages/critical-findings.js:149]
+    - field  [js/pages/appointments.js:703 | js/pages/settings.js:134]
+    - selectedOrder  [js/pages/appointments.js:727 | js/workflow.js:567]
+
+--------------------------------------------------------------------------------
+PORTAL: medora-platform-support-portal
+Path:   S:\medora\medora-platform-support-portal
+Loaded JS: 18 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 112
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (3):
+    - init  [js/app.js:42 | js/router.js:68]
+    - render  [js/pages/auth.js:15 | js/pages/backup-recovery.js:11 | js/pages/dashboard.js:8 | js/pages/device-management.js:13 | js/pages/help-support.js:177 | js/pages/integration-monitoring.js:30 | js/pages/notifications.js:10 | js/pages/reports.js:21 | js/pages/settings.js:10 | js/pages/system-monitoring.js:11 | js/pages/tickets.js:12 | js/pages/user-support.js:14]
+    - renderTab  [js/pages/backup-recovery.js:39 | js/pages/integration-monitoring.js:169]
+
+--------------------------------------------------------------------------------
+PORTAL: MEDORA-Radiologist-Portal
+Path:   S:\medora\MEDORA-Radiologist-Portal
+Loaded JS: 8 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 156
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (1):
+    - row  [account-pages.js:67 | app.js:113]
+
+--------------------------------------------------------------------------------
+PORTAL: medora-reception-portal
+Path:   S:\medora\medora-reception-portal
+Loaded JS: 46 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 422
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (19):
+    - openUploadConsentModal  [js/actions.js:6469 | js/pages/consent-management.js:376]
+    - markNotificationRead  [js/actions.js:7427 | js/store.js:1605]
+    - getRelDate  [js/data.js:15 | js/pages/queue-hub.js:1022]
+    - render  [js/pages/admissions.js:14 | js/pages/appointments-hub.js:24 | js/pages/appointments.js:9 | js/pages/audit.js:21 | js/pages/auth.js:17 | js/pages/billing-reports-hub.js:22 | js/pages/billing.js:18 | js/pages/care-programs.js:9 | js/pages/clinical-alerts.js:210 | js/pages/consent-management.js:14 | js/pages/consent.js:14 | js/pages/coordination-hub.js:15 | js/pages/dashboard.js:15 | js/pages/departments.js:14 | js/pages/documents.js:14 | js/pages/guardians.js:19 | js/pages/identity.js:21 | js/pages/laboratory.js:18 | js/pages/messages-alerts-hub.js:14 | js/pages/messages.js:18 | js/pages/notifications.js:26 | js/pages/patient-profile.js:72 | js/pages/patients-hub.js:16 | js/pages/pharmacy.js:17 | js/pages/profile.js:12 | js/pages/queue-hub.js:17 | js/pages/queue.js:9 | js/pages/referrals.js:18 | js/pages/registration.js:14 | js/pages/reports.js:45 | js/pages/scanning.js:122 | js/pages/schedules.js:9 | js/pages/search.js:13 | js/pages/settings-hub.js:18 | js/pages/settings.js:17 | js/pages/support.js:118]
+    - updateView  [js/pages/admissions.js:45 | js/pages/appointments-hub.js:61 | js/pages/audit.js:94 | js/pages/auth.js:18 | js/pages/billing.js:50 | js/pages/guardians.js:28 | js/pages/identity.js:36 | js/pages/messages.js:110 | js/pages/notifications.js:77 | js/pages/patient-profile.js:129 | js/pages/queue-hub.js:75 | js/pages/reports.js:54 | js/pages/search.js:52 | js/pages/settings.js:25]
+    - renderTabContent  [js/pages/admissions.js:154 | js/pages/billing.js:95 | js/pages/identity.js:66 | js/pages/patient-profile.js:245 | js/pages/settings.js:56]
+    - attachEvents  [js/pages/admissions.js:243 | js/pages/audit.js:228 | js/pages/auth.js:310 | js/pages/billing.js:307 | js/pages/dashboard.js:467 | js/pages/guardians.js:164 | js/pages/identity.js:341 | js/pages/messages.js:300 | js/pages/notifications.js:255 | js/pages/patient-profile.js:785 | js/pages/reports.js:848 | js/pages/settings.js:262]
+    - renderActiveTabContent  [js/pages/appointments-hub.js:102 | js/pages/queue-hub.js:118]
+    - attachHubEvents  [js/pages/appointments-hub.js:722 | js/pages/queue-hub.js:940]
+    - getHeaderAction  [js/pages/billing-reports-hub.js:92 | js/pages/coordination-hub.js:71]
+    - switchTab  [js/pages/billing-reports-hub.js:110 | js/pages/coordination-hub.js:81 | js/pages/messages-alerts-hub.js:73 | js/pages/patients-hub.js:102]
+    - renderTab  [js/pages/billing-reports-hub.js:120 | js/pages/coordination-hub.js:91 | js/pages/messages-alerts-hub.js:147 | js/pages/patients-hub.js:110]
+    - renderInvoicesTable  [js/pages/billing-reports-hub.js:139 | js/pages/billing.js:108]
+    - renderCareProgramBillingTable  [js/pages/billing-reports-hub.js:332 | js/pages/billing.js:178]
+    - renderPackageBillingTable  [js/pages/billing-reports-hub.js:399 | js/pages/billing.js:223]
+    - renderSubscriptionBillingTable  [js/pages/billing-reports-hub.js:466 | js/pages/billing.js:264]
+    - escapeHtml  [js/pages/clinical-alerts.js:27 | js/pages/patient-profile.js:15]
+    - attachListeners  [js/pages/clinical-alerts.js:535 | js/pages/consent-management.js:246 | js/pages/settings-hub.js:493 | js/pages/support.js:265]
+    - updateTable  [js/pages/documents.js:35 | js/pages/laboratory.js:54 | js/pages/pharmacy.js:59 | js/pages/referrals.js:53 | js/pages/registration.js:43]
+  [INFO] Potentially Unconnected / Never-Called Functions (11):
+    - MedoraAppointmentsPage (js/pages/appointments.js:6)
+    - MedoraCareProgramsPage (js/pages/care-programs.js:6)
+    - MedoraCheckinPage (js/pages/checkin.js:6)
+    - renderDuplicateRecordsView (js/pages/patients-hub.js:131)
+    - MedoraProfilePage (js/pages/profile.js:6)
+    - MedoraQueuePage (js/pages/queue.js:6)
+    - MedoraRegistrationPage (js/pages/registration.js:8)
+    - MedoraSchedulesPage (js/pages/schedules.js:6)
+    - MedoraSettingsPage (js/pages/settings.js:11)
+    - MedoraWalkinsPage (js/pages/walkins.js:6)
+    - unsubscribe (js/store.js:294)
+
+--------------------------------------------------------------------------------
+PORTAL: nurse-portal
+Path:   S:\medora\nurse-portal
+Loaded JS: 13 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 32
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (1):
+    - getInitials  [js/clinical.js:2281 | js/dashboard.js:309 | js/tasks.js:2099 | js/tasks.js:6663 | js/tasks.js:7447 | js/tasks.js:9841 | js/tasks.js:12513 | js/tasks.js:13231]
+  [INFO] Potentially Unconnected / Never-Called Functions (1):
+    - _medoraReturnToDashboard (js/dashboard.js:214)
+
+--------------------------------------------------------------------------------
+PORTAL: nurse-portal-live
+Path:   S:\medora\nurse-portal-live
+Loaded JS: 13 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 32
+--------------------------------------------------------------------------------
+  [MEDIUM] Duplicate Global Function Names Across Files (1):
+    - getInitials  [js/clinical.js:2281 | js/dashboard.js:309 | js/tasks.js:2099 | js/tasks.js:6663 | js/tasks.js:7447 | js/tasks.js:9841 | js/tasks.js:12513 | js/tasks.js:13231]
+  [INFO] Potentially Unconnected / Never-Called Functions (1):
+    - _medoraReturnToDashboard (js/dashboard.js:214)
+
+--------------------------------------------------------------------------------
+PORTAL: procurement-portal
+Path:   S:\medora\procurement-portal
+Loaded JS: 14 | Unloaded JS: 0 | HTML files: 1 | Global symbols: 21
+--------------------------------------------------------------------------------
+  [OK] No missing or disconnected functions detected.
+
+================================================================================
+CROSS-PORTAL STRUCTURAL OBSERVATIONS
+================================================================================
+1. INSURANCE PORTAL (S:\medora\insurance):
+   - Only index.html (login page) is present in the folder.
+   - 39 feature JS modules in assets/js/ are NOT loaded by any HTML page, and
+     multi-page HTML files referenced by auth.js / layout.js (such as dashboard.html)
+     are missing from S:\medora\insurance.
+
+2. DUPLICATE NURSE PORTAL COPIES:
+   - Root S:\medora\ (index.html + js/ + css/), S:\medora\nurse-portal\, and
+     S:\medora\nurse-portal-live\ all have 12 loaded JS files with the same
+     duplicate getInitials() definitions and unused _medoraReturnToDashboard().
+
+3. MEDORA DOCTOR PORTAL (S:\medora\medora-doctor-portal):
+   - Highest duplicate global function count (16) across page modules
+     (e.g., render(), attachListeners(), openRequestAccessModal(), formatMoney(),
+     markAllNotificationsRead(), acceptAppointment(), sendConsentReminder(), etc.).
+   - Because all scripts share the global window scope, later-loaded files can
+     shadow/overwrite earlier declarations if not properly namespaced inside IIFEs.
+   - Note: In this portal, many files wrap render()/attachListeners() inside
+     module IIFEs, so verify each flagged duplicate manually before refactoring.
+
+4. END-OF-REPORT NOTE:
+   - This audit was strictly read-only. No portal HTML, CSS, or JS files were edited.
