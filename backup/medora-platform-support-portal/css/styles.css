@@ -1,0 +1,157 @@
+/* MEDORA PLATFORM SUPPORT PANEL — BASE DESIGN SYSTEM & GRAYSCALE WIREFRAME VARIABLES */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Centralized Grayscale Wireframe Theme Variables (Swap here for final MEDORA brand palette) */
+  --sidebar-bg: #222222;
+  --sidebar-active-bg: #454545;
+  --sidebar-hover-bg: #333333;
+  --sidebar-border: #1A1A1A;
+
+  --primary-btn: #303030;
+  --primary-btn-hover: #1E1E1E;
+  --focus-ring: rgba(48, 48, 48, 0.22);
+
+  --app-bg: #F5F5F5;
+  --card-bg: #FFFFFF;
+  --topbar-bg: #FFFFFF;
+
+  /* KPI Subtle Grayscale Surfaces */
+  --kpi-bg: #F5F5F5;
+  --kpi-bg-alt: #F5F5F5;
+  --kpi-border: #E0E0E0;
+
+  /* Text & Borders */
+  --text-primary: #212121;
+  --text-secondary: #666666;
+  --text-muted: #888888;
+  --border-color: #DDDDDD;
+  --border-light: #EBEBEB;
+
+  /* Semantic Red (Critical, Urgent, Failed, Security) */
+  --critical: #DC2626;
+  --critical-bg: #FDE8E8;
+  --critical-text: #DC2626;
+  --critical-border: #F5CACA;
+
+  /* Semantic Badges */
+  --badge-ok-bg: #EBEBEB;
+  --badge-ok-text: #202020;
+  --badge-ok-border: #CCCCCC;
+
+  --badge-warn-bg: #E5E5E5;
+  --badge-warn-text: #202020;
+  --badge-warn-border: #BDBDBD;
+
+  --badge-crit-bg: var(--critical-bg);
+  --badge-crit-text: var(--critical-text);
+  --badge-crit-border: var(--critical-border);
+
+  --badge-neutral-bg: #F2F2F2;
+  --badge-neutral-text: #555555;
+  --badge-neutral-border: #DDDDDD;
+
+  /* Dimensions */
+  --sidebar-width-expanded: 240px;
+  --sidebar-width-collapsed: 66px;
+  --topbar-height: 62px;
+  --border-radius: 10px;
+  --border-radius-lg: 12px;
+  --border-radius-sm: 6px;
+
+  /* Transitions & Shadows */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.22s ease;
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.03);
+  --shadow-dropdown: 0 6px 18px rgba(0, 0, 0, 0.12);
+  --shadow-modal: 0 14px 36px rgba(0, 0, 0, 0.18);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  height: 100vh;
+}
+
+img.grayscale-photo,
+.avatar-photo {
+  filter: grayscale(100%);
+  object-fit: cover;
+}
+
+h1, .heading-1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+h2, .heading-2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.005em;
+}
+
+h3, .heading-3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.text-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.semibold { font-weight: 600; }
+.medium { font-weight: 500; }
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media print {
+  .app-sidebar, .app-topbar, .no-print {
+    display: none !important;
+  }
+  .app-main, .page-content {
+    overflow: visible !important;
+    height: auto !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+  }
+}

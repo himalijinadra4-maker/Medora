@@ -1,0 +1,148 @@
+/* MEDORA RECEPTION PORTAL — BASE DESIGN SYSTEM & TOKENS */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Strict Grayscale Wireframe Palette */
+  --sidebar-bg: #262626;
+  --sidebar-active-bg: #454545;
+  --sidebar-hover-bg: #353535;
+  --sidebar-border: #383838;
+
+  --app-bg: #F5F5F5;
+  --card-bg: #FFFFFF;
+  --topbar-bg: #FFFFFF;
+  --secondary-bg: #EEEEEE;
+  --hover-bg: #E8E8E8;
+
+  --text-primary: #111111;
+  --text-secondary: #777777;
+  --text-muted: #888888;
+  --border-color: #DDDDDD;
+  --border-light: #E5E5E5;
+
+  --primary-btn: #303030;
+  --primary-btn-hover: #1E1E1E;
+  --primary-btn-text: #FFFFFF;
+
+  /* Accent & Semantic Colors matching Doctor Portal */
+  --mint-bg: #E1F0EA;
+  --mint-text: #215C49;
+  --mint-border: #C4E2D6;
+  --success: #16A34A;
+  --success-bg: #DCFCE7;
+  --success-text: #15803D;
+  --success-border: #BBF7D0;
+
+  --warning: #D97706;
+  --warning-bg: #F7F0E1;
+  --warning-text: #B45309;
+  --warning-border: #FDE68A;
+
+  --critical: #DC2626;
+  --critical-bg: #FEE2E2;
+  --critical-text: #B91C1C;
+  --critical-border: #FECACA;
+
+  --info: #2563EB;
+  --info-bg: #EFF6FF;
+  --info-text: #1D4ED8;
+  --info-border: #BFDBFE;
+
+  /* Dimensions */
+  --sidebar-width-expanded: 240px;
+  --sidebar-width-collapsed: 64px;
+  --topbar-height: 60px;
+  --banner-height: 42px;
+  --border-radius: 8px;
+  --border-radius-lg: 10px;
+  --border-radius-sm: 6px;
+
+  /* Transitions & Shadows */
+  --transition-fast: 0.15s ease;
+  --transition-normal: 0.25s ease;
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-dropdown: 0 4px 14px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  background-color: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  height: 100vh;
+}
+
+/* Grayscale photos rule strictly applied as in MEDORA guidelines */
+img.grayscale-photo,
+.patient-photo,
+.staff-photo,
+.receptionist-photo,
+.doctor-photo,
+.avatar-photo {
+  filter: grayscale(100%);
+  object-fit: cover;
+}
+
+/* Typography Scale */
+h1, .heading-1 {
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+h2, .heading-2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.005em;
+}
+
+h3, .heading-3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.text-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.semibold {
+  font-weight: 600;
+}
+
+/* Clinical Confidential Masking */
+.clinical-restricted-mask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background-color: var(--secondary-bg);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 500;
+  border: 1px dashed var(--border-color);
+}
