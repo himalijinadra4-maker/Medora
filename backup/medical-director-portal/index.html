@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical Director Portal — Medora Healthcare Ecosystem</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261203mdir1">
+  <link rel="stylesheet" href="css/layout.css?v=20261203mdir1">
+  <link rel="stylesheet" href="css/components.css?v=20261203mdir1">
+  <link rel="stylesheet" href="css/responsive.css?v=20261203mdir1">
+  <link rel="stylesheet" href="css/mdir-extensions.css?v=20261203mdir1">
+</head>
+<body class="theme-light">
+
+  <!-- 1. AUTHENTICATION GATE (MDIR-P1-001) -->
+  <div id="authGate" class="hr-auth-shell">
+    <section class="hr-auth-left">
+      <div>
+        <div class="hr-auth-brand">
+          <div class="hr-auth-logo-mark">m</div>
+          <div>
+            <div class="hr-auth-brand-name">MEDORA</div>
+            <div class="hr-auth-brand-sub">MEDICAL DIRECTOR PORTAL</div>
+          </div>
+        </div>
+
+        <div class="hr-auth-pill">
+          <i data-lucide="shield-check"></i>
+          <span>Mandatory Prototype MFA &amp; Clinical Governance Access</span>
+        </div>
+
+        <h1 class="hr-auth-heading">Clinical Governance, Patient Safety &amp; Medical Oversight</h1>
+        <p class="hr-auth-desc">
+          Executive governance workspace for clinical approvals, version-controlled clinical policies, audit oversight, dual-authorized exceptional clinical access, incident &amp; CAPA review, department oversight, quality improvement, and approved-data regulatory reporting.
+        </p>
+      </div>
+
+      <div class="hr-demo-panel">
+        <div class="hr-demo-header">
+          <span class="hr-demo-title">Prototype Demo Credentials (Not for Production)</span>
+          <span class="hr-demo-badge">Mandatory MFA Demo</span>
+        </div>
+        <p class="hr-demo-note">
+          Simulated client-side authentication only — no production SSO, live identity provider, or backend enforcement is connected. Select a Medical Director profile to auto-fill credentials; MFA/OTP verification is strictly required before entering the portal:
+        </p>
+        <div id="demoRoleSelectorList"></div>
+      </div>
+    </section>
+
+    <section class="hr-auth-right">
+      <div id="authCardContainer" class="hr-auth-card"></div>
+    </section>
+  </div>
+
+  <!-- 2. GLOBAL APPLICATION SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="medora-logo-mark">m</div>
+          <div class="medora-brand-text">
+            <div class="medora-brand-name">MEDORA</div>
+            <div class="medora-brand-sub">MEDICAL DIRECTOR</div>
+          </div>
+        </div>
+        <button id="sidebarToggleBtn" class="sidebar-collapse-btn" title="Toggle Sidebar">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">CLINICAL GOVERNANCE</div>
+        <a href="#dashboard" class="nav-item active" data-page="dashboard" title="Dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#approvals" class="nav-item" data-page="approvals" title="Clinical Approvals">
+          <i data-lucide="clipboard-check"></i>
+          <span class="nav-label">Clinical Approvals</span>
+          <span class="badge" id="navBadgeApprovals">0</span>
+        </a>
+        <a href="#policies" class="nav-item" data-page="policies" title="Clinical Protocols &amp; Guidelines">
+          <i data-lucide="book-open-check"></i>
+          <span class="nav-label">Protocols &amp; Guidelines</span>
+          <span class="badge badge-dark" id="navBadgePolicies">0</span>
+        </a>
+        <a href="#audits" class="nav-item" data-page="audits" title="Clinical Audits">
+          <i data-lucide="file-search"></i>
+          <span class="nav-label">Clinical Audits</span>
+          <span class="badge badge-dark" id="navBadgeAudits">0</span>
+        </a>
+        <a href="#access" class="nav-item" data-page="access" title="Exceptional Access">
+          <i data-lucide="key-round"></i>
+          <span class="nav-label">Exceptional Access</span>
+          <span class="badge" id="navBadgeAccess">0</span>
+        </a>
+        <a href="#consent" class="nav-item" data-page="consent" title="Consent Management">
+          <i data-lucide="file-signature"></i>
+          <span class="nav-label">Consent Management</span>
+          <span class="badge" id="navBadgeConsent">0</span>
+        </a>
+        <a href="#incidents" class="nav-item" data-page="incidents" title="Incident Management &amp; CAPA">
+          <i data-lucide="shield-alert"></i>
+          <span class="nav-label">Incidents &amp; CAPA</span>
+          <span class="badge" id="navBadgeIncidents">0</span>
+        </a>
+        <a href="#departments" class="nav-item" data-page="departments" title="Department Oversight">
+          <i data-lucide="building-2"></i>
+          <span class="nav-label">Department Oversight</span>
+        </a>
+        <a href="#quality" class="nav-item" data-page="quality" title="Quality Improvement">
+          <i data-lucide="trending-up"></i>
+          <span class="nav-label">Quality Improvement</span>
+        </a>
+        <a href="#reports" class="nav-item" data-page="reports" title="Clinical Governance Reports">
+          <i data-lucide="file-bar-chart-2"></i>
+          <span class="nav-label">Governance Reports</span>
+        </a>
+
+        <div class="nav-group-title">ACCOUNT &amp; GOVERNANCE</div>
+        <a href="#settings" class="nav-item" data-page="settings" title="Settings">
+          <i data-lucide="settings"></i>
+          <span class="nav-label">Settings</span>
+        </a>
+        <a href="#help" class="nav-item" data-page="help" title="Help &amp; Support">
+          <i data-lucide="help-circle"></i>
+          <span class="nav-label">Help &amp; Support</span>
+        </a>
+      </nav>
+
+      <button id="sidebarBottomCollapseBtn" class="sidebar-bottom-collapse" title="Collapse Sidebar">
+        <i data-lucide="panel-left-close"></i>
+        <span>Collapse Sidebar</span>
+      </button>
+    </aside>
+
+    <div class="app-main-wrapper">
+      <header id="topHeader" class="top-header">
+        <div class="header-left">
+          <button id="mobileSidebarToggle" class="btn-icon" title="Open Navigation">
+            <i data-lucide="menu"></i>
+          </button>
+          <button id="headerSidebarToggle" class="btn-icon" title="Toggle Sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+
+          <div class="header-select-wrapper" title="Active Hospital Facility" style="cursor:default; padding-right:12px;">
+            <i data-lucide="building-2"></i>
+            <span id="facilityBadgeName" style="font-size:13px; font-weight:600; color:#111827; white-space:nowrap;">Medora Hospital</span>
+          </div>
+
+          <div class="header-search">
+            <i data-lucide="search"></i>
+            <input type="text" id="globalSearchInput" placeholder="Search approval, policy, incident, audit, department...">
+            <span class="header-search-shortcut">Ctrl K</span>
+            <div id="searchDropdown" class="search-dropdown hidden"></div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="header-shift-pill" title="Active Workspace">
+            <span class="status-dot online"></span>
+            <span class="shift-status-text" id="headerWorkspaceDept">Clinical Governance</span>
+            <span class="shift-time" id="headerWorkspaceScope">(Medical Director)</span>
+          </div>
+
+          <div class="notification-wrapper">
+            <button class="btn-icon" id="headerNotifBtn" title="Notifications">
+              <i data-lucide="bell"></i>
+              <span class="badge-count" id="headerNotifBadge">0</span>
+            </button>
+            <div class="notif-dropdown hidden" id="headerNotifDropdown">
+              <div class="notif-dropdown-header">
+                <h5>Governance &amp; Safety Alerts</h5>
+                <button class="btn-text-sm" id="dropdownMarkAllRead">Mark non-critical read</button>
+              </div>
+              <div class="notif-dropdown-list" id="headerNotifList"></div>
+            </div>
+          </div>
+
+          <div class="profile-menu-wrapper">
+            <div class="profile-pill" id="profilePillBtn">
+              <div class="nurse-avatar-header" id="headerUserAvatar">KO</div>
+              <div class="profile-info-compact">
+                <span class="name" id="headerUserName">Dr. Kwame Osei-Mensah</span>
+                <span class="role" id="headerUserRole">Medical Director &bull; MDIR-001</span>
+              </div>
+              <i data-lucide="chevron-down" class="chevron-profile"></i>
+            </div>
+            <div class="profile-dropdown hidden" id="profileDropdown">
+              <div class="p-header">
+                <div class="p-name" id="dropdownUserName">Dr. Kwame Osei-Mensah</div>
+                <div class="p-id" id="dropdownUserId">Staff ID: MDIR-001</div>
+                <div class="p-dept" id="dropdownUserDept">Office of the Medical Director</div>
+              </div>
+              <ul class="p-links">
+                <li><a href="#settings/profile" class="p-link"><i data-lucide="user"></i> My Profile</a></li>
+                <li><a href="#my-duty-roster" class="p-link"><i data-lucide="calendar-clock"></i> My Duty Roster</a></li>
+                <li><a href="#my-duty-roster" class="p-link"><i data-lucide="calendar-days"></i> Leave &amp; Holidays</a></li>
+                <li><a href="#settings/preferences" class="p-link"><i data-lucide="settings"></i> Preferences</a></li>
+                <li><button id="headerChangePwdBtn" class="p-link" style="width:100%; background:none; border:none; text-align:left; cursor:pointer;"><i data-lucide="key-round"></i> Change Password</button></li>
+                <li class="divider"></li>
+                <li><button id="headerLogoutBtn" class="p-link-logout"><i data-lucide="log-out"></i> Sign Out</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="mainContent" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- 3. GLOBAL MODAL -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalBox" class="modal-box">
+      <div class="modal-header">
+        <h4 id="modalTitle">Modal Title</h4>
+        <button id="modalCloseBtn" class="btn-icon" title="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- 4. COMPACT SLIDE-OVER DRAWER -->
+  <div id="mdirDrawerOverlay" class="hr-drawer-overlay hidden" onclick="if (event.target === this) App.closeDrawer()">
+    <aside id="mdirDrawerPanel" class="hr-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="mdirDrawerTitle">
+      <div class="hr-drawer-header">
+        <div style="min-width:0;">
+          <div class="hr-drawer-eyebrow" id="mdirDrawerEyebrow">Governance Inspector</div>
+          <h4 id="mdirDrawerTitle">Details</h4>
+        </div>
+        <button type="button" class="btn-icon" title="Close Drawer" onclick="App.closeDrawer()">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="hr-drawer-body" id="mdirDrawerBody"></div>
+      <div class="hr-drawer-footer" id="mdirDrawerFooter"></div>
+    </aside>
+  </div>
+
+  <!-- 5. TOAST NOTIFICATIONS -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- MODULAR SCRIPTS -->
+  <script src="js/data.js"></script>
+  <script src="js/pdf-export.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/approvals-policies-audits.js"></script>
+  <script src="js/access-incidents.js"></script>
+  <script src="js/consent-management.js"></script>
+  <script src="js/departments-quality.js"></script>
+  <script src="js/reports-settings-help.js"></script>
+  <script src="js/my-duty-roster.js?v=20261205a"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

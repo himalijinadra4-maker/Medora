@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Core Platform Engines — Medora Hospital Management System</title>
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Stylesheets (Reused verbatim from Nurse Portal design system) -->
+  <link rel="stylesheet" href="css/style.css?v=20261221a">
+  <link rel="stylesheet" href="css/layout.css?v=20261221a">
+  <link rel="stylesheet" href="css/components.css?v=20261221a">
+  <link rel="stylesheet" href="css/responsive.css?v=20261221a">
+  <link rel="stylesheet" href="css/core-polish.css?v=20261221a">
+</head>
+<body class="theme-light">
+
+  <!-- ========================================================================= -->
+  <!-- GLOBAL APPLICATION SHELL (DIRECT DEMO ACCESS — NO LOGIN REQUIRED)         -->
+  <!-- ========================================================================= -->
+  <div id="appShell" class="app-shell">
+
+    <!-- A. LEFT SIDEBAR (MINIMAL NAVIGATION PER SPECIFICATION) -->
+    <aside id="sidebar" class="sidebar">
+      <!-- Sidebar Header -->
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="medora-logo-mark">m</div>
+          <div class="medora-brand-text">
+            <div class="medora-brand-name">MEDORA</div>
+            <div class="medora-brand-sub">CORE PLATFORM ENGINES</div>
+          </div>
+        </div>
+        <button id="sidebarToggleBtn" class="sidebar-collapse-btn" title="Toggle Sidebar">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Menu (Minimal Final Structure) -->
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">PLATFORM WORKSPACE</div>
+        <a href="#dashboard" class="nav-item active" data-page="dashboard" title="Dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#professionals" class="nav-item" data-page="professionals" title="Professionals">
+          <i data-lucide="users"></i>
+          <span class="nav-label">Professionals</span>
+        </a>
+        <a href="#consent" class="nav-item" data-page="consent" title="Consent &amp; Privacy">
+          <i data-lucide="shield-check"></i>
+          <span class="nav-label">Consent &amp; Privacy</span>
+        </a>
+        <a href="#data-management" class="nav-item" data-page="data-management" title="Data Management">
+          <i data-lucide="database"></i>
+          <span class="nav-label">Data Management</span>
+        </a>
+
+        <div class="nav-group-title">ACCOUNT &amp; GOVERNANCE</div>
+        <a href="#settings" class="nav-item" data-page="settings" title="Settings">
+          <i data-lucide="settings"></i>
+          <span class="nav-label">Settings</span>
+        </a>
+        <a href="#help" class="nav-item" data-page="help" title="Help & Support">
+          <i data-lucide="help-circle"></i>
+          <span class="nav-label">Help &amp; Support</span>
+        </a>
+      </nav>
+
+      <!-- Bottom Fixed Collapse Button -->
+      <button id="sidebarBottomCollapseBtn" class="sidebar-bottom-collapse" title="Collapse Sidebar">
+        <i data-lucide="panel-left-close"></i>
+        <span>Collapse Sidebar</span>
+      </button>
+    </aside>
+
+    <!-- B. APP CONTENT WRAPPER -->
+    <div class="app-main-wrapper">
+
+      <!-- TOP HEADER (IDENTICAL TO NURSE PORTAL) -->
+      <header id="topHeader" class="top-header">
+        <div class="header-left">
+          <!-- 1. Sidebar Expand/Collapse Button -->
+          <button id="headerSidebarToggle" class="btn-icon" title="Toggle Sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+
+          <!-- 2. Shared Context Engine Indicator / Switcher (CORE-P1-002) -->
+          <div id="contextIndicatorSlot">
+            <div class="header-select-wrapper" title="Active Hospital Facility" style="cursor:default; padding-right:12px;">
+              <i data-lucide="building-2"></i>
+              <span id="activeFacilityNameText" style="font-size:13px; font-weight:600; color:#111827; white-space:nowrap;">Medora Hospital</span>
+            </div>
+          </div>
+
+          <!-- 3. Centered Global Search Field with Ctrl + K -->
+          <div class="header-search">
+            <i data-lucide="search"></i>
+            <input type="text" id="globalSearchInput" placeholder="Search FHIR resources, IDs, modules...">
+            <span class="header-search-shortcut">Ctrl K</span>
+            <div id="searchDropdown" class="search-dropdown hidden"></div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- 4. Online / Offline Status Dropdown (Controls CORE-P1-001 Read-Only Offline Mode) -->
+          <div class="header-online-wrapper" style="position:relative;">
+            <button type="button" id="headerOnlineStatusBtn" title="Switch Online / Offline Status" style="height:34px; padding:0 12px; border-radius:999px; border:1px solid #E5E7EB; background:#FFFFFF; color:#111827; font-size:12.5px; font-weight:500; display:inline-flex; align-items:center; gap:7px; cursor:pointer; font-family:inherit;">
+              <span id="headerOnlineDot" style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+              <span id="headerOnlineText">Online</span>
+              <i data-lucide="chevron-down" style="width:13px; height:13px; color:#6B7280;"></i>
+            </button>
+            <div id="headerOnlineMenu" class="hidden" style="position:absolute; top:calc(100% + 6px); right:0; width:250px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; box-shadow:0 10px 25px rgba(0,0,0,0.12); padding:8px; z-index:750;">
+              <div id="headerSyncPanelSummary" style="padding:6px 8px; border-bottom:1px solid #F3F4F6; margin-bottom:6px; font-size:11.5px; color:#4B5563;">
+                <!-- Populated dynamically by CoreOfflineLayer -->
+              </div>
+              <button type="button" onclick="App.setOnlineStatus('Online')" style="width:100%; padding:7px 8px; border:none; border-radius:6px; background:transparent; text-align:left; font-size:12px; font-weight:600; color:#111827; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+                <span>Online (Sync Active)</span>
+              </button>
+              <button type="button" onclick="App.setOnlineStatus('Offline')" style="width:100%; padding:7px 8px; border:none; border-radius:6px; background:transparent; text-align:left; font-size:12px; font-weight:500; color:#4B5563; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#F59E0B; display:inline-block;"></span>
+                <span>Working Offline</span>
+              </button>
+              <div style="display:flex; gap:6px; margin-top:6px; padding-top:6px; border-top:1px solid #F3F4F6;">
+                <button type="button" class="btn btn-sm btn-primary" style="flex:1; font-size:11.5px;" onclick="CoreOfflineLayer.syncNow(); document.getElementById('headerOnlineMenu').classList.add('hidden');">Sync Now</button>
+                <button type="button" class="btn btn-sm btn-secondary" style="flex:1; font-size:11.5px;" onclick="App.openSyncConflictsModal(); document.getElementById('headerOnlineMenu').classList.add('hidden');">View Details</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Notification Bell with Unread Badge -->
+          <div class="notification-wrapper">
+            <button class="btn-icon" id="headerNotifBtn" title="Notifications">
+              <i data-lucide="bell"></i>
+              <span class="badge-count" id="headerNotifBadge">3</span>
+            </button>
+            <div class="notif-dropdown hidden" id="headerNotifDropdown">
+              <div class="notif-dropdown-header">
+                <h5>Notifications</h5>
+                <button class="btn-text-sm" id="dropdownMarkAllRead">Mark all read</button>
+              </div>
+              <div class="notif-dropdown-list" id="headerNotifList">
+                <!-- Injected via JS -->
+              </div>
+              <div class="notif-dropdown-footer">
+                <a href="#settings/notifications" class="text-link" id="viewAllNotifsLink">Notification preferences</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Profile Avatar & Dropdown -->
+          <div class="profile-menu-wrapper">
+            <div class="profile-pill" id="profilePillBtn">
+              <div class="nurse-avatar-header">PA</div>
+              <div class="profile-info-compact">
+                <span class="name">Ananya Deshmukh</span>
+                <span class="role">Platform Architect &bull; PLT-1001</span>
+              </div>
+              <i data-lucide="chevron-down" class="chevron-profile"></i>
+            </div>
+            <!-- Profile dropdown -->
+            <div class="profile-dropdown hidden" id="profileDropdown">
+              <div class="p-header">
+                <div class="p-name">Ananya Deshmukh</div>
+                <div class="p-id">Staff ID: PLT-1001</div>
+                <div class="p-dept">Platform Architecture Team</div>
+              </div>
+              <ul class="p-links">
+                <li><a href="#settings/profile" class="p-link"><i data-lucide="user"></i> My Profile</a></li>
+                <li><a href="#settings/leaves" class="p-link"><i data-lucide="calendar-days"></i> Leave &amp; Holidays</a></li>
+                <li><a href="#settings/notifications" class="p-link"><i data-lucide="settings"></i> Preferences</a></li>
+                <li><a href="#settings/password" class="p-link"><i data-lucide="key-round"></i> Change Password</a></li>
+                <li class="divider"></li>
+                <li><button id="headerLogoutBtn" class="p-link-logout"><i data-lucide="log-out"></i> Sign Out</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN SCROLLABLE CONTENT AREA -->
+      <main id="mainContent" class="main-content">
+        <!-- DYNAMICALLY RENDERED VIA JS ROUTER -->
+      </main>
+
+    </div>
+  </div>
+
+  <!-- GLOBAL MODALS CONTAINER -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalBox" class="modal-box">
+      <div class="modal-header">
+        <h4 id="modalTitle">Modal Title</h4>
+        <button id="modalCloseBtn" class="btn-icon" title="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- SCRIPTS: SHARED PLATFORM ENGINES (INTERNAL ONLY) -->
+  <script src="js/engine/fhir-schema.js?v=20261221a"></script>
+  <script src="js/engine/mock-data-provider.js?v=20261221a"></script>
+  <script src="js/engine/sync-engine.js?v=20261221a"></script>
+  <script src="js/engine/clinical-data-service.js?v=20261221a"></script>
+  <script src="js/engine/context-engine.js?v=20261221b"></script>
+  <script src="js/engine/consent-engine.js?v=20261221a"></script>
+  <script src="js/engine/identity-permissions-engine.js?v=20261221c"></script>
+  <script src="js/engine/deduplication-engine.js?v=20261221a"></script>
+  <script src="js/engine/audit-engine.js?v=20261221a"></script>
+  <script src="js/engine/escalation-engine.js?v=20261221a"></script>
+  <script src="js/engine/task-workflow-engine.js?v=20261221a"></script>
+  <script src="js/engine/billing-revenue-engine.js?v=20261221a"></script>
+  <script src="js/engine/samd-core.js?v=20261221a"></script>
+  <script src="js/engine/offline-resilience-engine.js?v=20261221a"></script>
+  <script src="js/engine/ai-aggregation-engine.js?v=20261221a"></script>
+  <script src="js/engine/referral-engine.js?v=20261221a"></script>
+  <script src="js/engine/tenant-isolation-engine.js?v=20261221a"></script>
+  <script src="js/engine/oauth-api-engine.js?v=20261221a"></script>
+  <script src="js/engine/data-warehouse-engine.js?v=20261221a"></script>
+  <script src="js/engine/shared-platform-services.js?v=20261221a"></script>
+  <script src="js/engine/inventory-forecasting-engine.js?v=20261221a"></script>
+
+  <!-- SCRIPTS: PORTAL SHELL & MODULES -->
+  <script src="js/data.js?v=20261221a"></script>
+  <script src="js/auth.js?v=20261221a"></script>
+  <script src="js/navigation.js?v=20261221c"></script>
+  <script src="js/dashboard.js?v=20261221h"></script>
+  <script src="js/professionals.js?v=20261221c"></script>
+  <script src="js/consent.js?v=20261221b"></script>
+  <script src="js/data-management.js?v=20261221a"></script>
+  <script src="js/settings.js?v=20261221d"></script>
+  <script src="js/help.js?v=20261221b"></script>
+  <script src="js/app.js?v=20261221h"></script>
+</body>
+</html>

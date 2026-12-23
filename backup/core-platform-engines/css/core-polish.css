@@ -1,0 +1,213 @@
+/* ==========================================================================
+   CORE-POLISH.CSS — CONSISTENT SPACING, ALIGNMENT & RESPONSIVE POLISH
+   Reuses exact Nurse Portal CSS tokens without changing color theme or layout.
+   ========================================================================== */
+
+/* Consistent page headers */
+.main-content .content-header {
+  margin-bottom: 16px;
+}
+
+.main-content .content-header h1 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin: 0 0 4px 0;
+}
+
+.main-content .content-header p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+/* Prevent horizontal overflow from nested flex/grid items */
+.dash-v2-card,
+.dash-v2-main-grid > *,
+.core-consent-grid > *,
+.core-help-grid > *,
+.core-two-col-grid > *,
+.settings-v2-grid > * {
+  min-width: 0;
+}
+
+/* Align icons cleanly inside buttons, titles, and tabs */
+.btn,
+.portal-tab,
+.dash-v2-card-title,
+.portal-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn svg,
+.btn i,
+.portal-tab svg,
+.dash-v2-card-title svg,
+.portal-card-title svg {
+  flex-shrink: 0;
+}
+
+/* Consistent focus & disabled states for interactive controls */
+.btn:focus-visible,
+.portal-tab:focus-visible,
+.nav-item:focus-visible,
+.form-control:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #9CA3AF;
+  outline-offset: 1px;
+}
+
+.btn:disabled,
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Consistent form control baseline */
+.main-content select,
+.modal-body select,
+.main-content input[type="date"],
+.main-content input[type="text"],
+.main-content input[type="email"],
+.main-content input[type="password"] {
+  min-height: 34px;
+  border-radius: var(--border-radius);
+  font-size: 12.5px;
+}
+
+/* Consistent table scrolling & alignment */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dash-v2-table th {
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.dash-v2-table td {
+  vertical-align: middle;
+}
+
+/* Ensure header dropdowns & modals never clip or collide */
+#topHeader {
+  position: relative;
+  z-index: 400;
+}
+
+#headerOnlineMenu,
+#contextDropdownMenu,
+#headerNotifDropdown,
+#profileDropdown,
+#searchDropdown {
+  z-index: 780;
+}
+
+.modal-overlay {
+  z-index: 950;
+}
+
+.modal-box {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-body {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Responsive grid helpers */
+.core-kpi-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.core-consent-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.core-help-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.core-two-col-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.core-leave-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+/* Laptop / Tablet */
+@media (max-width: 1100px) {
+  .core-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .dash-v2-main-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .core-consent-grid,
+  .core-help-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Small Tablet / Mobile */
+@media (max-width: 768px) {
+  .core-kpi-grid,
+  .core-two-col-grid,
+  .core-leave-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .main-content {
+    padding: 16px !important;
+  }
+
+  .portal-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .portal-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .modal-box {
+    width: calc(100vw - 24px) !important;
+    max-width: 640px;
+  }
+}

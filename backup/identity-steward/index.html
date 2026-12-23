@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Identity Steward Portal — Medora Hospital</title>
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Existing Medora Design System -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <!-- Identity Steward Portal Styles -->
+  <link rel="stylesheet" href="css/identity-steward.css">
+</head>
+<body class="theme-light">
+
+  <!-- ========================================================================= -->
+  <!-- 1. AUTHENTICATION VIEW (Login, MFA, Forgot Password, OTP, Reset Password) -->
+  <!-- ========================================================================= -->
+  <div id="authView" class="login-view hidden">
+    <div class="login-container">
+      <!-- Left Branding Pane -->
+      <div class="login-left-pane">
+        <div class="login-brand">
+          <div class="medora-logo-mark">m</div>
+          <div class="medora-brand-text">
+            <div class="medora-brand-name">MEDORA</div>
+            <div class="medora-brand-sub">IDENTITY STEWARD</div>
+          </div>
+        </div>
+
+        <div class="login-pitch">
+          <h2>Hospital Identity &amp; Access Security</h2>
+          <p>Sign in with your Medora staff credentials and complete two-step verification to access the Identity Steward workspace.</p>
+        </div>
+
+        <div class="login-footer-info">
+          <div class="trust-badge">
+            <i data-lucide="shield-check"></i>
+            <span>Medora Hospital Internal Security &bull; Two-Step Verification Required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Form Pane (Dynamically Rendered by Auth Module) -->
+      <div class="login-right-pane">
+        <div id="authFormContainer" class="login-card"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 2. PROTECTED APPLICATION SHELL                                            -->
+  <!-- ========================================================================= -->
+  <div id="appShell" class="app-shell hidden">
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="medora-logo-mark">m</div>
+          <div class="medora-brand-text">
+            <div class="medora-brand-name">MEDORA</div>
+            <div class="medora-brand-sub">IDENTITY STEWARD</div>
+          </div>
+        </div>
+        <button id="sidebarToggleBtn" class="sidebar-collapse-btn" title="Toggle Sidebar" type="button">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">IDENTITY WORKSPACE</div>
+        <a href="#dashboard" class="nav-item active" data-page="dashboard" title="Dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#duplicates" class="nav-item" data-page="duplicates" title="Duplicate Patients">
+          <i data-lucide="users"></i>
+          <span class="nav-label">Duplicate Patients</span>
+        </a>
+        <a href="#verification" class="nav-item" data-page="verification" title="Identity Verification">
+          <i data-lucide="user-check"></i>
+          <span class="nav-label">Identity Verification</span>
+        </a>
+        <a href="#affiliations" class="nav-item" data-page="affiliations" title="Affiliations">
+          <i data-lucide="building"></i>
+          <span class="nav-label">Affiliations</span>
+        </a>
+        <a href="#alerts" class="nav-item" data-page="alerts" title="Identity Alerts">
+          <i data-lucide="alert-triangle"></i>
+          <span class="nav-label">Identity Alerts</span>
+        </a>
+        <a href="#audit-log" class="nav-item" data-page="audit-log" title="Reports &amp; Audit">
+          <i data-lucide="file-clock"></i>
+          <span class="nav-label">Reports &amp; Audit</span>
+        </a>
+        <a href="#access-requests" class="nav-item" data-page="access-requests" title="Access Requests">
+          <i data-lucide="key-round"></i>
+          <span class="nav-label">Access Requests</span>
+        </a>
+
+        <div class="nav-group-title">ACCOUNT &amp; SUPPORT</div>
+        <a href="#settings" class="nav-item" data-page="settings" title="Settings">
+          <i data-lucide="settings"></i>
+          <span class="nav-label">Settings</span>
+        </a>
+        <a href="#help" class="nav-item" data-page="help" title="Help & Support">
+          <i data-lucide="help-circle"></i>
+          <span class="nav-label">Help &amp; Support</span>
+        </a>
+      </nav>
+
+      <button id="sidebarBottomCollapseBtn" class="sidebar-bottom-collapse" title="Collapse Sidebar" type="button">
+        <i data-lucide="panel-left-close"></i>
+        <span>Collapse Sidebar</span>
+      </button>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="app-main-wrapper">
+
+      <!-- Top Header -->
+      <header id="topHeader" class="top-header">
+        <div class="header-left">
+          <button id="headerSidebarToggle" class="btn-icon" title="Toggle Sidebar" type="button">
+            <i data-lucide="panel-left"></i>
+          </button>
+
+          <div class="header-select-wrapper" title="Active Hospital Facility" style="cursor:default; padding-right:12px;">
+            <i data-lucide="building-2"></i>
+            <span style="font-size:13px; font-weight:600; color:#111827; white-space:nowrap;">Medora Hospital</span>
+          </div>
+
+          <div class="header-search">
+            <i data-lucide="search"></i>
+            <input type="text" id="globalSearchInput" placeholder="Search patients, professionals, IDs...">
+            <span class="header-search-shortcut">Ctrl K</span>
+            <div id="searchDropdown" class="search-dropdown hidden"></div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Online / Offline Status Dropdown -->
+          <div class="header-online-wrapper" style="position:relative;">
+            <button type="button" id="headerOnlineStatusBtn" title="Switch Online / Offline Status" style="height:34px; padding:0 12px; border-radius:999px; border:1px solid #E5E7EB; background:#FFFFFF; color:#111827; font-size:12.5px; font-weight:500; display:inline-flex; align-items:center; gap:7px; cursor:pointer; font-family:inherit;">
+              <span id="headerOnlineDot" style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+              <span id="headerOnlineText">Online</span>
+              <i data-lucide="chevron-down" style="width:13px; height:13px; color:#6B7280;"></i>
+            </button>
+            <div id="headerOnlineMenu" class="hidden" style="position:absolute; top:calc(100% + 6px); right:0; width:165px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; box-shadow:0 10px 25px rgba(0,0,0,0.12); padding:6px; z-index:750;">
+              <button type="button" onclick="App.setOnlineStatus('Online')" style="width:100%; padding:8px 10px; border:none; border-radius:7px; background:transparent; text-align:left; font-size:12.5px; font-weight:600; color:#111827; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+                <span>Online</span>
+              </button>
+              <button type="button" onclick="App.setOnlineStatus('Offline')" style="width:100%; padding:8px 10px; border:none; border-radius:7px; background:transparent; text-align:left; font-size:12.5px; font-weight:500; color:#4B5563; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#9CA3AF; display:inline-block;"></span>
+                <span>Offline</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Notification Bell with Unread Badge -->
+          <div class="notification-wrapper">
+            <button type="button" class="btn-icon" id="headerNotifBtn" title="Notifications">
+              <i data-lucide="bell"></i>
+              <span class="badge-count" id="headerNotifBadge">0</span>
+            </button>
+            <div class="notif-dropdown hidden" id="headerNotifDropdown">
+              <div class="notif-dropdown-header">
+                <h5>Identity Alerts</h5>
+                <button type="button" class="btn-text-sm" id="dropdownMarkAllRead">Mark all read</button>
+              </div>
+              <div class="notif-dropdown-list" id="headerNotifList"></div>
+              <div class="notif-dropdown-footer">
+                <a href="#alerts" class="text-link" id="viewAllNotifsLink">View all alerts</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Profile Avatar & Dropdown -->
+          <div class="profile-menu-wrapper">
+            <div class="profile-pill" id="profilePillBtn" role="button" tabindex="0">
+              <div class="nurse-avatar-header" id="headerUserInitials">AM</div>
+              <div class="profile-info-compact">
+                <span class="name" id="headerUserName">Alex Morgan</span>
+                <span class="role" id="headerUserRole">Identity Steward &bull; IDS-2048</span>
+              </div>
+              <i data-lucide="chevron-down" class="chevron-profile"></i>
+            </div>
+
+            <div class="profile-dropdown hidden" id="profileDropdown">
+              <div class="p-header">
+                <div class="p-name" id="dropdownUserName">Alex Morgan</div>
+                <div class="p-id" id="dropdownUserId">Employee ID: IDS-2048</div>
+                <div class="p-dept" id="dropdownUserDept">Identity &amp; Access Governance</div>
+              </div>
+              <ul class="p-links">
+                <li>
+                  <a href="#settings/profile" class="p-link" id="dropdownProfileLink">
+                    <i data-lucide="user"></i> My Profile
+                  </a>
+                </li>
+                <li>
+                  <a href="#settings" class="p-link" id="dropdownSettingsLink">
+                    <i data-lucide="settings"></i> Settings
+                  </a>
+                </li>
+                <li>
+                  <a href="#change-password" class="p-link" id="dropdownChangePasswordLink">
+                    <i data-lucide="key-round"></i> Change Password
+                  </a>
+                </li>
+                <li class="divider"></li>
+                <li>
+                  <button type="button" id="headerLogoutBtn" class="p-link-logout">
+                    <i data-lucide="log-out"></i> Logout
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Content -->
+      <main id="mainContent" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 3. GLOBAL MODAL & TOAST CONTAINERS                                        -->
+  <!-- ========================================================================= -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalBox" class="modal-box">
+      <div class="modal-header">
+        <h4 id="modalTitle">Modal Title</h4>
+        <button id="modalCloseBtn" class="btn-icon" title="Close" type="button"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+/* ==========================================================================
+   LAYOUT.CSS — Insurance Portal Extensions to Medora Nurse Portal Layout
+   Base sidebar, top-header, and profile dropdown come from ../css/layout.css
+   ========================================================================== */
+
+.header-title-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.header-breadcrumb span.current {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.header-page-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.hospital-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: #F9FAFB;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hospital-badge svg {
+  width: 14px;
+  height: 14px;
+  color: #4B5563;
+}
+
+.ins-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #242424;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notif-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: #FFFFFF;
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.notif-btn:hover { background: #F9FAFB; }
+.notif-btn svg { width: 16px; height: 16px; }
+
+/* Internal Horizontal Module Tabs */
+.ins-module-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+
+.ins-module-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: #FFFFFF;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ins-module-tab:hover {
+  background: #F9FAFB;
+  color: var(--text-primary);
+}
+
+.ins-module-tab.active {
+  background: #303030;
+  color: #FFFFFF;
+  border-color: #303030;
+}
+
+.ins-module-tab svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mobile-only { display: none; }
+
+@media (max-width: 900px) {
+  .mobile-only { display: inline-flex; }
+  .hospital-badge { display: none; }
+}

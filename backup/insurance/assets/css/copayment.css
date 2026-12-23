@@ -1,0 +1,94 @@
+/* ==========================================================================
+   COPAYMENT.CSS — INS-P1-006 Copayment Calculation Module
+   ========================================================================== */
+
+.cop-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cop-kpi-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  border-top: 3px solid #303030;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cop-kpi-card:hover { border-color: #9CA3AF; box-shadow: var(--shadow-sm); }
+.cop-kpi-card.active { border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+.cop-kpi-card.kpi-pending { border-top-color: #D97706; }
+.cop-kpi-card.kpi-completed { border-top-color: #16A34A; }
+.cop-kpi-card.kpi-patient { border-top-color: #D97706; }
+.cop-kpi-card.kpi-insurer { border-top-color: #0284C7; }
+
+/* Calculation Status Badges */
+.cop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.cop-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cop-draft, .cop-superseded { background: #F3F4F6; color: #374151; border-color: #D1D5DB; }
+.cop-pending-eligibility, .cop-pending-authorization, .cop-pending-review, .cop-provisional { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+.cop-completed { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+
+/* Filter Bar */
+.cop-filter-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 0.9fr 1fr 0.9fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Financial Accents */
+.fin-box-patient {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+}
+
+.fin-box-patient .fin-amount { color: #92400E; }
+
+.fin-box-insurer {
+  background: #F0F9FF;
+  border: 1px solid #BAE6FD;
+}
+
+.fin-box-insurer .fin-amount { color: #075985; }
+
+.fin-box-unresolved {
+  background: #FFF7ED;
+  border: 1px solid #FED7AA;
+}
+
+.fin-box-unresolved .fin-amount { color: #C2410C; }
+
+@media (max-width: 1200px) {
+  .cop-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cop-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .cop-kpi-grid,
+  .cop-filter-grid { grid-template-columns: 1fr; }
+}

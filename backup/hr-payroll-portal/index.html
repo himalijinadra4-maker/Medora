@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HR &amp; Payroll Portal — Medora Healthcare Ecosystem</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261203hr2">
+  <link rel="stylesheet" href="css/layout.css?v=20261203hr2">
+  <link rel="stylesheet" href="css/components.css?v=20261203hr">
+  <link rel="stylesheet" href="css/responsive.css?v=20261203hr">
+  <link rel="stylesheet" href="css/hr-extensions.css?v=20261203hr4">
+</head>
+<body class="theme-light">
+
+  <!-- 1. AUTHENTICATION GATE (HR-P1-001) -->
+  <div id="authGate" class="hr-auth-shell">
+    <section class="hr-auth-left">
+      <div>
+        <div class="hr-auth-brand">
+          <div class="hr-auth-logo-mark">m</div>
+          <div>
+            <div class="hr-auth-brand-name">MEDORA</div>
+            <div class="hr-auth-brand-sub">HR &amp; PAYROLL PORTAL</div>
+          </div>
+        </div>
+
+        <div class="hr-auth-pill">
+          <i data-lucide="shield-check"></i>
+          <span>Prototype Authentication &amp; MFA Verification</span>
+        </div>
+
+        <h1 class="hr-auth-heading">Healthcare Workforce, Compliance &amp; Payroll Administration</h1>
+        <p class="hr-auth-desc">
+          Manage staff records linked to Medora Professional Identities, regulatory licence deadlines and CPD credits, constraint-checked workforce rosters, attendance &amp; leave, and GHS payroll runs.
+        </p>
+      </div>
+
+      <div class="hr-demo-panel">
+        <div class="hr-demo-header">
+          <span class="hr-demo-title">Prototype Demo Credentials (Not for Production)</span>
+          <span class="hr-demo-badge">Local Demo Mode</span>
+        </div>
+        <p class="hr-demo-note">
+          Simulated HR authentication only — no backend or live SSO is connected. Select a demo administrator profile below to auto-fill credentials:
+        </p>
+        <div id="demoRoleSelectorList"></div>
+      </div>
+    </section>
+
+    <section class="hr-auth-right">
+      <div id="authCardContainer" class="hr-auth-card"></div>
+    </section>
+  </div>
+
+  <!-- 2. GLOBAL APPLICATION SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="medora-logo-mark">m</div>
+          <div class="medora-brand-text">
+            <div class="medora-brand-name">MEDORA</div>
+            <div class="medora-brand-sub">HR &amp; PAYROLL</div>
+          </div>
+        </div>
+        <button id="sidebarToggleBtn" class="sidebar-collapse-btn" title="Toggle Sidebar">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-title">CORE HR &amp; TALENT</div>
+        <a href="#dashboard" class="nav-item active" data-page="dashboard" title="Dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#recruitment" class="nav-item" data-page="recruitment" title="Recruitment &amp; Hiring">
+          <i data-lucide="briefcase"></i>
+          <span class="nav-label">Recruitment &amp; Hiring</span>
+        </a>
+        <a href="#staff" class="nav-item" data-page="staff" title="Staff Directory">
+          <i data-lucide="users"></i>
+          <span class="nav-label">Staff Directory</span>
+        </a>
+        <a href="#employment" class="nav-item" data-page="employment" title="Employment Management">
+          <i data-lucide="id-card"></i>
+          <span class="nav-label">Employment Management</span>
+        </a>
+        <a href="#licences" class="nav-item" data-page="licences" title="Licence &amp; CPD Compliance">
+          <i data-lucide="badge-check"></i>
+          <span class="nav-label">Licence &amp; CPD Compliance</span>
+          <span class="badge" id="navBadgeLicences">0</span>
+        </a>
+
+        <div class="nav-group-title">PAYROLL &amp; WORKFORCE</div>
+        <a href="#compensation" class="nav-item" data-page="compensation" title="Compensation &amp; Salary Structure">
+          <i data-lucide="coins"></i>
+          <span class="nav-label">Compensation &amp; Salary</span>
+        </a>
+        <a href="#payroll" class="nav-item" data-page="payroll" title="Payroll Management">
+          <i data-lucide="banknote"></i>
+          <span class="nav-label">Payroll Management</span>
+        </a>
+        <a href="#attendance" class="nav-item" data-page="attendance" title="Attendance Management">
+          <i data-lucide="clock-check"></i>
+          <span class="nav-label">Attendance Management</span>
+          <span class="badge badge-dark" id="navBadgeAttendance">0</span>
+        </a>
+        <a href="#rostering" class="nav-item" data-page="rostering" title="Shift &amp; Duty Roster">
+          <i data-lucide="calendar-clock"></i>
+          <span class="nav-label">Shift &amp; Duty Roster</span>
+          <span class="badge badge-dark" id="navBadgeRostering">0</span>
+        </a>
+        <a href="#leave" class="nav-item" data-page="leave" title="Leave Management">
+          <i data-lucide="calendar-off"></i>
+          <span class="nav-label">Leave Management</span>
+          <span class="badge" id="navBadgeLeave">0</span>
+        </a>
+
+        <div class="nav-group-title">DOCUMENTS, ESS &amp; GOVERNANCE</div>
+        <a href="#documents" class="nav-item" data-page="documents" title="Document Management">
+          <i data-lucide="folder-open"></i>
+          <span class="nav-label">Document Management</span>
+        </a>
+        <a href="#reports" class="nav-item" data-page="reports" title="Reports &amp; Analytics">
+          <i data-lucide="file-bar-chart-2"></i>
+          <span class="nav-label">Reports &amp; Analytics</span>
+        </a>
+        <a href="#ess" class="nav-item" data-page="ess" title="Employee Self-Service">
+          <i data-lucide="user-circle"></i>
+          <span class="nav-label">Employee Self-Service</span>
+        </a>
+        <a href="#exit" class="nav-item" data-page="exit" title="Exit &amp; Clearance">
+          <i data-lucide="user-minus"></i>
+          <span class="nav-label">Exit &amp; Clearance</span>
+        </a>
+        <a href="#settings" class="nav-item" data-page="settings" title="Settings">
+          <i data-lucide="settings"></i>
+          <span class="nav-label">Settings</span>
+        </a>
+      </nav>
+
+      <button id="sidebarBottomCollapseBtn" class="sidebar-bottom-collapse" title="Collapse Sidebar">
+        <i data-lucide="panel-left-close"></i>
+        <span>Collapse Sidebar</span>
+      </button>
+    </aside>
+
+    <div class="app-main-wrapper">
+      <header id="topHeader" class="top-header">
+        <div class="header-left">
+          <button id="mobileSidebarToggle" class="btn-icon" title="Open Navigation">
+            <i data-lucide="menu"></i>
+          </button>
+          <button id="headerSidebarToggle" class="btn-icon" title="Toggle Sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+
+          <div class="header-select-wrapper" title="Hospital Facility" style="cursor:default; padding-right:12px;">
+            <i data-lucide="building-2"></i>
+            <span id="facilityBadgeName" style="font-size:13px; font-weight:600; color:#111827;">Medora Hospital</span>
+          </div>
+
+          <div class="header-search">
+            <i data-lucide="search"></i>
+            <input type="text" id="globalSearchInput" placeholder="Search staff ID, name, licence, payroll run...">
+            <span class="header-search-shortcut">Ctrl K</span>
+            <div id="searchDropdown" class="search-dropdown hidden"></div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Online / Offline Status Dropdown (Matched to Nurse Portal) -->
+          <div class="header-online-wrapper" style="position:relative;">
+            <button type="button" id="headerOnlineStatusBtn" title="Switch Online / Offline Status" style="height:34px; padding:0 12px; border-radius:999px; border:1px solid #E5E7EB; background:#FFFFFF; color:#111827; font-size:12.5px; font-weight:500; display:inline-flex; align-items:center; gap:7px; cursor:pointer; font-family:inherit;">
+              <span id="headerOnlineDot" style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+              <span id="headerOnlineText">Online</span>
+              <i data-lucide="chevron-down" style="width:13px; height:13px; color:#6B7280;"></i>
+            </button>
+            <div id="headerOnlineMenu" class="hidden" style="position:absolute; top:calc(100% + 6px); right:0; width:165px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; box-shadow:0 10px 25px rgba(0,0,0,0.12); padding:6px; z-index:750;">
+              <button type="button" onclick="App.setOnlineStatus('Online')" style="width:100%; padding:8px 10px; border:none; border-radius:7px; background:transparent; text-align:left; font-size:12.5px; font-weight:600; color:#111827; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+                <span>Online</span>
+              </button>
+              <button type="button" onclick="App.setOnlineStatus('Offline')" style="width:100%; padding:8px 10px; border:none; border-radius:7px; background:transparent; text-align:left; font-size:12.5px; font-weight:500; color:#4B5563; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#9CA3AF; display:inline-block;"></span>
+                <span>Offline</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="notification-wrapper">
+            <button class="btn-icon" id="headerNotifBtn" title="Notifications">
+              <i data-lucide="bell"></i>
+              <span class="badge-count" id="headerNotifBadge">0</span>
+            </button>
+            <div class="notif-dropdown hidden" id="headerNotifDropdown">
+              <div class="notif-dropdown-header">
+                <h5>HR &amp; Compliance Alerts</h5>
+                <button class="btn-text-sm" id="dropdownMarkAllRead">Mark all read</button>
+              </div>
+              <div class="notif-dropdown-list" id="headerNotifList"></div>
+            </div>
+          </div>
+
+          <div class="profile-menu-wrapper">
+            <div class="profile-pill" id="profilePillBtn">
+              <div class="nurse-avatar-header" id="headerUserAvatar">AM</div>
+              <div class="profile-info-compact">
+                <span class="name" id="headerUserName">Abena Mensah</span>
+                <span class="role" id="headerUserRole">HR Admin &bull; HR-1001</span>
+              </div>
+              <i data-lucide="chevron-down" class="chevron-profile"></i>
+            </div>
+            <div class="profile-dropdown hidden" id="profileDropdown">
+              <div class="p-header">
+                <div class="p-name" id="dropdownUserName">Abena Mensah</div>
+                <div class="p-id" id="dropdownUserId">Staff ID: HR-1001</div>
+                <div class="p-dept" id="dropdownUserDept">Human Resources &amp; Payroll</div>
+              </div>
+              <ul class="p-links">
+                <li><a href="#settings/profile" class="p-link"><i data-lucide="user"></i> My Profile</a></li>
+                <li><a href="#my-duty-roster" class="p-link"><i data-lucide="calendar-clock"></i> My Duty Roster</a></li>
+                <li><a href="#leave?tab=myleave" class="p-link"><i data-lucide="calendar-days"></i> Leave &amp; Holidays</a></li>
+                <li><a href="#settings/preferences" class="p-link"><i data-lucide="settings"></i> Preferences</a></li>
+                <li><button id="headerChangePwdBtn" class="p-link" style="width:100%; background:none; border:none; text-align:left; cursor:pointer;"><i data-lucide="key-round"></i> Change Password</button></li>
+                <li class="divider"></li>
+                <li><button id="headerLogoutBtn" class="p-link-logout"><i data-lucide="log-out"></i> Sign Out</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="mainContent" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- 3. GLOBAL MODAL -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalBox" class="modal-box">
+      <div class="modal-header">
+        <h4 id="modalTitle">Modal Title</h4>
+        <button id="modalCloseBtn" class="btn-icon" title="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- 4. COMPACT SLIDE-OVER DRAWER -->
+  <div id="hrDrawerOverlay" class="hr-drawer-overlay hidden" onclick="if (event.target === this) App.closeDrawer()">
+    <aside id="hrDrawerPanel" class="hr-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="hrDrawerTitle">
+      <div class="hr-drawer-header">
+        <div style="min-width:0;">
+          <div class="hr-drawer-eyebrow" id="hrDrawerEyebrow">Record Inspector</div>
+          <h4 id="hrDrawerTitle">Details</h4>
+        </div>
+        <button type="button" class="btn-icon" title="Close Drawer" onclick="App.closeDrawer()">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="hr-drawer-body" id="hrDrawerBody"></div>
+      <div class="hr-drawer-footer" id="hrDrawerFooter"></div>
+    </aside>
+  </div>
+
+  <!-- 5. TOAST NOTIFICATIONS -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- MODULAR SCRIPTS -->
+  <script src="js/data.js"></script>
+  <script src="js/pdf-export.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/staff-licences.js"></script>
+  <script src="js/rostering-attendance-leave.js"></script>
+  <script src="js/payroll.js"></script>
+  <script src="js/recruitment-exit.js"></script>
+  <script src="js/comp-ess-docs.js"></script>
+  <script src="js/reports-admin.js"></script>
+  <script src="js/my-duty-roster.js?v=20261205a"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

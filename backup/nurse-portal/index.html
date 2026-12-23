@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nurse Portal — Hospital Management System</title>
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/style.css?v=20261203a">
+  <link rel="stylesheet" href="css/layout.css?v=20261203c">
+  <link rel="stylesheet" href="css/components.css?v=20261203b">
+  <link rel="stylesheet" href="css/responsive.css?v=20261201i">
+</head>
+<body class="theme-light">
+
+  <!-- ========================================================================= -->
+  <!-- GLOBAL APPLICATION SHELL (DIRECT ACCESS — NO LOGIN REQUIRED) -->
+  <!-- ========================================================================= -->
+  <div id="appShell" class="app-shell">
+
+    <!-- A. LEFT SIDEBAR (NURSING WORKSPACE & ACCOUNT GOVERNANCE) -->
+    <aside id="sidebar" class="sidebar">
+      <!-- Sidebar Header -->
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="medora-logo-mark">m</div>
+          <div class="medora-brand-text">
+            <div class="medora-brand-name">MEDORA</div>
+            <div class="medora-brand-sub">NURSE PORTAL</div>
+          </div>
+        </div>
+        <button id="sidebarToggleBtn" class="sidebar-collapse-btn" title="Toggle Sidebar">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="sidebar-nav">
+        <!-- NURSING WORKSPACE -->
+        <div class="nav-group-title">NURSING WORKSPACE</div>
+        <a href="#dashboard" class="nav-item active" data-page="dashboard" title="Dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#tasks-inpatient" class="nav-item" data-page="tasks-inpatient" title="Tasks & Inpatient Care">
+          <i data-lucide="check-square"></i>
+          <span class="nav-label">Tasks & Inpatient</span>
+          <span class="badge" id="navBadgeTasks">08</span>
+        </a>
+        <a href="#patients" class="nav-item" data-page="patients" title="Patients & Records">
+          <i data-lucide="users"></i>
+          <span class="nav-label">Patients & Records</span>
+          <span class="badge" id="navBadgePatients">12</span>
+        </a>
+        <a href="#clinical-care" class="nav-item" data-page="clinical-care" title="Clinical Care">
+          <i data-lucide="heart-pulse"></i>
+          <span class="nav-label">Clinical Care</span>
+          <span class="badge" id="navBadgeVitals">04</span>
+        </a>
+        <a href="#medication-laboratory" class="nav-item" data-page="medication-laboratory" title="Lab Orders">
+          <i data-lucide="flask-conical"></i>
+          <span class="nav-label">Lab Orders</span>
+          <span class="badge badge-dark" id="navBadgeMeds">05</span>
+        </a>
+        <a href="#care-monitoring" class="nav-item" data-page="care-monitoring" title="Care Plans & Monitoring">
+          <i data-lucide="activity"></i>
+          <span class="nav-label">Care Plans & Monitoring</span>
+        </a>
+        <a href="#messages-alerts" class="nav-item" data-page="messages-alerts" title="Messages & Alerts">
+          <i data-lucide="message-square"></i>
+          <span class="nav-label">Messages & Alerts</span>
+          <span class="badge badge-dark" id="navBadgeAlerts">02</span>
+        </a>
+        <a href="#critical-alerts" class="nav-item" data-page="critical-alerts" title="Critical Alerts & Escalations">
+          <i data-lucide="bell"></i>
+          <span class="nav-label">Critical Alerts &amp; Escalations</span>
+          <span class="badge badge-red" id="navBadgeCritical">02</span>
+        </a>
+        <a href="#consent" class="nav-item" data-page="consent" title="Consent Management">
+          <i data-lucide="shield-check"></i>
+          <span class="nav-label">Consent Management</span>
+          <span class="badge badge-dark" id="navBadgeConsent">04</span>
+        </a>
+
+        <!-- ACCOUNT & GOVERNANCE -->
+        <div class="nav-group-title">ACCOUNT &amp; GOVERNANCE</div>
+        <a href="#settings" class="nav-item" data-page="settings" title="Settings">
+          <i data-lucide="settings"></i>
+          <span class="nav-label">Settings</span>
+        </a>
+        <a href="#help" class="nav-item" data-page="help" title="Help & Support">
+          <i data-lucide="help-circle"></i>
+          <span class="nav-label">Help & Support</span>
+        </a>
+      </nav>
+
+      <!-- Bottom Fixed Collapse Button -->
+      <button id="sidebarBottomCollapseBtn" class="sidebar-bottom-collapse" title="Collapse Sidebar">
+        <i data-lucide="panel-left-close"></i>
+        <span>Collapse Sidebar</span>
+      </button>
+    </aside>
+
+    <!-- B. APP CONTENT WRAPPER -->
+    <div class="app-main-wrapper">
+
+      <!-- TOP HEADER (MATCHING RECEPTION PORTAL) -->
+      <header id="topHeader" class="top-header">
+        <div class="header-left">
+          <!-- 1. Sidebar Expand/Collapse Button -->
+          <button id="headerSidebarToggle" class="btn-icon" title="Toggle Sidebar">
+            <i data-lucide="panel-left"></i>
+          </button>
+
+          <!-- 2. Active Hospital Facility (Single Hospital — No Switcher) -->
+          <div class="header-select-wrapper" title="Active Hospital Facility" style="cursor:default; padding-right:12px;">
+            <i data-lucide="building-2"></i>
+            <span id="activeFacilityNameText" style="font-size:13px; font-weight:600; color:#111827; white-space:nowrap;">Medora Hospital</span>
+          </div>
+
+          <!-- 3. Centered Global Search Field with Ctrl + K -->
+          <div class="header-search">
+            <i data-lucide="search"></i>
+            <input type="text" id="globalSearchInput" placeholder="Search patients, tasks, MRN...">
+            <span class="header-search-shortcut">Ctrl K</span>
+            <div id="searchDropdown" class="search-dropdown hidden"></div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- 4. Online / Offline Status Dropdown -->
+          <div class="header-online-wrapper" style="position:relative;">
+            <button type="button" id="headerOnlineStatusBtn" title="Switch Online / Offline Status" style="height:34px; padding:0 12px; border-radius:999px; border:1px solid #E5E7EB; background:#FFFFFF; color:#111827; font-size:12.5px; font-weight:500; display:inline-flex; align-items:center; gap:7px; cursor:pointer; font-family:inherit;">
+              <span id="headerOnlineDot" style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+              <span id="headerOnlineText">Online</span>
+              <i data-lucide="chevron-down" style="width:13px; height:13px; color:#6B7280;"></i>
+            </button>
+            <div id="headerOnlineMenu" class="hidden" style="position:absolute; top:calc(100% + 6px); right:0; width:165px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:10px; box-shadow:0 10px 25px rgba(0,0,0,0.12); padding:6px; z-index:750;">
+              <button type="button" onclick="App.setOnlineStatus('Online')" style="width:100%; padding:8px 10px; border:none; border-radius:7px; background:transparent; text-align:left; font-size:12.5px; font-weight:600; color:#111827; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+                <span>Online</span>
+              </button>
+              <button type="button" onclick="App.setOnlineStatus('Offline')" style="width:100%; padding:8px 10px; border:none; border-radius:7px; background:transparent; text-align:left; font-size:12.5px; font-weight:500; color:#4B5563; display:flex; align-items:center; gap:8px; cursor:pointer; font-family:inherit;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                <span style="width:7px; height:7px; border-radius:50%; background:#9CA3AF; display:inline-block;"></span>
+                <span>Offline</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5. Notification Bell with Unread Badge -->
+          <div class="notification-wrapper">
+            <button class="btn-icon" id="headerNotifBtn" title="Notifications">
+              <i data-lucide="bell"></i>
+              <span class="badge-count" id="headerNotifBadge">6</span>
+            </button>
+            <div class="notif-dropdown hidden" id="headerNotifDropdown">
+              <div class="notif-dropdown-header">
+                <h5>Notifications</h5>
+                <button class="btn-text-sm" id="dropdownMarkAllRead">Mark all read</button>
+              </div>
+              <div class="notif-dropdown-list" id="headerNotifList">
+                <!-- Injected via JS -->
+              </div>
+              <div class="notif-dropdown-footer">
+                <a href="#messages-alerts/notifications" class="text-link" id="viewAllNotifsLink">View all notifications</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Nurse Profile Avatar & Dropdown -->
+          <div class="profile-menu-wrapper">
+            <div class="profile-pill" id="profilePillBtn">
+              <div class="nurse-avatar-header">SJ</div>
+              <div class="profile-info-compact">
+                <span class="name">Sarah Johnson</span>
+                <span class="role">RN &bull; NUR-1024</span>
+              </div>
+              <i data-lucide="chevron-down" class="chevron-profile"></i>
+            </div>
+            <!-- Profile dropdown -->
+            <div class="profile-dropdown hidden" id="profileDropdown">
+              <div class="p-header">
+                <div class="p-name">Sarah Johnson, RN</div>
+                <div class="p-id">Staff ID: NUR-1024</div>
+                <div class="p-dept">General Medicine & Ward 2</div>
+              </div>
+              <ul class="p-links">
+                <li><a href="#settings/profile" class="p-link"><i data-lucide="user"></i> My Profile</a></li>
+                <li><a href="#my-duty-roster" class="p-link"><i data-lucide="calendar-clock"></i> My Duty Roster</a></li>
+                <li><a href="#settings/leaves" class="p-link"><i data-lucide="calendar-days"></i> Leave &amp; Holidays</a></li>
+                <li><a href="#settings/preferences" class="p-link"><i data-lucide="settings"></i> Preferences</a></li>
+                <li><a href="#settings/password" class="p-link"><i data-lucide="key-round"></i> Change Password</a></li>
+                <li class="divider"></li>
+                <li><button id="headerLogoutBtn" class="p-link-logout"><i data-lucide="log-out"></i> Sign Out</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN SCROLLABLE CONTENT AREA -->
+      <main id="mainContent" class="main-content">
+        <!-- ALL MODULE PAGES ARE RENDERED HERE DYNAMICALLY VIA JS ROUTER -->
+      </main>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 3. GLOBAL MODALS CONTAINER -->
+  <!-- ========================================================================= -->
+  <div id="modalOverlay" class="modal-overlay hidden">
+    <div id="modalBox" class="modal-box">
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h4 id="modalTitle">Modal Title</h4>
+        <button id="modalCloseBtn" class="btn-icon" title="Close"><i data-lucide="x"></i></button>
+      </div>
+      <!-- Modal Body -->
+      <div class="modal-body" id="modalBody">
+        <!-- Dynamic Modal Content -->
+      </div>
+      <!-- Modal Footer -->
+      <div class="modal-footer" id="modalFooter">
+        <!-- Dynamic Footer Buttons -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- SCRIPTS -->
+  <script src="js/data.js?v=20261202a"></script>
+  <script src="js/shared-lab-flow.js?v=20261204a"></script>
+  <script src="js/auth.js?v=20261201i"></script>
+  <script src="js/navigation.js?v=20261202e"></script>
+  <script src="js/dashboard.js?v=20261203c"></script>
+  <script src="js/patients.js?v=20261202y"></script>
+  <script src="js/clinical.js?v=20261202q"></script>
+  <script src="js/nurse-lab-flow.js?v=20261204a"></script>
+  <script src="js/shift-handover.js?v=20261204a"></script>
+  <script src="js/my-duty-roster.js?v=20261205a"></script>
+  <script src="js/tasks.js?v=20261203f"></script>
+  <script src="js/app.js?v=20261203b"></script>
+</body>
+</html>
