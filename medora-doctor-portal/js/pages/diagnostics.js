@@ -267,6 +267,7 @@ window.DiagnosticsPage = (function() {
                             <span style="font-weight:600; font-size:12px;">${tName}</span>
                           </div>
                         `).join('')}
+                        ${lab.externalProvider ? `<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Provider: <strong>${lab.externalProvider}</strong></div>` : ''}
                       </div>
                     </td>
                     <td style="font-size:12px;">${lab.orderDate || lab.date}</td>
@@ -474,15 +475,21 @@ window.DiagnosticsPage = (function() {
         <!-- Escalate To (Role/Department) & Assigned Professional Dropdowns -->
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
           <div>
-            <label class="form-label" style="font-size:11px;">Escalate To (Role / Department) <span class="required">*</span></label>
+            <label class="form-label" style="font-size:11px;">${(MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice()) ? 'Authorized Escalation Pathway' : 'Escalate To (Role / Department)'} <span class="required">*</span></label>
             <select class="form-control" id="esc-role-select" required>
-              <option value="Senior Doctor" selected>Senior Doctor</option>
-              <option value="Nurse">Nurse</option>
-              <option value="Specialist">Specialist</option>
-              <option value="Laboratory Staff">Laboratory Staff</option>
-              <option value="Radiology Department">Radiology Department</option>
-              <option value="Clinical Care Team">Clinical Care Team</option>
-              <option value="Other Authorized Healthcare Professional">Other Authorized Healthcare Professional</option>
+              ${(MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice()) ? `
+                <option value="External Hospital ED" selected>External Hospital Emergency Referral</option>
+                <option value="External Specialist">External Specialist Partner</option>
+                <option value="Primary Physician">Primary Physician (Direct Patient Outreach)</option>
+              ` : `
+                <option value="Senior Doctor" selected>Senior Doctor</option>
+                <option value="Nurse">Nurse</option>
+                <option value="Specialist">Specialist</option>
+                <option value="Laboratory Staff">Laboratory Staff</option>
+                <option value="Radiology Department">Radiology Department</option>
+                <option value="Clinical Care Team">Clinical Care Team</option>
+                <option value="Other Authorized Healthcare Professional">Other Authorized Healthcare Professional</option>
+              `}
             </select>
           </div>
           <div>
@@ -556,7 +563,14 @@ window.DiagnosticsPage = (function() {
         const customReasonInput = modalEl.querySelector('#esc-custom-reason');
 
         function updateProfessionals(role) {
-          const list = ESCALATION_RECIPIENTS[role] || ESCALATION_RECIPIENTS['Senior Doctor'];
+          const privateMap = {
+            'External Hospital ED': ['St. Jude Medical Center ED', 'Mercy General Hospital ED'],
+            'External Specialist': ['Dr. Miriam Kofi, MD (External Ophthalmology)', 'Dr. Arthur Campbell, MD (Cardiology Partner)'],
+            'Primary Physician': ['Dr. Sarah Bennett, MD (Direct Patient Contact)']
+          };
+          const list = (MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice())
+            ? (privateMap[role] || privateMap['External Hospital ED'])
+            : (ESCALATION_RECIPIENTS[role] || ESCALATION_RECIPIENTS['Senior Doctor']);
           profSelect.innerHTML = list.map((p, idx) => `
             <option value="${p}" ${idx === 0 ? 'selected' : ''}>${p}</option>
           `).join('');

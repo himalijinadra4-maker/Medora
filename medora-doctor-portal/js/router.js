@@ -175,6 +175,7 @@ window.MedoraRouter = (function() {
     navigate,
     init,
     handleRouteChange,
+    updateActiveSidebar,
     getCurrentRoute,
     getCurrentParams
   };

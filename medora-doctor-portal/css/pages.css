@@ -6,6 +6,7 @@
 .auth-wrapper {
   width: 100%;
   max-width: 440px;
+  margin: auto;
   background: #FFFFFF;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius-lg);
@@ -15,25 +16,24 @@
 
 .auth-header {
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
-.auth-logo-badge {
-  width: 48px;
-  height: 48px;
-  background: #272A28;
-  color: #FFFFFF;
-  border-radius: 12px;
-  display: inline-flex;
+.auth-logo-wrap {
+  display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  margin: 0 auto 14px auto;
+  padding: 4px 8px;
+  background: #FFFFFF;
 }
 
-.auth-logo-badge svg {
-  width: 26px;
-  height: 26px;
+.auth-logo-img {
+  display: block;
+  height: 46px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .auth-title {
@@ -49,13 +49,13 @@
 }
 
 .auth-demo-box {
-  background: #F4F7F5;
-  border: 1px solid #DFE6E2;
+  background: var(--facility-secondary);
+  border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   padding: 12px;
   margin-bottom: 20px;
   font-size: 12px;
-  color: #36413D;
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -63,7 +63,7 @@
 
 .auth-demo-badge {
   font-weight: 600;
-  color: var(--mint-text);
+  color: var(--facility-primary);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -140,7 +140,7 @@
 }
 
 .onboarding-step-indicator.active .step-num {
-  background: #17201D;
+  background: var(--facility-primary);
   color: #FFFFFF;
 }
 
@@ -215,6 +215,15 @@
 /* ==========================================================================
    DASHBOARD / CLINICAL OVERVIEW
    ========================================================================== */
+.clinical-overview-heading {
+  color: #1747A6;
+  background: linear-gradient(90deg, #1747A6 0%, #087F78 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  display: inline-block;
+}
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: 2fr 1.2fr;
@@ -627,11 +636,11 @@
    ========================================================================== */
 .rx-printable-sheet {
   background: #FFFFFF;
-  border: 1px solid #D2DBD6;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 32px;
   font-family: 'Inter', sans-serif;
-  color: #17201D;
+  color: var(--text-primary);
   max-width: 760px;
   margin: 0 auto;
 }
@@ -704,15 +713,15 @@
 }
 
 .settings-nav-item:hover {
-  background-color: #F8FAF9;
-  color: var(--primary-btn);
+  background-color: var(--facility-secondary);
+  color: var(--facility-primary);
 }
 
 .settings-nav-item.active {
-  background-color: var(--mint-bg);
-  color: var(--mint-text);
+  background-color: var(--facility-secondary);
+  color: var(--facility-primary);
   font-weight: 600;
-  border-left-color: var(--mint-text);
+  border-left-color: var(--facility-primary);
 }
 
 .settings-nav-item svg {

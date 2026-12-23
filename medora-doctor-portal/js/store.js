@@ -44,7 +44,132 @@ window.MedoraStore = (function() {
       },
       twoFactorEnabled: true
     },
-    alertConfig: null
+    alertConfig: null,
+    workingHours: null,
+    blockedTimes: null,
+    leaveRequests: null,
+    availabilitySettings: null,
+    independentPracticeSettings: null
+  };
+
+  const DEFAULT_INDEPENDENT_PRACTICE_SETTINGS = {
+    practiceProfile: {
+      practiceName: 'Dr. Sarah Bennett Private Practice',
+      clinicPhone: '+1 (312) 555-0450',
+      clinicEmail: 'clinic@bennett-internalmed.org',
+      clinicAddress: '410 N Michigan Ave, Suite 820, Chicago, IL 60611',
+      specialty: 'Internal Medicine & Preventive Cardiology'
+    },
+    workingHours: [
+      { day: 'Monday', enabled: true, start: '08:30', end: '17:00', breakStart: '12:30', breakEnd: '13:30' },
+      { day: 'Tuesday', enabled: true, start: '08:30', end: '17:00', breakStart: '12:30', breakEnd: '13:30' },
+      { day: 'Wednesday', enabled: true, start: '08:30', end: '17:00', breakStart: '12:30', breakEnd: '13:30' },
+      { day: 'Thursday', enabled: true, start: '08:30', end: '17:00', breakStart: '12:30', breakEnd: '13:30' },
+      { day: 'Friday', enabled: true, start: '08:30', end: '16:30', breakStart: '12:30', breakEnd: '13:30' },
+      { day: 'Saturday', enabled: false, start: '09:00', end: '13:00', breakStart: '', breakEnd: '' },
+      { day: 'Sunday', enabled: false, start: '09:00', end: '13:00', breakStart: '', breakEnd: '' }
+    ],
+    appointmentSettings: {
+      slotDurationMinutes: 30,
+      bufferMinutes: 5,
+      allowSameDayBooking: true,
+      allowWalkIns: true
+    },
+    consultationFees: {
+      inPerson: 140,
+      teleconsultation: 100,
+      followUp: 70,
+      currency: 'USD ($)'
+    },
+    paymentSettings: {
+      acceptedMethods: ['Cash', 'Card', 'Bank Transfer', 'Mobile Money'],
+      defaultMethod: 'Card',
+      receiptPrefix: 'RCP-IND',
+      invoicePrefix: 'INV-IND'
+    },
+    services: {
+      telemedicineEnabled: true,
+      rpmEnabled: false
+    }
+  };
+
+  const DEFAULT_WORKING_HOURS = [
+    { day: 'Monday', enabled: true, start: '08:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' },
+    { day: 'Tuesday', enabled: true, start: '08:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' },
+    { day: 'Wednesday', enabled: true, start: '08:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' },
+    { day: 'Thursday', enabled: true, start: '08:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' },
+    { day: 'Friday', enabled: true, start: '08:00', end: '17:00', breakStart: '12:00', breakEnd: '13:00' },
+    { day: 'Saturday', enabled: false, start: '09:00', end: '13:00', breakStart: '', breakEnd: '' },
+    { day: 'Sunday', enabled: false, start: '09:00', end: '13:00', breakStart: '', breakEnd: '' }
+  ];
+
+  const DEFAULT_BLOCKED_TIMES = [
+    {
+      id: 'BLK-101',
+      date: '2026-12-01',
+      start: '12:00',
+      end: '14:00',
+      allDay: false,
+      reason: 'Clinical Department Staff Meeting & Case Review',
+      notes: 'Monthly multi-disciplinary cardiology review in Conference Room A.',
+      status: 'Active'
+    },
+    {
+      id: 'BLK-102',
+      date: '2026-12-04',
+      start: '14:00',
+      end: '17:00',
+      allDay: false,
+      reason: 'Cardiac Catheterization Procedure Block',
+      notes: 'Reserved procedural block at Inpatient Interventional Suite 2.',
+      status: 'Active'
+    }
+  ];
+
+  const DEFAULT_LEAVE_REQUESTS = [
+    {
+      id: 'LEV-501',
+      leaveType: 'CME / Medical Conference',
+      startDate: '2026-12-10',
+      endDate: '2026-12-12',
+      totalDays: 3,
+      reason: 'American Heart Association Annual Scientific Sessions (Chicago, IL)',
+      notes: 'Invited presenter for preventative cardiology symposium.',
+      status: 'Approved',
+      submittedAt: '2026-11-15'
+    },
+    {
+      id: 'LEV-502',
+      leaveType: 'Annual / Vacation Leave',
+      startDate: '2026-12-24',
+      endDate: '2026-12-26',
+      totalDays: 3,
+      reason: 'Family Holiday & Year-End Recess',
+      notes: 'Cross-coverage arranged with Dr. Katherine Lee, MD.',
+      status: 'Pending',
+      submittedAt: '2026-11-28'
+    },
+    {
+      id: 'LEV-503',
+      leaveType: 'Personal / Administrative Leave',
+      startDate: '2026-11-18',
+      endDate: '2026-11-18',
+      totalDays: 1,
+      reason: 'Institutional Clinical Protocol Accreditation Audit',
+      notes: 'Rescheduled due to critical triage staffing requirement.',
+      status: 'Rejected',
+      submittedAt: '2026-11-10'
+    }
+  ];
+
+  const DEFAULT_AVAILABILITY = {
+    inPerson: true,
+    telemedicine: true,
+    followUp: true,
+    availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    slotDuration: 30,
+    consultationSlots: ['08:30 AM', '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM', '04:00 PM'],
+    status: 'Available'
   };
 
   // Helper to construct rich default clinical care plans
@@ -724,26 +849,335 @@ window.MedoraStore = (function() {
     ];
   }
 
-  // Helper to ensure all required arrays exist on each facility
-  function ensureFacilityCollections(fac) {
+  // Helper to ensure all required arrays exist on each facility strictly isolated by facId
+  function ensureFacilityCollections(fac, facId) {
+    const isStJude = !facId || facId === 'st-jude';
     if (!fac.patients) fac.patients = [];
     if (!fac.appointments) fac.appointments = [];
     if (!fac.consultations) fac.consultations = [];
     if (!fac.prescriptions) fac.prescriptions = [];
     if (!fac.labOrders) fac.labOrders = [];
     if (!fac.imagingReports) fac.imagingReports = [];
-    if (!fac.carePlans || fac.carePlans.length === 0 || !fac.carePlans[0].treatmentPlan) {
-      fac.carePlans = buildDefaultCarePlans();
-    }
     if (!fac.tasks) fac.tasks = [];
     if (!fac.referrals) fac.referrals = [];
-    if (!fac.telemedicine || fac.telemedicine.length === 0) {
-      fac.telemedicine = buildDefaultTelemedicine();
-    }
     if (!fac.remoteMonitoring) fac.remoteMonitoring = [];
+    if (!fac.admissions) {
+      const seedAdm = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].admissions);
+      fac.admissions = Array.isArray(seedAdm) ? JSON.parse(JSON.stringify(seedAdm)) : [];
+    }
+    if (!fac.invoices) {
+      const seedInv = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].invoices);
+      fac.invoices = Array.isArray(seedInv) ? JSON.parse(JSON.stringify(seedInv)) : [];
+    }
+    if (!fac.payments) {
+      const seedPay = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].payments);
+      fac.payments = Array.isArray(seedPay) ? JSON.parse(JSON.stringify(seedPay)) : [];
+    }
+    if (!fac.pendingCrossFacilityRegistrations) {
+      const seedPendingCf = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].pendingCrossFacilityRegistrations);
+      fac.pendingCrossFacilityRegistrations = Array.isArray(seedPendingCf) ? JSON.parse(JSON.stringify(seedPendingCf)) : [];
+    }
+    if (!fac.nurses) {
+      const seedNurses = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].nurses);
+      fac.nurses = Array.isArray(seedNurses) ? JSON.parse(JSON.stringify(seedNurses)) : [];
+    }
+    if (Array.isArray(fac.tasks) && MedoraData.facilityData[facId] && Array.isArray(MedoraData.facilityData[facId].tasks)) {
+      const existingIds = new Set(fac.tasks.map(t => t.id || t.taskId));
+      MedoraData.facilityData[facId].tasks.forEach(seedTask => {
+        if (seedTask.isNursingTask && !existingIds.has(seedTask.id)) {
+          fac.tasks.push(JSON.parse(JSON.stringify(seedTask)));
+        }
+      });
+    }
+    if (!fac.admissionRequests) fac.admissionRequests = [];
+    if (!fac.transferRequests) fac.transferRequests = [];
+    if (!fac.dischargeSummaries) fac.dischargeSummaries = [];
     if (!fac.messages) fac.messages = [];
     if (!fac.alerts) fac.alerts = [];
     if (!fac.activities) fac.activities = [];
+
+    if (!isStJude) {
+      const ownPatientIds = new Set(fac.patients.map(p => p.id));
+      // Purge any legacy St. Jude cross-contamination from cached collections
+      const sanitizeCol = (arr) => (Array.isArray(arr) ? arr.filter(item => !item.patientId || ownPatientIds.has(item.patientId)) : []);
+      fac.carePlans = sanitizeCol(fac.carePlans);
+      fac.prescriptionRequests = sanitizeCol(fac.prescriptionRequests);
+      fac.followUps = sanitizeCol(fac.followUps);
+      fac.consentRecords = sanitizeCol(fac.consentRecords);
+      fac.consentRequests = sanitizeCol(fac.consentRequests);
+      fac.additionalAccessRequests = sanitizeCol(fac.additionalAccessRequests);
+      fac.escalations = sanitizeCol(fac.escalations);
+      fac.telemedicine = sanitizeCol(fac.telemedicine);
+      fac.appointments = sanitizeCol(fac.appointments);
+      if (facId === 'independent-practice') {
+        // Private practice must not hold unrelated hospital inpatient records
+        fac.admissions = [];
+        fac.transferRequests = [];
+        fac.dischargeSummaries = [];
+        fac.admissionRequests = sanitizeCol(fac.admissionRequests);
+      } else {
+        fac.admissions = sanitizeCol(fac.admissions);
+        fac.admissionRequests = sanitizeCol(fac.admissionRequests);
+        fac.transferRequests = sanitizeCol(fac.transferRequests);
+        fac.dischargeSummaries = sanitizeCol(fac.dischargeSummaries);
+        if ((!fac.admissions || fac.admissions.length === 0) && MedoraData.facilityData[facId] && MedoraData.facilityData[facId].admissions) {
+          fac.admissions = JSON.parse(JSON.stringify(MedoraData.facilityData[facId].admissions));
+        }
+      }
+      if (Array.isArray(fac.carePrograms)) {
+        fac.carePrograms = fac.carePrograms.filter(cp => !cp.enrolledPatientsData || cp.enrolledPatientsData.length === 0 || cp.enrolledPatientsData.some(ep => ownPatientIds.has(ep.patientId)));
+      }
+
+      // Normalize facility's own carePlans without overwriting them with St. Jude data
+      if (!fac.carePlans || fac.carePlans.length === 0) {
+        const seedCp = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].carePlans) || [];
+        fac.carePlans = JSON.parse(JSON.stringify(seedCp));
+      }
+      fac.carePlans.forEach(cp => {
+        const pt = fac.patients.find(p => p.id === cp.patientId) || fac.patients[0];
+        if (!cp.treatmentPlan) cp.treatmentPlan = cp.goals || 'Guideline-directed outpatient monitoring and pharmacotherapy.';
+        if (!cp.description) cp.description = cp.goals || 'Facility-specific longitudinal care plan.';
+        if (!cp.age && pt) cp.age = pt.age;
+        if (!cp.gender && pt) cp.gender = pt.gender;
+        if (!cp.expectedEndDate) cp.expectedEndDate = '2027-06-30';
+      });
+
+      if (!fac.telemedicine || fac.telemedicine.length === 0) {
+        const seedTel = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].telemedicine) || [];
+        fac.telemedicine = JSON.parse(JSON.stringify(seedTel));
+      }
+
+      if (!fac.prescriptionRequests || fac.prescriptionRequests.length === 0) {
+        const seedPr = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].prescriptionRequests);
+        if (seedPr && seedPr.length > 0) {
+          fac.prescriptionRequests = JSON.parse(JSON.stringify(seedPr));
+        } else {
+          fac.prescriptionRequests = fac.prescriptions.slice(0, 3).map((rx, idx) => {
+            const firstMed = (rx.medications && rx.medications[0]) || { name: 'Maintenance Therapy', strength: '' };
+            return {
+              id: `RX-REQ-${facId.slice(0, 3).toUpperCase()}-${101 + idx}`,
+              patientId: rx.patientId,
+              patientName: rx.patientName,
+              mrn: rx.mrn || ('MRN-' + String(rx.patientId || '').replace('P-', '')),
+              requestedMedication: `${firstMed.name}${firstMed.strength ? ' ' + firstMed.strength : ''}`,
+              prescriptionType: 'Refill Renewal',
+              requestDate: rx.date || '2026-11-20',
+              reason: rx.physicianNotes || 'Scheduled chronic care medication refill renewal.',
+              status: idx === 0 ? 'Pending Review' : (idx === 1 ? 'Pending Review' : 'Approved'),
+              declineReason: ''
+            };
+          });
+        }
+      }
+
+      if (!fac.carePrograms || fac.carePrograms.length === 0) {
+        const seedProg = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].carePrograms);
+        if (seedProg && seedProg.length > 0) {
+          fac.carePrograms = JSON.parse(JSON.stringify(seedProg));
+        } else {
+          fac.carePrograms = fac.carePlans.slice(0, 3).map((cp, idx) => {
+            const pt = fac.patients.find(p => p.id === cp.patientId) || fac.patients[0] || {};
+            return {
+              id: `CP-${facId.slice(0, 3).toUpperCase()}-PROG-0${idx + 1}`,
+              name: cp.title || `${cp.condition} Management Program`,
+              condition: cp.condition || 'Chronic Condition',
+              duration: '12 Months',
+              owner: 'Dr. Sarah Bennett, MD',
+              clinicalLead: 'Dr. Sarah Bennett, MD',
+              description: cp.description || cp.goals || 'Facility chronic disease management program.',
+              enrolledCount: 1,
+              onTrackCount: cp.progress >= 70 ? 1 : 0,
+              needsReviewCount: cp.progress < 70 ? 1 : 0,
+              nextReviewDate: cp.nextFollowUp || '2026-12-15',
+              status: 'Active',
+              enrolledPatientsData: pt.id ? [{
+                patientId: pt.id,
+                patientName: pt.name,
+                mrn: pt.mrn || ('MRN-' + pt.id.replace('P-', '')),
+                condition: cp.condition || (pt.conditions && pt.conditions[0]) || 'Chronic Care',
+                progress: cp.progress || 75,
+                status: (cp.progress || 75) >= 70 ? 'On Track' : 'Needs Review',
+                nextReviewDate: cp.nextFollowUp || '2026-12-15'
+              }] : [],
+              timeline: [
+                { phase: 'Phase 1: Baseline Assessment', timeframe: 'Month 1', status: 'Completed', details: 'Initial intake and baseline diagnostics.' },
+                { phase: 'Phase 2: Active Management', timeframe: 'Months 2–6', status: 'In Progress', details: cp.goals || 'Ongoing clinical surveillance.' }
+              ],
+              outcomes: {
+                totalEnrolled: 1,
+                meetingGoals: cp.progress >= 70 ? 1 : 0,
+                requiringReview: cp.progress < 70 ? 1 : 0,
+                goalAchievementRate: cp.progress || 75,
+                clinicalNotes: 'Facility cohort outcomes tracked under active care protocol.'
+              }
+            };
+          });
+        }
+      }
+
+      if (!fac.followUps || fac.followUps.length === 0) {
+        const seedFu = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].followUps);
+        if (seedFu && seedFu.length > 0) {
+          fac.followUps = JSON.parse(JSON.stringify(seedFu));
+        } else {
+          fac.followUps = fac.carePlans.slice(0, 3).map((cp, idx) => ({
+            id: `FLP-${facId.slice(0, 3).toUpperCase()}-${201 + idx}`,
+            patientId: cp.patientId,
+            patientName: cp.patientName,
+            mrn: 'MRN-' + String(cp.patientId || '').replace('P-', ''),
+            followUpDate: cp.nextFollowUp || '2026-12-12',
+            followUpTime: idx === 0 ? '09:30 AM' : (idx === 1 ? '11:00 AM' : '02:00 PM'),
+            reason: cp.goals || cp.title || 'Follow-up Clinical Assessment',
+            type: idx === 1 ? 'Video Teleconsultation' : 'In-Person Consultation',
+            condition: 'Stable',
+            followUpNotes: cp.treatmentPlan || 'Review clinical progress and lab results.',
+            status: 'Scheduled'
+          }));
+        }
+      }
+
+      if (!fac.consentRecords || fac.consentRecords.length === 0) {
+        const seedCons = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].consentRecords);
+        if (seedCons && seedCons.length > 0) {
+          fac.consentRecords = JSON.parse(JSON.stringify(seedCons));
+        } else {
+          fac.consentRecords = fac.patients.map((pt, idx) => {
+            const cf = pt.crossFacilityRegistration;
+            if (cf && cf.isCrossFacility) {
+              return {
+                id: cf.clinicalAccessConsentId || `CNS-${facId.slice(0, 3).toUpperCase()}-CF-${idx + 1}`,
+                patientName: pt.name,
+                patientId: pt.id,
+                universalMedoraId: cf.universalMedoraId || pt.medoraId,
+                mrn: pt.mrn || ('MRN-' + pt.id.replace('P-', '')),
+                consentCategoryType: 'Clinical Access Consent',
+                consentType: 'Cross-Facility Clinical Access Consent',
+                scopeDescription: cf.consentPurpose || 'External clinical categories from source hospital',
+                sourceFacilityId: cf.sourceFacilityId,
+                sourceFacilityName: cf.sourceFacilityName,
+                requestingFacilityId: facId,
+                requestingFacilityName: cf.currentFacilityName || facId,
+                requestedCategory: (cf.approvedDataCategories || ['Demographics']).join(', '),
+                approvedDataCategories: cf.approvedDataCategories || ['Demographics'],
+                requestedBy: 'Dr. Sarah Bennett',
+                requestDate: cf.approvalDate || '2026-08-15',
+                grantedDate: cf.approvalDate || '2026-08-15',
+                expiryDate: cf.consentExpiresAt || '2026-11-15',
+                validityPeriod: cf.consentValidity || 'Expired',
+                consentStatus: cf.clinicalAccessConsentStatus || 'Expired'
+              };
+            }
+            return {
+              id: `CNS-${facId.slice(0, 3).toUpperCase()}-${701 + idx}`,
+              patientName: pt.name,
+              patientId: pt.id,
+              universalMedoraId: pt.medoraId || (`MED-PAT-${String(pt.id).replace('P-', '')}`),
+              mrn: pt.mrn || ('MRN-' + pt.id.replace('P-', '')),
+              consentCategoryType: 'Local Clinical Consent',
+              consentType: 'Clinical Care Data Sharing',
+              requestedCategory: 'Demographics, Medications, Laboratory Reports, Diagnoses, Clinical Notes',
+              approvedDataCategories: ['Demographics', 'Medications', 'Laboratory Reports', 'Diagnoses', 'Clinical Notes'],
+              requestedBy: 'Dr. Sarah Bennett',
+              requestDate: pt.consentDate || '2026-01-15',
+              consentStatus: 'Approved'
+            };
+          });
+        }
+      }
+
+      if (!fac.additionalAccessRequests) {
+        fac.additionalAccessRequests = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].additionalAccessRequests)
+          ? JSON.parse(JSON.stringify(MedoraData.facilityData[facId].additionalAccessRequests))
+          : [];
+      }
+
+      if (!fac.consentRequests || fac.consentRequests.length === 0) {
+        const seedCr = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].consentRequests);
+        if (seedCr && seedCr.length > 0) {
+          fac.consentRequests = JSON.parse(JSON.stringify(seedCr));
+        } else {
+          fac.consentRequests = fac.patients.slice(0, 2).map((pt, idx) => ({
+            id: `CSR-${facId.slice(0, 3).toUpperCase()}-${501 + idx}`,
+            requestDate: '2026-11-28 09:00 AM',
+            patientId: pt.id,
+            patientName: pt.name,
+            mrn: pt.mrn || ('MRN-' + pt.id.replace('P-', '')),
+            consultationType: idx === 1 ? 'Teleconsultation' : 'In-Person Consultation',
+            consentType: 'Clinical Record Sharing',
+            requestedDataAccess: 'Demographics, Clinical Notes, Laboratory Reports',
+            categories: ['Demographics', 'Clinical Notes', 'Laboratory Reports'],
+            consentStatus: 'Approved',
+            requestedBy: 'Dr. Sarah Bennett, MD',
+            validity: '1 Year',
+            reason: 'Facility outpatient clinical care continuity.',
+            history: [{ time: '2026-11-28 09:00 AM', event: 'Signed Electronic Consent', note: 'Authorized during patient intake.' }]
+          }));
+        }
+      }
+
+      if (!fac.escalations) {
+        const critAlert = fac.alerts.find(a => a.severity === 'Critical');
+        fac.escalations = critAlert ? [{
+          id: `ESC-${facId.slice(0, 3).toUpperCase()}-901`,
+          patientName: critAlert.patientName,
+          patientId: critAlert.patientId,
+          mrn: 'MRN-' + String(critAlert.patientId || '').replace('P-', ''),
+          relatedRecord: critAlert.type,
+          escalationType: critAlert.type,
+          reason: critAlert.description,
+          severity: 'Critical',
+          priority: 'Immediate (Within 1 Hour)',
+          escalatedBy: 'Dr. Sarah Bennett',
+          escalatedTo: 'On-Call Specialist Team',
+          date: critAlert.time || 'Today',
+          status: 'Escalated',
+          resolutionNotes: '',
+          timeline: [{ time: critAlert.time || 'Today', event: 'Alert Escalated', note: critAlert.description }]
+        }] : [];
+      }
+
+      if (!fac.notifications || fac.notifications.length === 0) {
+        fac.notifications = fac.alerts.slice(0, 4).map((a, idx) => ({
+          id: `NOTIF-${facId.slice(0, 3).toUpperCase()}-${101 + idx}`,
+          type: 'Clinical Alert',
+          title: a.type,
+          message: `${a.patientName}: ${a.description}`,
+          time: a.time || 'Today',
+          read: Boolean(a.acknowledged),
+          priority: a.severity || 'Normal',
+          link: 'clinical-alerts'
+        }));
+      }
+
+      // Normalize patients & appointments for this facility
+      fac.patients.forEach(p => normalizePatient(p));
+      fac.appointments.forEach((a, idx) => {
+        if (a.patientId) a.mrn = 'MRN-' + a.patientId.replace('P-', '');
+        if (!a.encounterStatus) a.encounterStatus = a.consultationStatus || 'Scheduled';
+        if (!a.consentStatus) a.consentStatus = 'Approved';
+        if (typeof a.rejectionReason === 'undefined') a.rejectionReason = '';
+        if (!a.tabCategory) {
+          a.tabCategory = a.consultationStatus === 'Completed' ? 'history' : (idx < 3 ? 'today' : 'upcoming');
+        }
+      });
+
+      const facCols = ['prescriptions', 'prescriptionRequests', 'labOrders', 'imagingReports', 'carePlans', 'referrals', 'telemedicine', 'remoteMonitoring', 'alerts', 'consentRecords', 'additionalAccessRequests', 'escalations', 'followUps', 'admissions', 'admissionRequests', 'transferRequests', 'dischargeSummaries'];
+      facCols.forEach(colName => {
+        if (fac[colName] && Array.isArray(fac[colName])) {
+          fac[colName].forEach(item => {
+            if (item.patientId) item.mrn = 'MRN-' + item.patientId.replace('P-', '');
+          });
+        }
+      });
+      return;
+    }
+
+    if (!fac.carePlans || fac.carePlans.length === 0 || !fac.carePlans[0].treatmentPlan) {
+      fac.carePlans = buildDefaultCarePlans();
+    }
+    if (!fac.telemedicine || fac.telemedicine.length === 0) {
+      fac.telemedicine = buildDefaultTelemedicine();
+    }
 
     // Ensure New Enhanced Collections
     if (!fac.prescriptionRequests || fac.prescriptionRequests.length === 0) {
@@ -1030,11 +1464,76 @@ window.MedoraStore = (function() {
           patientName: 'Charlotte Reed',
           patientId: 'P-10603',
           mrn: 'MRN-10603',
+          consentCategoryType: 'Local Clinical Consent',
           consentType: 'Pediatric / Adolescent Health Access',
           requestedCategory: 'Demographics, Immunizations, Pediatric Clinical Notes',
           requestedBy: 'Dr. Sarah Bennett',
           requestDate: '2026-11-12',
           consentStatus: 'Pending'
+        },
+        {
+          id: 'CNS-CF-REG-101',
+          patientName: 'Elena Rostova',
+          patientId: 'P-10608',
+          universalMedoraId: 'MED-PAT-10382',
+          mrn: 'MRN-10608',
+          consentCategoryType: 'Cross-Facility Registration Consent',
+          consentType: 'Cross-Facility Registration Consent',
+          scopeDescription: 'Permits authorized demographic identity verification & local hospital registration at St. Jude Medical Center.',
+          sourceFacilityId: 'mercy-gen',
+          sourceFacilityName: 'Mercy General Hospital',
+          requestingFacilityId: 'st-jude',
+          requestingFacilityName: 'St. Jude Medical Center',
+          requestedCategory: 'Demographics',
+          approvedDataCategories: ['Demographics'],
+          requestedBy: 'Olivia Carter (Reception Portal)',
+          requestDate: '2026-11-30',
+          grantedDate: '2026-11-30',
+          expiryDate: '2027-02-28',
+          validityPeriod: '90 Days (Valid until 2027-02-28)',
+          consentStatus: 'Approved'
+        },
+        {
+          id: 'CNS-CF-CLN-102',
+          patientName: 'Elena Rostova',
+          patientId: 'P-10608',
+          universalMedoraId: 'MED-PAT-10382',
+          mrn: 'MRN-10608',
+          consentCategoryType: 'Clinical Access Consent',
+          consentType: 'Cross-Facility Clinical Access Consent',
+          scopeDescription: 'Cross-Facility Specialist Cardiology Consultation — authorized for Medications only; other Mercy General clinical records remain restricted.',
+          sourceFacilityId: 'mercy-gen',
+          sourceFacilityName: 'Mercy General Hospital',
+          requestingFacilityId: 'st-jude',
+          requestingFacilityName: 'St. Jude Medical Center',
+          requestedCategory: 'Medications & Rx Orders',
+          approvedDataCategories: ['Medications & Rx Orders'],
+          requestedBy: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          requestDate: '2026-11-30',
+          grantedDate: '2026-11-30',
+          expiryDate: '2027-02-28',
+          validityPeriod: '90 Days (Valid until 2027-02-28)',
+          consentStatus: 'Approved'
+        },
+        {
+          id: 'CNS-CF-REG-901',
+          patientName: 'Isabella Morgan',
+          patientId: 'Pending Local Registration',
+          universalMedoraId: 'MED-PAT-10704',
+          mrn: 'Pending Assignment',
+          consentCategoryType: 'Cross-Facility Registration Consent',
+          consentType: 'Cross-Facility Registration Consent',
+          scopeDescription: 'Pending Reception cross-facility registration authorization from Mercy General Hospital; patient is not yet registered at St. Jude.',
+          sourceFacilityId: 'mercy-gen',
+          sourceFacilityName: 'Mercy General Hospital',
+          requestingFacilityId: 'st-jude',
+          requestingFacilityName: 'St. Jude Medical Center',
+          requestedCategory: 'Demographics (Pending Reception Registration)',
+          approvedDataCategories: [],
+          requestedBy: 'Olivia Carter (Reception Portal)',
+          requestDate: '2026-12-01',
+          validityPeriod: 'Pending Patient Consent',
+          consentStatus: 'Pending Review'
         }
       ];
     }
@@ -1735,6 +2234,27 @@ window.MedoraStore = (function() {
   function normalizePatient(p) {
     if (!p) return null;
     if (!p.mrn) p.mrn = 'MRN-' + p.id.replace('P-', '');
+    // Backfill Ghana Card registration metadata from seeded dataset if absent in legacy cache
+    if (p.ghanaCardId === undefined || p.ghanaCardDocument === undefined) {
+      const seedFacData = (typeof MedoraData !== 'undefined' && MedoraData.facilityData) ? MedoraData.facilityData : {};
+      let seedPatient = null;
+      Object.keys(seedFacData).some(fKey => {
+        const found = (seedFacData[fKey].patients || []).find(sp => sp.id === p.id);
+        if (found) {
+          seedPatient = found;
+          return true;
+        }
+        return false;
+      });
+      if (seedPatient) {
+        if (p.ghanaCardId === undefined && seedPatient.ghanaCardId !== undefined) {
+          p.ghanaCardId = seedPatient.ghanaCardId;
+        }
+        if (p.ghanaCardDocument === undefined && seedPatient.ghanaCardDocument !== undefined) {
+          p.ghanaCardDocument = JSON.parse(JSON.stringify(seedPatient.ghanaCardDocument));
+        }
+      }
+    }
     if (typeof p.isFavorite !== 'boolean') {
       p.isFavorite = (p.id === 'P-10294' || p.id === 'P-10602' || p.id === 'P-10419');
     }
@@ -1890,25 +2410,104 @@ window.MedoraStore = (function() {
       console.warn('Failed to parse localStorage state:', e);
     }
 
-    // Ensure all collections and normalized patients are present
-    Object.keys(state.facilityData).forEach(facId => {
-      ensureFacilityCollections(state.facilityData[facId]);
+    // Migrate legacy facility keys ('metro-gen' -> 'mercy-gen', 'highland' -> 'hope-valley')
+    if (state.facilityData['metro-gen'] && !state.facilityData['mercy-gen']) {
+      state.facilityData['mercy-gen'] = state.facilityData['metro-gen'];
+      delete state.facilityData['metro-gen'];
+    }
+    if (state.facilityData['highland'] && !state.facilityData['hope-valley']) {
+      state.facilityData['hope-valley'] = state.facilityData['highland'];
+      delete state.facilityData['highland'];
+    }
+    if (state.activeFacilityId === 'metro-gen') state.activeFacilityId = 'mercy-gen';
+    if (state.activeFacilityId === 'highland') state.activeFacilityId = 'hope-valley';
+
+    // Ensure all configured facilities exist in state
+    state.facilities = MedoraData.facilities;
+    Object.keys(MedoraData.facilityData).forEach(facId => {
+      if (!state.facilityData[facId]) {
+        state.facilityData[facId] = JSON.parse(JSON.stringify(MedoraData.facilityData[facId]));
+      }
+    });
+    if (!state.facilityData[state.activeFacilityId]) {
+      state.activeFacilityId = 'st-jude';
+    }
+
+    // Ensure RPM is cleared ONLY for associated hospitals where RPM is disabled by configuration;
+    // Independent Practice preserves historical RPM records when toggled off in settings.
+    state.facilities.forEach(facCfg => {
+      if (!facCfg.rpmEnabled && !facCfg.isPrivatePractice && state.facilityData[facCfg.id]) {
+        state.facilityData[facCfg.id].remoteMonitoring = [];
+      }
     });
 
-    if (!state.doctor) state.doctor = MedoraData.doctorProfile;
+    if (!state.independentPracticeSettings) {
+      state.independentPracticeSettings = JSON.parse(JSON.stringify(DEFAULT_INDEPENDENT_PRACTICE_SETTINGS));
+    } else {
+      state.independentPracticeSettings.practiceProfile = Object.assign({}, DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.practiceProfile, state.independentPracticeSettings.practiceProfile || {});
+      state.independentPracticeSettings.appointmentSettings = Object.assign({}, DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.appointmentSettings, state.independentPracticeSettings.appointmentSettings || {});
+      state.independentPracticeSettings.consultationFees = Object.assign({}, DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.consultationFees, state.independentPracticeSettings.consultationFees || {});
+      state.independentPracticeSettings.paymentSettings = Object.assign({}, DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.paymentSettings, state.independentPracticeSettings.paymentSettings || {});
+      state.independentPracticeSettings.services = Object.assign({}, DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.services, state.independentPracticeSettings.services || {});
+      if (!Array.isArray(state.independentPracticeSettings.workingHours)) {
+        state.independentPracticeSettings.workingHours = JSON.parse(JSON.stringify(DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.workingHours));
+      }
+    }
+
+    // Ensure all collections and normalized patients are present per facility
+    Object.keys(state.facilityData).forEach(facId => {
+      ensureFacilityCollections(state.facilityData[facId], facId);
+    });
+
+    if (!state.doctor) state.doctor = Object.assign({}, MedoraData.doctorProfile);
+    if (!state.doctor.medoraId) state.doctor.medoraId = MedoraData.doctorProfile.medoraId || 'MED-DOC-001';
+    if (!state.doctor.role) state.doctor.role = MedoraData.doctorProfile.role || 'Doctor';
+    if (!state.doctor.associatedFacilities) state.doctor.associatedFacilities = MedoraData.doctorProfile.associatedFacilities || ['st-jude', 'mercy-gen', 'hope-valley', 'independent-practice'];
     if (!state.doctor.documents) state.doctor.documents = MedoraData.doctorProfile.documents;
     if (!state.doctor.availability) state.doctor.availability = MedoraData.doctorProfile.availability;
+    if (!state.doctor.consultationFees) {
+      state.doctor.consultationFees = {
+        inPerson: '$150.00',
+        teleconsultation: '$110.00',
+        followUp: '$75.00',
+        currency: 'USD ($)',
+        applicableFacility: 'St. Jude Medical Center — Inpatient & Ambulatory Services'
+      };
+    }
+    if (!state.workingHours) state.workingHours = JSON.parse(JSON.stringify(DEFAULT_WORKING_HOURS));
+    if (!state.blockedTimes) state.blockedTimes = JSON.parse(JSON.stringify(DEFAULT_BLOCKED_TIMES));
+    if (!state.leaveRequests) state.leaveRequests = JSON.parse(JSON.stringify(DEFAULT_LEAVE_REQUESTS));
+    if (!state.availabilitySettings) state.availabilitySettings = JSON.parse(JSON.stringify(DEFAULT_AVAILABILITY));
   }
 
   function saveStore() {
     try {
+      // Never persist restricted external medical payloads in localStorage; keep only synthetic state & consent metadata.
+      const sanitizedFacilityData = {};
+      Object.keys(state.facilityData || {}).forEach(fid => {
+        const facCopy = Object.assign({}, state.facilityData[fid]);
+        if (Array.isArray(facCopy.patients)) {
+          facCopy.patients = facCopy.patients.map(pt => {
+            if (!pt || !pt.externalRecords) return pt;
+            const ptClone = Object.assign({}, pt);
+            delete ptClone.externalRecords;
+            return ptClone;
+          });
+        }
+        sanitizedFacilityData[fid] = facCopy;
+      });
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         activeFacilityId: state.activeFacilityId,
         doctor: state.doctor,
-        facilityData: state.facilityData,
+        facilityData: sanitizedFacilityData,
         supportTickets: state.supportTickets,
         settings: state.settings,
-        alertConfig: state.alertConfig
+        alertConfig: state.alertConfig,
+        workingHours: state.workingHours,
+        blockedTimes: state.blockedTimes,
+        leaveRequests: state.leaveRequests,
+        availabilitySettings: state.availabilitySettings,
+        independentPracticeSettings: state.independentPracticeSettings
       }));
     } catch (e) {
       console.warn('Failed to save state to localStorage:', e);
@@ -1953,24 +2552,129 @@ window.MedoraStore = (function() {
   }
 
   // Facility Management
+  function getFacilities() {
+    return state.facilities || MedoraData.facilities;
+  }
+
   function getActiveFacility() {
-    return state.facilities.find(f => f.id === state.activeFacilityId) || state.facilities[0];
+    const list = getFacilities();
+    return list.find(f => f.id === state.activeFacilityId) || list[0];
   }
 
   function getActiveFacilityId() {
     return state.activeFacilityId;
   }
 
+  function getFacilityTheme(facilityId) {
+    const list = getFacilities();
+    const fac = list.find(f => f.id === (facilityId || state.activeFacilityId)) || getActiveFacility();
+    if (fac && fac.theme) return fac.theme;
+    return (MedoraData.FACILITY_THEMES && MedoraData.FACILITY_THEMES['st-jude']) || {
+      primary: '#234F79',
+      secondary: '#EAF1F8',
+      sidebar: '#193B5C',
+      activeHighlight: '#356A9A',
+      hover: '#274D73',
+      border: '#2A527A'
+    };
+  }
+
+  function getIndependentPracticeSettings() {
+    if (!state.independentPracticeSettings) {
+      state.independentPracticeSettings = JSON.parse(JSON.stringify(DEFAULT_INDEPENDENT_PRACTICE_SETTINGS));
+    }
+    return state.independentPracticeSettings;
+  }
+
+  function isRpmEnabled(facilityId) {
+    const targetId = facilityId || state.activeFacilityId;
+    if (targetId === 'independent-practice') {
+      const ipSettings = getIndependentPracticeSettings();
+      return Boolean(ipSettings.services && ipSettings.services.rpmEnabled === true);
+    }
+    const list = getFacilities();
+    const fac = list.find(f => f.id === targetId) || getActiveFacility();
+    return Boolean(fac && fac.rpmEnabled === true);
+  }
+
+  function isTelemedicineEnabled(facilityId) {
+    const targetId = facilityId || state.activeFacilityId;
+    if (targetId === 'independent-practice') {
+      const ipSettings = getIndependentPracticeSettings();
+      return !(ipSettings.services && ipSettings.services.telemedicineEnabled === false);
+    }
+    return true;
+  }
+
+  function saveIndependentPracticeSettings(updates) {
+    const current = getIndependentPracticeSettings();
+    if (updates.practiceProfile) current.practiceProfile = Object.assign({}, current.practiceProfile, updates.practiceProfile);
+    if (updates.workingHours) current.workingHours = updates.workingHours;
+    if (updates.appointmentSettings) current.appointmentSettings = Object.assign({}, current.appointmentSettings, updates.appointmentSettings);
+    if (updates.consultationFees) {
+      const fees = updates.consultationFees;
+      current.consultationFees = Object.assign({}, current.consultationFees, {
+        inPerson: Number(fees.inPerson) >= 0 ? Number(fees.inPerson) : current.consultationFees.inPerson,
+        teleconsultation: Number(fees.teleconsultation) >= 0 ? Number(fees.teleconsultation) : current.consultationFees.teleconsultation,
+        followUp: Number(fees.followUp) >= 0 ? Number(fees.followUp) : current.consultationFees.followUp,
+        currency: fees.currency || current.consultationFees.currency
+      });
+    }
+    if (updates.paymentSettings) current.paymentSettings = Object.assign({}, current.paymentSettings, updates.paymentSettings);
+    if (updates.services) current.services = Object.assign({}, current.services, updates.services);
+
+    // Note: Historical invoices already snapshot their fee amount and are never overwritten when fees change.
+    addAuditLog({
+      user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      action: 'Updated Independent Practice Settings',
+      module: 'Settings',
+      record: current.practiceProfile.practiceName,
+      status: 'Success',
+      details: 'Updated private clinic configuration, consultation fees, or enabled services.'
+    });
+    notify('settings-updated', current);
+    return current;
+  }
+
+  function setIndependentPracticeRpmEnabled(enabled) {
+    const current = getIndependentPracticeSettings();
+    current.services = current.services || {};
+    current.services.rpmEnabled = Boolean(enabled);
+    addAuditLog({
+      user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      action: `${enabled ? 'Enabled' : 'Disabled'} Optional Private Practice RPM Module`,
+      module: 'Settings',
+      record: 'Independent Practice RPM',
+      status: 'Success',
+      details: enabled
+        ? 'Standalone Remote Patient Monitoring enabled in Independent Practice.'
+        : 'Standalone Remote Patient Monitoring disabled; historical RPM logs preserved in archive.'
+    });
+    notify('settings-updated', current);
+    return current.services.rpmEnabled;
+  }
+
+  function isPrivatePractice(facilityId) {
+    const list = getFacilities();
+    const fac = list.find(f => f.id === (facilityId || state.activeFacilityId)) || getActiveFacility();
+    return Boolean(fac && fac.isPrivatePractice === true);
+  }
+
+  function getDoctorMedoraId() {
+    return (state.doctor && state.doctor.medoraId) || 'MED-DOC-001';
+  }
+
   function setFacility(facilityId) {
     if (state.facilityData[facilityId]) {
       state.activeFacilityId = facilityId;
+      const fac = getActiveFacility();
       addAuditLog({
-        user: state.doctor.name,
-        action: 'Switched Active Healthcare Facility',
+        user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+        action: 'Switched Active Clinical Workspace',
         module: 'Facility Management',
-        record: getActiveFacility().name,
+        record: fac.name,
         status: 'Success',
-        details: `Active portal context switched to ${getActiveFacility().name}.`
+        details: `Active workspace switched to ${fac.name} (RPM ${fac.rpmEnabled ? 'Enabled' : 'Disabled'}).`
       });
       notify('facility-change', facilityId);
     }
@@ -2091,12 +2795,244 @@ window.MedoraStore = (function() {
 
   // Patients
   function getPatients() {
-    return (currentData().patients || []).map(p => normalizePatient(p));
+    // Only return patients whose registration at this facility is complete (never expose pending cross-facility registration requests)
+    return (currentData().patients || [])
+      .filter(p => !(p && p.crossFacilityRegistration && p.crossFacilityRegistration.registrationStatus === 'Pending'))
+      .map(p => normalizePatient(p));
   }
 
   function getPatientById(id) {
     const list = getPatients();
     return list.find(p => p.id === id) || null;
+  }
+
+  function getPendingCrossFacilityRegistrations() {
+    return currentData().pendingCrossFacilityRegistrations || [];
+  }
+
+  function mapPermissionKeyAliases(categoryKey) {
+    const k = String(categoryKey || '').toLowerCase();
+    if (k.includes('demo')) return ['demographics'];
+    if (k.includes('med') || k.includes('rx')) return ['medications'];
+    if (k.includes('consult')) return ['consultations', 'clinicalNotes', 'notes'];
+    if (k.includes('note')) return ['clinicalNotes', 'notes'];
+    if (k.includes('diag')) return ['diagnoses'];
+    if (k.includes('lab') || k.includes('path')) return ['laboratoryReports', 'labs'];
+    if (k.includes('imag') || k.includes('rad')) return ['imagingReports', 'laboratoryReports', 'labs'];
+    if (k.includes('plan') || k.includes('treat')) return ['treatmentPlans', 'plans'];
+    if (k.includes('doc')) return ['documents', 'clinicalNotes', 'notes'];
+    if (k.includes('bill')) return ['billing'];
+    return [categoryKey];
+  }
+
+  function checkExternalCategoryAccess(patientOrId, categoryKey) {
+    const patient = typeof patientOrId === 'string' ? getPatientById(patientOrId) : patientOrId;
+    if (!patient || !patient.crossFacilityRegistration || !patient.crossFacilityRegistration.isCrossFacility) {
+      return { isCrossFacility: false, authorized: true };
+    }
+    const cf = patient.crossFacilityRegistration;
+    const facId = getActiveFacilityId();
+    if (cf.currentFacilityId && cf.currentFacilityId !== facId) {
+      return {
+        isCrossFacility: true,
+        authorized: false,
+        status: 'Restricted',
+        sourceFacilityId: cf.sourceFacilityId,
+        sourceFacilityName: cf.sourceFacilityName,
+        message: 'This information belongs to another MEDORA facility and requires additional authorized clinical access.'
+      };
+    }
+
+    const perms = patient.permissions || {};
+    const aliases = mapPermissionKeyAliases(categoryKey);
+    const matchedVal = aliases.map(a => perms[a]).find(v => typeof v !== 'undefined');
+    const cStatus = String(cf.clinicalAccessConsentStatus || 'Restricted').toLowerCase();
+    const todayStr = new Date().toISOString().split('T')[0];
+    const isExpiredDate = Boolean(cf.consentExpiresAt && cf.consentExpiresAt < todayStr);
+    const consentBlocked = ['expired', 'revoked', 'rejected', 'declined', 'pending review'].includes(cStatus) || isExpiredDate;
+
+    // Demographics permitted once completed cross-facility registration consent is Approved
+    const isDemo = aliases[0] === 'demographics';
+    const regOk = String(cf.registrationConsentStatus || 'Approved').toLowerCase() === 'approved';
+    if (isDemo && regOk && matchedVal === 'Approved') {
+      return {
+        isCrossFacility: true,
+        authorized: true,
+        status: 'Approved',
+        sourceFacilityId: cf.sourceFacilityId,
+        sourceFacilityName: cf.sourceFacilityName
+      };
+    }
+
+    const authorized = !consentBlocked && matchedVal === 'Approved';
+    return {
+      isCrossFacility: true,
+      authorized: authorized,
+      status: consentBlocked ? (isExpiredDate ? 'Expired' : (cf.clinicalAccessConsentStatus || 'Restricted')) : (matchedVal || 'Restricted'),
+      sourceFacilityId: cf.sourceFacilityId,
+      sourceFacilityName: cf.sourceFacilityName,
+      message: 'This information belongs to another MEDORA facility and requires additional authorized clinical access.'
+    };
+  }
+
+  function getCrossFacilityOverviewMeta(patientOrId) {
+    const patient = typeof patientOrId === 'string' ? getPatientById(patientOrId) : patientOrId;
+    if (!patient || !patient.crossFacilityRegistration || !patient.crossFacilityRegistration.isCrossFacility) return null;
+    const cf = patient.crossFacilityRegistration;
+    const regOk = String(cf.registrationConsentStatus || '').toLowerCase() === 'approved';
+    const activeFac = getActiveFacility();
+    const todayStr = new Date().toISOString().split('T')[0];
+    const isExpiredDate = Boolean(cf.consentExpiresAt && cf.consentExpiresAt < todayStr);
+    const effectiveClinicalStatus = isExpiredDate ? 'Expired' : (cf.clinicalAccessConsentStatus || 'Restricted');
+
+    return {
+      universalMedoraId: cf.universalMedoraId || patient.medoraId,
+      localPatientId: cf.localPatientId || patient.id,
+      currentHospital: cf.currentFacilityName || (activeFac && activeFac.name),
+      sourceHospital: regOk ? cf.sourceFacilityName : 'Restricted (Authorization Required)',
+      registrationStatus: cf.registrationStatus || 'Completed',
+      crossFacilityConsentStatus: effectiveClinicalStatus,
+      approvedDataCategories: isExpiredDate ? ['Demographics'] : (cf.approvedDataCategories || ['Demographics']),
+      consentValidity: isExpiredDate ? `Expired (${cf.consentExpiresAt})` : (cf.consentValidity || 'Limited Clinical Scope')
+    };
+  }
+
+  function getAuthorizedExternalRecords(patientOrId, categoryKey) {
+    const patient = typeof patientOrId === 'string' ? getPatientById(patientOrId) : patientOrId;
+    const access = checkExternalCategoryAccess(patient, categoryKey);
+    if (!access.isCrossFacility || !access.authorized) return [];
+    const facId = getActiveFacilityId();
+    const seedPats = (MedoraData.facilityData[facId] && MedoraData.facilityData[facId].patients) || [];
+    const seedPat = seedPats.find(sp => sp.id === patient.id);
+    const ext = (patient.externalRecords || (seedPat && seedPat.externalRecords));
+    if (!ext) return [];
+    const k = String(categoryKey || '').toLowerCase();
+    if (k.includes('note')) return ext.clinicalNotes || [];
+    if (k.includes('consult')) return ext.consultations || [];
+    if (k.includes('diag')) return ext.diagnoses || [];
+    if (k.includes('med') || k.includes('rx')) return ext.prescriptions || [];
+    if (k.includes('lab')) return ext.labOrders || [];
+    if (k.includes('imag') || k.includes('rad')) return ext.imagingReports || [];
+    if (k.includes('plan') || k.includes('treat')) return ext.treatmentPlans || [];
+    if (k.includes('doc')) return ext.documents || [];
+    return [];
+  }
+
+  function updateCrossFacilityConsentStatus(patientId, newStatus) {
+    const p = (currentData().patients || []).find(pt => pt.id === patientId);
+    if (!p || !p.crossFacilityRegistration) return false;
+    p.crossFacilityRegistration.clinicalAccessConsentStatus = newStatus;
+    if (newStatus === 'Expired' || newStatus === 'Revoked') {
+      if (newStatus === 'Expired') p.crossFacilityRegistration.consentExpiresAt = '2026-11-15';
+      p.crossFacilityRegistration.consentValidity = `${newStatus} by Patient / Consent Policy`;
+      p.crossFacilityRegistration.approvedDataCategories = ['Demographics'];
+      Object.keys(p.permissions || {}).forEach(key => {
+        if (key !== 'demographics') p.permissions[key] = newStatus;
+      });
+      p.consentStatus = newStatus;
+    }
+    const cRec = (currentData().consentRecords || []).find(c => c.patientId === patientId && c.consentCategoryType === 'Clinical Access Consent');
+    if (cRec) cRec.consentStatus = newStatus;
+    addAuditLog({
+      user: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: `Cross-Facility Consent Status Updated (${newStatus})`,
+      module: 'Consent Management',
+      record: `${patientId} (${p.crossFacilityRegistration.universalMedoraId})`,
+      status: newStatus,
+      details: `External clinical records restricted per ${newStatus} status; local patient directory record retained.`
+    });
+    notify('consent-updated', p);
+    return true;
+  }
+
+  function getPatientGhanaCardInfo(patientOrId) {
+    const patient = typeof patientOrId === 'string' ? getPatientById(patientOrId) : patientOrId;
+    if (!patient) {
+      return { isAuthorized: false, ghanaCardNumber: null, document: null };
+    }
+
+    const perms = patient.permissions || {};
+    const demoPerm = perms.demographics || 'Approved';
+    const consentStr = String(patient.consentStatus || 'Full Clinical Consent').toLowerCase();
+    const isAuthorized = demoPerm === 'Approved' && !consentStr.includes('restricted') && !consentStr.includes('rejected');
+
+    // Sync with Reception Portal registration record in localStorage when available
+    let recPatient = null;
+    let recDoc = null;
+    try {
+      const rawRec = localStorage.getItem('medora_reception_store_v6');
+      if (rawRec) {
+        const parsedRec = JSON.parse(rawRec);
+        const recPatients = parsedRec && Array.isArray(parsedRec.patients) ? parsedRec.patients : [];
+        const normName = String(patient.name || '').trim().toLowerCase();
+        recPatient = recPatients.find(rp =>
+          rp.id === patient.id ||
+          (patient.mrn && rp.mrn === patient.mrn) ||
+          (normName && String(rp.name || '').trim().toLowerCase() === normName)
+        ) || null;
+
+        if (recPatient && Array.isArray(parsedRec.administrativeDocuments)) {
+          const matchedDoc = parsedRec.administrativeDocuments.find(d =>
+            d.patientId === recPatient.id &&
+            ((d.type && d.type.toLowerCase().includes('ghana')) || (d.name && d.name.toLowerCase().includes('ghana')))
+          );
+          if (matchedDoc) {
+            recDoc = {
+              fileName: matchedDoc.fileName || matchedDoc.name,
+              fileType: matchedDoc.fileType || (String(matchedDoc.name || '').toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png'),
+              uploadedDate: matchedDoc.uploadDate || '',
+              uploadedBy: matchedDoc.uploadedBy || 'Reception Desk',
+              dataUrl: matchedDoc.dataUrl || null
+            };
+          }
+        }
+      }
+    } catch (e) {
+      // Ignore cross-portal parse issues cleanly
+    }
+
+    const rawCard = (recPatient && (recPatient.ghanaCardId || recPatient.ghanaCardNumber)) ||
+                    patient.ghanaCardId ||
+                    patient.ghanaCardNumber ||
+                    patient.nationalId ||
+                    '';
+    const trimmedCard = String(rawCard || '').trim();
+    const invalidCards = ['', 'not provided', 'pending verification', 'undefined', 'null', 'n/a', 'none'];
+    const ghanaCardNumber = invalidCards.includes(trimmedCard.toLowerCase()) ? null : trimmedCard;
+
+    const rawDoc = (recPatient && (recPatient.ghanaCardDocument || recPatient.idDocument)) ||
+                   recDoc ||
+                   patient.ghanaCardDocument ||
+                   null;
+
+    let normalizedDoc = null;
+    if (typeof rawDoc === 'string' && rawDoc.trim()) {
+      const fn = rawDoc.trim();
+      normalizedDoc = {
+        fileName: fn,
+        fileType: fn.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png',
+        uploadedDate: patient.consentDate || '',
+        uploadedBy: 'Reception Registration Desk',
+        dataUrl: null
+      };
+    } else if (rawDoc && typeof rawDoc === 'object' && (rawDoc.fileName || rawDoc.name)) {
+      const fn = String(rawDoc.fileName || rawDoc.name).trim();
+      const ft = rawDoc.mimeType || rawDoc.fileType || (fn.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/png');
+      normalizedDoc = {
+        fileName: fn,
+        fileType: ft,
+        mimeType: ft,
+        uploadedDate: rawDoc.uploadedDate || rawDoc.uploadDate || patient.consentDate || '',
+        uploadedBy: rawDoc.uploadedBy || 'Reception Registration Desk',
+        dataUrl: rawDoc.dataUrl || rawDoc.url || null
+      };
+    }
+
+    return {
+      isAuthorized,
+      ghanaCardNumber,
+      document: normalizedDoc
+    };
   }
 
   function togglePatientFavorite(patientId) {
@@ -2193,6 +3129,9 @@ window.MedoraStore = (function() {
       note.id = 'PN-' + Math.floor(100 + Math.random() * 900);
       note.date = note.date || new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
       note.author = note.author || state.doctor.name;
+      note.facilityId = getActiveFacilityId();
+      const adm = getPatientAdmission(patientId);
+      if (adm && !note.admissionId) note.admissionId = adm.id;
       p.progressNotes.unshift(note);
       addAuditLog({
         user: state.doctor.name,
@@ -2261,18 +3200,304 @@ window.MedoraStore = (function() {
     return false;
   }
 
+  function formatMoney(num) {
+    return `$${Number(num || 0).toFixed(2)}`;
+  }
+
+  function getFacilityFeeSchedule(facilityId) {
+    const targetId = facilityId || state.activeFacilityId;
+    const list = getFacilities();
+    const fac = list.find(f => f.id === targetId) || getActiveFacility();
+    if (fac && fac.id === 'independent-practice') {
+      const ip = getIndependentPracticeSettings();
+      const fees = ip.consultationFees || { inPerson: 140, teleconsultation: 100, followUp: 70, currency: 'USD ($)' };
+      return {
+        facilityId: fac.id,
+        facilityName: ip.practiceProfile.practiceName || fac.name,
+        applicableFacility: `${ip.practiceProfile.practiceName || fac.name} — Private Outpatient Clinic`,
+        inPerson: formatMoney(fees.inPerson),
+        teleconsultation: formatMoney(fees.teleconsultation),
+        followUp: formatMoney(fees.followUp),
+        inPersonNumeric: Number(fees.inPerson || 140),
+        teleconsultationNumeric: Number(fees.teleconsultation || 100),
+        followUpNumeric: Number(fees.followUp || 70),
+        currency: fees.currency || 'USD ($)',
+        receptionCollector: (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett',
+        billingPermissions: { canEditFees: true, canCollectPayments: true, configurableStaffCollection: true }
+      };
+    }
+
+    const schedule = (fac && fac.feeSchedule) || (state.doctor && state.doctor.consultationFees) || {
+      inPerson: '$150.00',
+      teleconsultation: '$110.00',
+      followUp: '$75.00',
+      currency: 'USD ($)',
+      receptionCollector: 'Reception Desk',
+      billingPermissions: { canEditFees: false, canCollectPayments: false }
+    };
+    return Object.assign({}, schedule, {
+      facilityId: fac.id,
+      facilityName: fac.name,
+      applicableFacility: `${fac.name} — ${fac.type || 'Inpatient & Ambulatory Services'}`
+    });
+  }
+
+  function resolveConsultationFeeForType(cType, schedule) {
+    const t = String(cType || '').toLowerCase();
+    if (t.includes('tele') || t.includes('video')) return schedule.teleconsultation || '$110.00';
+    if (t.includes('follow')) return schedule.followUp || '$75.00';
+    return schedule.inPerson || '$150.00';
+  }
+
+  function resolveNumericFeeForType(cType, schedule) {
+    const str = resolveConsultationFeeForType(cType, schedule);
+    const parsed = parseFloat(String(str).replace(/[^0-9.]/g, ''));
+    return Number.isFinite(parsed) ? parsed : 140;
+  }
+
+  function findPrivateInvoiceForEncounter(apt, consultation) {
+    const invoices = currentData().invoices || [];
+    if (apt && apt.id) {
+      const byApt = invoices.find(i => i.appointmentId === apt.id);
+      if (byApt) return byApt;
+    }
+    if (consultation && consultation.id) {
+      const byCns = invoices.find(i => i.consultationId === consultation.id);
+      if (byCns) return byCns;
+    }
+    const pId = (apt && apt.patientId) || (consultation && consultation.patientId);
+    const dt = (apt && apt.date) || (consultation && consultation.date);
+    if (pId && dt) {
+      return invoices.find(i => i.patientId === pId && i.consultationDate === dt) || null;
+    }
+    return null;
+  }
+
+  function buildAppointmentBillingRecord(apt, idx, facId) {
+    const schedule = getFacilityFeeSchedule(facId);
+    const cType = apt.type || 'In-Person Consultation';
+    if (facId === 'independent-practice') {
+      const inv = findPrivateInvoiceForEncounter(apt, null);
+      if (inv) {
+        return {
+          facilityId: facId,
+          invoiceId: inv.id,
+          consultationType: inv.consultationType || cType,
+          consultationFee: formatMoney(inv.amount),
+          amountNumeric: Number(inv.amount || 0),
+          paidAmount: Number(inv.paidAmount || 0),
+          balanceAmount: Number(inv.balanceAmount != null ? inv.balanceAmount : (inv.amount - (inv.paidAmount || 0))),
+          currency: inv.currency || schedule.currency || 'USD ($)',
+          paymentStatus: inv.status,
+          invoiceRef: inv.id,
+          receiptNumber: inv.receiptNumber || null,
+          paymentDate: inv.paymentDate || null,
+          collectedBy: inv.collectedBy || null,
+          readOnly: false,
+          canGenerateInvoice: false
+        };
+      }
+      return {
+        facilityId: facId,
+        invoiceId: null,
+        consultationType: cType,
+        consultationFee: resolveConsultationFeeForType(cType, schedule),
+        amountNumeric: resolveNumericFeeForType(cType, schedule),
+        paidAmount: 0,
+        balanceAmount: resolveNumericFeeForType(cType, schedule),
+        currency: schedule.currency || 'USD ($)',
+        paymentStatus: 'Not Invoiced',
+        invoiceRef: null,
+        receiptNumber: null,
+        paymentDate: null,
+        collectedBy: null,
+        readOnly: false,
+        canGenerateInvoice: true
+      };
+    }
+
+    const fee = resolveConsultationFeeForType(cType, schedule);
+    const facPrefix = String(facId || 'st-jude').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase();
+    const mod = idx % 5;
+    let paymentStatus = 'Paid';
+    let invoiceRef = `INV-${facPrefix}-${2026100 + idx}`;
+    let paymentDate = apt.date || '2026-11-20';
+    let collectedBy = schedule.receptionCollector || 'Hospital Reception Desk';
+
+    if (mod === 1) {
+      paymentStatus = 'Pending';
+      invoiceRef = `INV-${facPrefix}-${2026100 + idx}`;
+      paymentDate = null;
+      collectedBy = null;
+    } else if (mod === 2) {
+      paymentStatus = 'Partially Paid';
+      invoiceRef = `INV-${facPrefix}-${2026100 + idx}`;
+      paymentDate = apt.date || '2026-11-20';
+      collectedBy = schedule.receptionCollector || 'Hospital Reception Desk';
+    } else if (mod === 4) {
+      paymentStatus = 'Not Available';
+      invoiceRef = null;
+      paymentDate = null;
+      collectedBy = null;
+    }
+
+    return {
+      facilityId: facId,
+      consultationType: cType,
+      consultationFee: fee,
+      currency: schedule.currency || 'USD ($)',
+      paymentStatus: paymentStatus,
+      invoiceRef: invoiceRef,
+      paymentDate: paymentDate,
+      collectedBy: collectedBy,
+      readOnly: true
+    };
+  }
+
   // Appointments
   function getAppointments() {
-    return currentData().appointments || [];
+    const list = currentData().appointments || [];
+    const facId = getActiveFacilityId();
+    list.forEach((apt, idx) => {
+      if (!apt.billing || apt.billing.facilityId !== facId || facId === 'independent-practice') {
+        apt.billing = buildAppointmentBillingRecord(apt, idx, facId);
+      }
+    });
+    return list;
+  }
+
+  function getAppointmentById(id) {
+    return getAppointments().find(a => a.id === id) || null;
+  }
+
+  function getAppointmentBillingInfo(aptOrId) {
+    const apt = typeof aptOrId === 'string' ? getAppointmentById(aptOrId) : aptOrId;
+    const facId = getActiveFacilityId();
+    const schedule = getFacilityFeeSchedule(facId);
+    if (!apt) {
+      return {
+        facilityId: facId,
+        consultationType: 'In-Person Consultation',
+        consultationFee: schedule.inPerson,
+        paymentStatus: facId === 'independent-practice' ? 'Not Invoiced' : 'Not Available',
+        invoiceRef: null,
+        paymentDate: null,
+        collectedBy: null,
+        readOnly: facId !== 'independent-practice'
+      };
+    }
+    if (!apt.billing || apt.billing.facilityId !== facId || facId === 'independent-practice') {
+      apt.billing = buildAppointmentBillingRecord(apt, 0, facId);
+    }
+    return apt.billing;
+  }
+
+  function getBillingInfoForConsultation(c) {
+    if (!c) return getAppointmentBillingInfo(null);
+    const facId = getActiveFacilityId();
+    const activeAdm = isPrivatePractice(facId) ? null : getPatientAdmission(c.patientId);
+
+    if (facId === 'independent-practice') {
+      const matchedApt = getAppointments().find(a =>
+        (c.appointmentId && a.id === c.appointmentId) ||
+        (a.patientId === c.patientId && a.date === c.date)
+      ) || null;
+      const inv = findPrivateInvoiceForEncounter(matchedApt, c);
+      const schedule = getFacilityFeeSchedule(facId);
+      if (inv) {
+        return {
+          facilityId: facId,
+          invoiceId: inv.id,
+          consultationType: inv.consultationType || c.type || 'In-Person Consultation',
+          consultationFee: formatMoney(inv.amount),
+          amountNumeric: Number(inv.amount || 0),
+          paidAmount: Number(inv.paidAmount || 0),
+          balanceAmount: Number(inv.balanceAmount != null ? inv.balanceAmount : (inv.amount - (inv.paidAmount || 0))),
+          currency: inv.currency || schedule.currency || 'USD ($)',
+          paymentStatus: inv.status,
+          invoiceRef: inv.id,
+          receiptNumber: inv.receiptNumber || null,
+          paymentDate: inv.paymentDate || null,
+          collectedBy: inv.collectedBy || null,
+          linkedAppointmentId: (matchedApt && matchedApt.id) || inv.appointmentId || null,
+          linkedConsultationId: c.id,
+          readOnly: false,
+          canGenerateInvoice: false
+        };
+      }
+      return {
+        facilityId: facId,
+        invoiceId: null,
+        consultationType: c.type || 'In-Person Consultation',
+        consultationFee: resolveConsultationFeeForType(c.type, schedule),
+        amountNumeric: resolveNumericFeeForType(c.type, schedule),
+        paidAmount: 0,
+        balanceAmount: resolveNumericFeeForType(c.type, schedule),
+        currency: schedule.currency || 'USD ($)',
+        paymentStatus: 'Not Invoiced',
+        invoiceRef: null,
+        receiptNumber: null,
+        paymentDate: null,
+        collectedBy: null,
+        linkedAppointmentId: (matchedApt && matchedApt.id) || null,
+        linkedConsultationId: c.id,
+        readOnly: false,
+        canGenerateInvoice: true
+      };
+    }
+
+    const matchedApt = getAppointments().find(a =>
+      (c.appointmentId && a.id === c.appointmentId) ||
+      (a.patientId === c.patientId && a.date === c.date)
+    ) || getAppointments().find(a => a.patientId === c.patientId);
+
+    if (c.billing && c.billing.facilityId === facId) {
+      return Object.assign({}, c.billing, { linkedAdmissionId: c.admissionId || (activeAdm && activeAdm.id) || null });
+    }
+    if (matchedApt) {
+      const b = getAppointmentBillingInfo(matchedApt);
+      return Object.assign({}, b, {
+        consultationType: c.type || b.consultationType,
+        linkedAppointmentId: matchedApt.id,
+        linkedAdmissionId: c.admissionId || (activeAdm && activeAdm.id) || null
+      });
+    }
+    const schedule = getFacilityFeeSchedule(facId);
+    return {
+      facilityId: facId,
+      consultationType: c.type || 'In-Person Consultation',
+      consultationFee: resolveConsultationFeeForType(c.type, schedule),
+      currency: schedule.currency || 'USD ($)',
+      paymentStatus: 'Not Available',
+      invoiceRef: null,
+      paymentDate: null,
+      collectedBy: null,
+      linkedAdmissionId: c.admissionId || (activeAdm && activeAdm.id) || null,
+      readOnly: true
+    };
   }
 
   function addAppointment(apt) {
+    if (isPrivatePractice() && apt.rejectConflict !== false && apt.type !== 'Walk-in Consultation') {
+      const conflict = (currentData().appointments || []).find(a =>
+        a.date === apt.date &&
+        a.time === apt.time &&
+        a.consultationStatus !== 'Cancelled' &&
+        a.encounterStatus !== 'Cancelled' &&
+        a.checkInStatus !== 'Cancelled'
+      );
+      if (conflict) {
+        return { error: `Double-booking prevented: ${apt.time} on ${apt.date} is already booked for ${conflict.patientName}.` };
+      }
+    }
     apt.id = 'APT-' + Math.floor(1000 + Math.random() * 9000);
-    apt.date = apt.date || new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toISOString().split('T')[0];
+    apt.date = apt.date || todayStr;
     apt.checkInStatus = apt.checkInStatus || 'Scheduled';
     apt.consultationStatus = apt.consultationStatus || 'Scheduled';
     apt.encounterStatus = apt.encounterStatus || 'Scheduled';
     apt.consentStatus = apt.consentStatus || 'Approved';
+    apt.tabCategory = (apt.date === todayStr || apt.date === '2026-11-30') ? 'today' : 'upcoming';
     apt.mrn = apt.mrn || ('MRN-' + (apt.patientId ? apt.patientId.replace('P-', '') : '999999'));
     currentData().appointments.unshift(apt);
 
@@ -2470,12 +3695,34 @@ window.MedoraStore = (function() {
     return getPrescriptions().find(r => r.id === id || r.rxCode === id) || null;
   }
 
+  function buildInpatientServiceMetadata(patientId, serviceType, serviceRef, status) {
+    const adm = getPatientAdmission(patientId);
+    if (!adm) return null;
+    return {
+      serviceReference: serviceRef,
+      serviceType: serviceType,
+      patientId: patientId,
+      admissionId: adm.id,
+      facilityId: getActiveFacilityId(),
+      orderingDoctor: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      serviceDateTime: new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+      serviceStatus: status || 'Ordered',
+      billingMode: 'Deferred to Facility Billing Policy'
+    };
+  }
+
   function addPrescription(rx) {
     rx.id = 'RX-' + Math.floor(1000 + Math.random() * 9000);
     rx.rxCode = 'RX-2026-' + Math.floor(1000 + Math.random() * 9000);
     rx.date = rx.date || new Date().toISOString().split('T')[0];
     rx.physician = rx.physician || state.doctor.name;
     rx.status = rx.status || 'Active';
+    rx.facilityId = getActiveFacilityId();
+    const svcMeta = buildInpatientServiceMetadata(rx.patientId, 'Medication Prescription', rx.rxCode, rx.status);
+    if (svcMeta) {
+      rx.admissionId = svcMeta.admissionId;
+      rx.serviceRecord = svcMeta;
+    }
 
     // Normalize multiple medications
     if (rx.medications && Array.isArray(rx.medications)) {
@@ -2621,10 +3868,15 @@ window.MedoraStore = (function() {
 
   function addDiagnosticOrder(order) {
     if (order.category === 'Imaging' || order.type === 'Imaging') {
+      const imgId = 'IMG-' + Math.floor(450 + Math.random() * 500);
+      const svcMeta = buildInpatientServiceMetadata(order.patientId, 'Diagnostic Imaging Order', imgId, 'Ordered');
       const img = {
-        id: 'IMG-' + Math.floor(450 + Math.random() * 500),
+        id: imgId,
         patientId: order.patientId,
         patientName: order.patientName,
+        facilityId: getActiveFacilityId(),
+        admissionId: svcMeta ? svcMeta.admissionId : null,
+        serviceRecord: svcMeta,
         modality: order.testName || (order.studies && order.studies[0] ? order.studies[0].name : 'Diagnostic Study'),
         studies: order.studies || [{ name: order.testName || 'Diagnostic Study', modality: 'General', indication: order.clinicalReason, priority: order.priority || 'Routine' }],
         radiologist: 'Dr. Gregory House, MD',
@@ -2646,10 +3898,15 @@ window.MedoraStore = (function() {
       notify('diagnostics-updated', img);
       return img;
     } else {
+      const labId = 'LAB-' + Math.floor(200 + Math.random() * 300);
+      const svcMeta = buildInpatientServiceMetadata(order.patientId, 'Laboratory Diagnostic Order', labId, 'Ordered');
       const lab = {
-        id: 'LAB-' + Math.floor(200 + Math.random() * 300),
+        id: labId,
         patientId: order.patientId,
         patientName: order.patientName,
+        facilityId: getActiveFacilityId(),
+        admissionId: svcMeta ? svcMeta.admissionId : null,
+        serviceRecord: svcMeta,
         testName: order.testName || (order.tests && order.tests[0] ? order.tests[0].name : 'Comprehensive Panel'),
         tests: order.tests || [{ name: order.testName || 'Comprehensive Panel', type: 'Pathology', reason: order.clinicalReason, instructions: order.specialInstructions }],
         date: new Date().toISOString().split('T')[0],
@@ -3158,14 +4415,105 @@ window.MedoraStore = (function() {
   }
 
   // Tasks & Referrals
+  function getFacilityNurses(facilityId) {
+    const targetId = facilityId || state.activeFacilityId;
+    if (targetId === 'independent-practice') return [];
+    const fac = state.facilityData[targetId];
+    return (fac && Array.isArray(fac.nurses)) ? fac.nurses : [];
+  }
+
+  function isTaskOverdue(task) {
+    if (!task || !task.dueDate) return false;
+    if (task.status === 'Completed' || task.status === 'Cancelled') return false;
+    try {
+      const timeStr = String(task.dueTime || '11:59 PM').trim();
+      const match = timeStr.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+      const dt = new Date(task.dueDate + 'T23:59:59');
+      if (match) {
+        let h = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        const ampm = match[3] ? match[3].toUpperCase() : null;
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        dt.setHours(h, m, 0, 0);
+      }
+      return Date.now() > dt.getTime();
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getPatientSurgeryInfo(patientId) {
+    if (!patientId) return null;
+    const match = getTasks().find(t => t.patientId === patientId && t.surgeryDetails && t.surgeryDetails.procedureName);
+    return match ? match.surgeryDetails : null;
+  }
+
+  function getAuthorizedMedicationOrders(patientId) {
+    if (!patientId) return [];
+    const rxList = getPrescriptions().filter(rx => rx.patientId === patientId && rx.status !== 'Cancelled' && rx.status !== 'Discontinued');
+    const orders = rxList.map(rx => ({
+      ref: rx.rxCode || rx.id,
+      label: `${rx.rxCode || rx.id} — ${rx.medication} (${rx.dosage || 'Authorized Dose'} · ${rx.frequency || rx.route || 'Oral'})`
+    }));
+    const p = getPatientById(patientId);
+    if (p && Array.isArray(p.medications) && orders.length === 0) {
+      p.medications.forEach((m, idx) => {
+        const medName = typeof m === 'string' ? m : (m.name || 'Medication');
+        const medDose = typeof m === 'object' ? `${m.dosage || ''} ${m.freq || ''}`.trim() : '';
+        orders.push({
+          ref: `MED-ORD-${patientId.replace('P-', '')}-${idx + 1}`,
+          label: `MED-ORD-${idx + 1} — ${medName}${medDose ? ` (${medDose})` : ''}`
+        });
+      });
+    }
+    return orders;
+  }
+
   function getTasks() {
-    return currentData().tasks || [];
+    const list = currentData().tasks || [];
+    const facId = getActiveFacilityId();
+    list.forEach(t => {
+      if (!t.taskId) t.taskId = t.id;
+      if (!t.facilityId) t.facilityId = facId;
+      if (!t.assignedByDoctorId) t.assignedByDoctorId = getDoctorMedoraId();
+      if (!t.assignedByDoctorName) t.assignedByDoctorName = (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett';
+      if (!t.taskTitle) t.taskTitle = t.title;
+      if (!t.instructions) t.instructions = t.description || '';
+      if (!t.taskType) t.taskType = t.isNursingTask ? 'Other Nursing Task' : (t.role === 'Nurse' ? 'General Nursing Task' : (t.role || 'Clinical Delegation'));
+      if (!t.dueAt) t.dueAt = `${t.dueDate || ''} ${t.dueTime || ''}`.trim();
+      if (!t.assignedAt) t.assignedAt = t.createdDate || t.dueDate || new Date().toISOString().split('T')[0];
+      if (!Array.isArray(t.activityHistory)) {
+        t.activityHistory = [
+          { timestamp: t.assignedAt, actor: `${t.assignedByDoctorName} (${t.assignedByDoctorId})`, action: 'Task Created', note: t.taskTitle || t.title }
+        ];
+      }
+      if (t.patientId && !t.medoraId) {
+        t.medoraId = `MED-PAT-${String(t.patientId).replace('P-', '')}`;
+      }
+    });
+    return list;
+  }
+
+  function getTaskById(taskId) {
+    return getTasks().find(t => t.id === taskId || t.taskId === taskId) || null;
   }
 
   function addTask(task) {
-    task.id = 'TSK-' + Math.floor(100 + Math.random() * 900);
+    task.id = task.id || ('TSK-' + Math.floor(100 + Math.random() * 900));
+    task.taskId = task.id;
     task.createdDate = new Date().toISOString().split('T')[0];
-    task.status = 'Pending';
+    task.assignedAt = task.assignedAt || `${task.createdDate} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    task.facilityId = getActiveFacilityId();
+    task.assignedByDoctorId = getDoctorMedoraId();
+    task.assignedByDoctorName = (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett';
+    task.status = task.status || 'Pending';
+    task.taskTitle = task.taskTitle || task.title;
+    task.instructions = task.instructions || task.description || '';
+    task.dueAt = `${task.dueDate || ''} ${task.dueTime || ''}`.trim();
+    task.activityHistory = task.activityHistory || [
+      { timestamp: task.assignedAt, actor: `${task.assignedByDoctorName} (${task.assignedByDoctorId})`, action: 'Task Assigned', note: `Assigned to ${task.assignee}.` }
+    ];
     currentData().tasks.unshift(task);
     addAuditLog({
       user: state.doctor.name,
@@ -3179,10 +4527,295 @@ window.MedoraStore = (function() {
     return task;
   }
 
+  function assignNursingTask(payload) {
+    const facId = getActiveFacilityId();
+    if (facId === 'independent-practice') {
+      return { error: 'Hospital surgical and inpatient nursing task assignments are unavailable in Independent Practice.' };
+    }
+    const patient = getPatientById(payload.patientId);
+    if (!patient) return { error: 'Please select an eligible patient from the current facility.' };
+
+    const taskType = String(payload.taskType || '').trim();
+    if (!taskType) return { error: 'Please select a nursing task type.' };
+
+    const facilityNurses = getFacilityNurses(facId);
+    const nurse = facilityNurses.find(n => n.id === payload.assignedToNurseId);
+    if (!nurse) {
+      return { error: 'Selected nurse does not belong to the currently active hospital.' };
+    }
+
+    const title = String(payload.taskTitle || '').trim();
+    const instructions = String(payload.instructions || '').trim();
+    const priority = String(payload.priority || '').trim();
+    const dueDate = String(payload.dueDate || '').trim();
+    const dueTime = String(payload.dueTime || '').trim();
+
+    if (!title) return { error: 'Task Title is required.' };
+    if (!instructions) return { error: 'Patient-specific Task Instructions are required.' };
+    if (!['Routine', 'High', 'Urgent'].includes(priority)) return { error: 'Priority must be Routine, High, or Urgent.' };
+    if (!dueDate || !dueTime) return { error: 'Valid Due Date and Due Time are required.' };
+
+    if (taskType === 'Medication Administration' && !String(payload.medicationOrderRef || '').trim()) {
+      return { error: 'Medication Administration tasks must reference an existing authorized medication order.' };
+    }
+
+    const isSurgeryTask = taskType === 'Pre-operative Preparation' || taskType === 'Post-operative Monitoring';
+    let surgeryDetails = null;
+    let surgeryId = null;
+    if (isSurgeryTask) {
+      const sd = payload.surgeryDetails || {};
+      if (!String(sd.procedureName || '').trim() || !String(sd.scheduledDate || '').trim()) {
+        return { error: 'Surgery / Procedure Name and Scheduled Surgery Date are required for surgery-related nursing tasks.' };
+      }
+      surgeryId = String(sd.surgeryReference || '').trim() || null;
+      surgeryDetails = {
+        procedureName: String(sd.procedureName).trim(),
+        surgeryReference: surgeryId || 'Unlinked / Manual Entry',
+        scheduledDate: String(sd.scheduledDate).trim(),
+        scheduledTime: String(sd.scheduledTime || '').trim(),
+        operatingTheatre: String(sd.operatingTheatre || '').trim(),
+        assignedSurgeon: String(sd.assignedSurgeon || '').trim()
+      };
+    }
+
+    // Prevent accidental duplicate active submission
+    const duplicate = getTasks().find(t =>
+      t.isNursingTask &&
+      ['Pending', 'Acknowledged', 'In Progress'].includes(t.status) &&
+      t.patientId === patient.id &&
+      t.taskType === taskType &&
+      String(t.taskTitle || t.title).toLowerCase() === title.toLowerCase() &&
+      t.assignedToNurseId === nurse.id &&
+      t.dueDate === dueDate
+    );
+    if (duplicate) {
+      return { error: `Duplicate prevented: active task "${duplicate.id}" already exists for ${patient.name} with the same nurse, task title, and due date.` };
+    }
+
+    const activeAdm = getPatientAdmission(patient.id);
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const todayDate = new Date().toISOString().split('T')[0];
+    const assignedAt = `${todayDate} ${nowTime}`;
+    const newId = 'TSK-N' + (105 + currentData().tasks.length + Math.floor(Math.random() * 80));
+
+    const checklist = (taskType === 'Pre-operative Preparation' && Array.isArray(payload.checklist))
+      ? payload.checklist.map((label, idx) => ({
+          id: `chk-${Date.now()}-${idx}`,
+          label: String(label),
+          checkedByDoctor: true,
+          completedByNurse: false,
+          completedAt: null
+        }))
+      : [];
+
+    const taskRecord = {
+      id: newId,
+      taskId: newId,
+      isNursingTask: true,
+      patientId: patient.id,
+      patientName: patient.name,
+      medoraId: patient.medoraId || (`MED-PAT-${patient.id.replace('P-', '')}`),
+      mrn: patient.mrn || (`MRN-${patient.id.replace('P-', '')}`),
+      admissionId: activeAdm ? activeAdm.id : null,
+      wardBedSummary: activeAdm ? `${activeAdm.ward}${activeAdm.room ? ' · ' + activeAdm.room : ''}${activeAdm.bedNumber ? ' · ' + activeAdm.bedNumber : ''}` : 'Outpatient Clinic',
+      surgeryId: surgeryId,
+      facilityId: facId,
+      assignedByDoctorId: getDoctorMedoraId(),
+      assignedByDoctorName: (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett',
+      assignedToNurseId: nurse.id,
+      assignedToNurseName: nurse.name,
+      nurseDepartment: nurse.department,
+      nurseWard: nurse.ward,
+      role: 'Nurse',
+      assignee: `${nurse.name} (${nurse.id})`,
+      taskType: taskType,
+      taskTitle: title,
+      title: title,
+      medicationOrderRef: taskType === 'Medication Administration' ? String(payload.medicationOrderRef).trim() : null,
+      surgeryDetails: surgeryDetails,
+      instructions: instructions,
+      description: instructions,
+      additionalNotes: String(payload.additionalNotes || '').trim(),
+      checklist: checklist,
+      priority: priority,
+      createdDate: todayDate,
+      dueDate: dueDate,
+      dueTime: dueTime,
+      assignedAt: assignedAt,
+      dueAt: `${dueDate} ${dueTime}`,
+      status: 'Pending',
+      nurseNotes: '',
+      acknowledgedAt: null,
+      startedAt: null,
+      completedAt: null,
+      activityHistory: [
+        {
+          timestamp: assignedAt,
+          actor: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+          action: 'Assigned Nursing Task',
+          note: `Assigned ${taskType} to ${nurse.name} (${nurse.id}, ${nurse.ward}) at ${getActiveFacility().name}.`
+        }
+      ]
+    };
+
+    currentData().tasks.unshift(taskRecord);
+    addAuditLog({
+      user: `${taskRecord.assignedByDoctorName} (${taskRecord.assignedByDoctorId})`,
+      action: `Assigned Nursing Task (${taskType})`,
+      module: 'Tasks & Referrals',
+      record: `${taskRecord.id} (${patient.name})`,
+      status: 'Pending',
+      details: `Assigned "${title}" to ${nurse.name} (${nurse.id}) for due ${dueDate} ${dueTime}.`
+    });
+    notify('tasks-updated', taskRecord);
+    return taskRecord;
+  }
+
+  function updateNursingTask(taskId, updates) {
+    const task = getTaskById(taskId);
+    if (!task) return { error: 'Task not found.' };
+    if (task.status === 'Completed' || task.status === 'Cancelled') {
+      return { error: 'Completed or cancelled tasks cannot be edited.' };
+    }
+    const nowStamp = `${new Date().toISOString().split('T')[0]} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    if (updates.taskTitle) { task.taskTitle = updates.taskTitle; task.title = updates.taskTitle; }
+    if (updates.instructions) { task.instructions = updates.instructions; task.description = updates.instructions; }
+    if (updates.priority) task.priority = updates.priority;
+    if (updates.dueDate) task.dueDate = updates.dueDate;
+    if (updates.dueTime) task.dueTime = updates.dueTime;
+    task.dueAt = `${task.dueDate} ${task.dueTime}`.trim();
+    if (typeof updates.additionalNotes === 'string') task.additionalNotes = updates.additionalNotes;
+    if (updates.surgeryDetails && task.surgeryDetails) {
+      task.surgeryDetails = Object.assign({}, task.surgeryDetails, updates.surgeryDetails);
+      task.surgeryId = task.surgeryDetails.surgeryReference || task.surgeryId;
+    }
+
+    task.activityHistory = task.activityHistory || [];
+    task.activityHistory.push({
+      timestamp: nowStamp,
+      actor: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Edited Task Details',
+      note: `Updated task instructions/priority (${task.priority}) or due schedule (${task.dueAt}).`
+    });
+    addAuditLog({
+      user: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Updated Nursing Task',
+      module: 'Tasks & Referrals',
+      record: `${task.id} (${task.patientName})`,
+      status: 'Success',
+      details: `Task details updated while preserving full activity timeline.`
+    });
+    notify('tasks-updated', task);
+    return task;
+  }
+
+  function reassignNursingTask(taskId, newNurseId, reason = '') {
+    const task = getTaskById(taskId);
+    if (!task) return { error: 'Task not found.' };
+    if (task.status === 'Completed' || task.status === 'Cancelled') {
+      return { error: 'Completed or cancelled tasks cannot be reassigned.' };
+    }
+    const nurses = getFacilityNurses(task.facilityId || state.activeFacilityId);
+    const nextNurse = nurses.find(n => n.id === newNurseId);
+    if (!nextNurse) {
+      return { error: 'Selected nurse must belong to the same hospital facility.' };
+    }
+    const prevNurseName = task.assignedToNurseName || task.assignee;
+    const nowStamp = `${new Date().toISOString().split('T')[0]} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    task.assignedToNurseId = nextNurse.id;
+    task.assignedToNurseName = nextNurse.name;
+    task.nurseDepartment = nextNurse.department;
+    task.nurseWard = nextNurse.ward;
+    task.assignee = `${nextNurse.name} (${nextNurse.id})`;
+    if (task.status === 'Acknowledged') task.status = 'Pending';
+
+    task.activityHistory = task.activityHistory || [];
+    task.activityHistory.push({
+      timestamp: nowStamp,
+      actor: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Reassigned Nursing Task',
+      note: `Reassigned from ${prevNurseName} to ${nextNurse.name} (${nextNurse.id}, ${nextNurse.ward}).${reason ? ' Reason: ' + reason : ''}`
+    });
+    addAuditLog({
+      user: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Reassigned Nursing Task',
+      module: 'Tasks & Referrals',
+      record: `${task.id} (${task.patientName})`,
+      status: 'Success',
+      details: `Reassigned from ${prevNurseName} to ${nextNurse.name}.`
+    });
+    notify('tasks-updated', task);
+    return task;
+  }
+
+  function cancelNursingTask(taskId, reason = '') {
+    const task = getTaskById(taskId);
+    if (!task) return { error: 'Task not found.' };
+    if (task.status === 'Completed' || task.status === 'Cancelled') {
+      return { error: 'Task is already closed or completed.' };
+    }
+    const nowStamp = `${new Date().toISOString().split('T')[0]} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    task.status = 'Cancelled';
+    task.cancelledAt = nowStamp;
+    task.cancellationReason = reason || 'Cancelled by assigning physician.';
+    task.activityHistory = task.activityHistory || [];
+    task.activityHistory.push({
+      timestamp: nowStamp,
+      actor: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Cancelled Task',
+      note: task.cancellationReason
+    });
+    addAuditLog({
+      user: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Cancelled Clinical / Nursing Task',
+      module: 'Tasks & Referrals',
+      record: `${task.id} (${task.patientName})`,
+      status: 'Cancelled',
+      details: task.cancellationReason
+    });
+    notify('tasks-updated', task);
+    return task;
+  }
+
+  function reviewCompletedNursingTask(taskId, reviewNote = '') {
+    const task = getTaskById(taskId);
+    if (!task) return { error: 'Task not found.' };
+    if (task.status !== 'Completed') return { error: 'Only completed tasks can be marked reviewed.' };
+    const nowStamp = `${new Date().toISOString().split('T')[0]} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    task.reviewedByDoctorAt = nowStamp;
+    task.reviewedByDoctorId = getDoctorMedoraId();
+    task.doctorReviewNotes = reviewNote || 'Completed nursing documentation reviewed by attending physician.';
+    task.activityHistory = task.activityHistory || [];
+    task.activityHistory.push({
+      timestamp: nowStamp,
+      actor: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Physician Reviewed Completed Task',
+      note: task.doctorReviewNotes
+    });
+    addAuditLog({
+      user: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+      action: 'Reviewed Completed Nursing Task',
+      module: 'Tasks & Referrals',
+      record: `${task.id} (${task.patientName})`,
+      status: 'Reviewed',
+      details: task.doctorReviewNotes
+    });
+    notify('tasks-updated', task);
+    return task;
+  }
+
   function updateTaskStatus(taskId, status) {
-    const task = getTasks().find(t => t.id === taskId);
+    const task = getTasks().find(t => t.id === taskId || t.taskId === taskId);
     if (task) {
       task.status = status;
+      const nowStamp = `${new Date().toISOString().split('T')[0]} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      task.activityHistory = task.activityHistory || [];
+      task.activityHistory.push({
+        timestamp: nowStamp,
+        actor: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett'} (${getDoctorMedoraId()})`,
+        action: `Status Changed to ${status}`,
+        note: `Task status updated to ${status}.`
+      });
       notify('tasks-updated', task);
       return true;
     }
@@ -3321,11 +4954,45 @@ window.MedoraStore = (function() {
   }
 
   function getRemoteMonitoring() {
+    if (!isRpmEnabled()) return [];
     const list = currentData().remoteMonitoring || [];
+    const facId = getActiveFacilityId();
     list.forEach((r, idx) => {
       if (!r.id) r.id = 'RPM-' + (idx + 101);
+      if (!r.enrollmentId) r.enrollmentId = r.id;
+      if (!r.facilityId) r.facilityId = facId;
       if (!r.mrn && r.patientId) r.mrn = 'MRN-' + r.patientId.replace('P-', '');
-      if (!r.readings || r.readings.length === 0) r.readings = generateDefaultRpmReadings(r);
+      if (!r.primaryMethod) r.primaryMethod = 'Manual Entry';
+      if (!r.supportedDeviceTypes) {
+        r.supportedDeviceTypes = ['Apple Watch', 'Samsung Watch', 'Bluetooth BP Monitor', 'Glucometer', 'Other Supported Devices'];
+      }
+      if (!r.history || r.history.length === 0) {
+        r.history = [];
+      }
+      r.history.forEach(h => {
+        if (!h.source) h.source = r.lastReadingSource || 'Clinical Telemetry Stream';
+        if (!h.recordedBy) h.recordedBy = 'Automated Sync';
+      });
+      if (!r.readings || r.readings.length === 0) {
+        r.readings = r.history.length > 0
+          ? r.history.map((h, hIdx) => ({
+              id: 'RD-H-' + (idx + 1) + '-' + hIdx,
+              time: h.date,
+              date: h.date,
+              metric: h.type,
+              vitalType: h.type,
+              value: h.value,
+              current: h.value,
+              source: h.source,
+              dataSource: h.source,
+              recordedBy: h.recordedBy,
+              notes: h.notes || '',
+              alert: ['Critical', 'High', 'Warning', 'Low'].includes(h.flag),
+              clinicalStatus: h.flag || 'Normal',
+              verificationStatus: h.verificationStatus || (['Critical', 'High', 'Warning'].includes(h.flag) ? 'Pending Review' : 'Reviewed')
+            }))
+          : generateDefaultRpmReadings(r);
+      }
       if (!r.alerts) r.alerts = generateDefaultRpmAlerts(r);
       if (!r.notes) r.notes = generateDefaultRpmNotes(r);
       if (!r.followups) r.followups = generateDefaultRpmFollowUps(r);
@@ -3338,6 +5005,364 @@ window.MedoraStore = (function() {
       }
     });
     return list;
+  }
+
+  function evaluateRpmClinicalAlertRules(readingType, metrics, record) {
+    let flag = 'Normal';
+    let severity = null;
+    let alertStatus = 'Normal Range';
+    let description = '';
+    let refRange = '';
+
+    if (readingType === 'Blood Pressure') {
+      const sbp = Number(metrics.systolic);
+      const dbp = Number(metrics.diastolic);
+      refRange = '< 130/80 mmHg';
+      if (sbp >= 160 || dbp >= 100) {
+        flag = 'Critical'; severity = 'Critical'; alertStatus = 'Critical BP Elevation';
+        description = `Manual blood pressure reading of ${sbp}/${dbp} mmHg exceeds critical hypertensive threshold.`;
+      } else if (sbp >= 140 || dbp >= 90) {
+        flag = 'High'; severity = 'Warning'; alertStatus = 'Abnormal BP Elevation';
+        description = `Manual blood pressure reading of ${sbp}/${dbp} mmHg exceeds target threshold (< 140/90 mmHg).`;
+      } else if (sbp < 90 || dbp < 60) {
+        flag = 'Low'; severity = 'Warning'; alertStatus = 'Hypotensive Reading';
+        description = `Manual blood pressure reading of ${sbp}/${dbp} mmHg is below target hypotensive threshold.`;
+      }
+    } else if (readingType === 'Heart Rate') {
+      const hr = Number(metrics.heartRate);
+      refRange = '60 - 100 bpm';
+      if (hr >= 120 || hr <= 45) {
+        flag = 'Critical'; severity = 'Critical'; alertStatus = 'Critical Heart Rate Alert';
+        description = `Manual heart rate of ${hr} bpm requires urgent physician evaluation.`;
+      } else if (hr > 100 || hr < 55) {
+        flag = hr > 100 ? 'High' : 'Low'; severity = 'Warning'; alertStatus = 'Heart Rate Deviation';
+        description = `Manual heart rate of ${hr} bpm is outside resting range (55 - 100 bpm).`;
+      }
+    } else if (readingType === 'Blood Glucose') {
+      const raw = Number(metrics.bloodGlucose);
+      const unit = metrics.glucoseUnit || 'mg/dL';
+      const mgDl = unit === 'mmol/L' ? raw * 18.018 : raw;
+      refRange = unit === 'mmol/L' ? '4.4 - 7.8 mmol/L' : '80 - 140 mg/dL';
+      if (mgDl >= 250 || mgDl < 55) {
+        flag = 'Critical'; severity = 'Critical'; alertStatus = 'Critical Glycemic Alert';
+        description = `Manual blood glucose of ${raw} ${unit} reached critical clinical threshold.`;
+      } else if (mgDl > 140 || mgDl < 70) {
+        flag = mgDl > 140 ? 'High' : 'Low'; severity = 'Warning'; alertStatus = 'Glucose Threshold Exceeded';
+        description = `Manual blood glucose of ${raw} ${unit} is outside target range (${refRange}).`;
+      }
+    } else if (readingType === 'Oxygen Saturation (SpO2)') {
+      const spo2 = Number(metrics.spo2);
+      refRange = '95 - 100%';
+      if (spo2 < 90) {
+        flag = 'Critical'; severity = 'Critical'; alertStatus = 'Critical Hypoxemia Alert';
+        description = `Manual SpO2 of ${spo2}% is below 90% critical threshold.`;
+      } else if (spo2 <= 94) {
+        flag = 'Low'; severity = 'Warning'; alertStatus = 'Low SpO2 Elevation';
+        description = `Manual SpO2 of ${spo2}% is below normal baseline (95 - 100%).`;
+      }
+    } else if (readingType === 'Body Temperature') {
+      const rawT = Number(metrics.temperature);
+      const unitT = metrics.temperatureUnit || '°F';
+      const tempF = unitT === '°C' ? (rawT * 9 / 5) + 32 : rawT;
+      refRange = unitT === '°C' ? '36.1 - 37.5 °C' : '97.0 - 99.5 °F';
+      if (tempF >= 102.2 || tempF < 95.0) {
+        flag = 'Critical'; severity = 'Critical'; alertStatus = 'Critical Temperature Alert';
+        description = `Manual body temperature of ${rawT} ${unitT} crossed critical febrile/hypothermic threshold.`;
+      } else if (tempF >= 100.4 || tempF < 96.8) {
+        flag = tempF >= 100.4 ? 'High' : 'Low'; severity = 'Warning'; alertStatus = 'Temperature Threshold Exceeded';
+        description = `Manual body temperature of ${rawT} ${unitT} is outside expected baseline (${refRange}).`;
+      }
+    } else if (readingType === 'Respiratory Rate') {
+      const rr = Number(metrics.respiratoryRate);
+      refRange = '12 - 20 breaths/min';
+      if (rr >= 28 || rr <= 8) {
+        flag = 'Critical'; severity = 'Critical'; alertStatus = 'Critical Respiratory Alert';
+        description = `Manual respiratory rate of ${rr} breaths/min crossed critical clinical threshold.`;
+      } else if (rr > 20 || rr < 12) {
+        flag = rr > 20 ? 'High' : 'Low'; severity = 'Warning'; alertStatus = 'Abnormal Respiratory Rate';
+        description = `Manual respiratory rate of ${rr} breaths/min is outside normal range (${refRange}).`;
+      }
+    } else if (readingType === 'Weight') {
+      const wtKg = Number(metrics.weightKg);
+      refRange = 'Dry weight baseline';
+      if (record && Array.isArray(record.history)) {
+        const prevWeightEntry = record.history.find(h => (h.type === 'Weight' || h.type === 'Body Weight') && typeof h.numericValue === 'number');
+        if (prevWeightEntry && Math.abs(wtKg - prevWeightEntry.numericValue) >= 1.5) {
+          flag = 'Warning'; severity = 'Warning'; alertStatus = 'Weight Change Alert';
+          description = `Manual weight of ${wtKg.toFixed(1)} kg reflects a rapid change from prior recorded weight.`;
+        }
+      }
+    }
+
+    return { flag, severity, alertStatus, description, refRange };
+  }
+
+  function formatManualRpmTimestamp(isoDateTime) {
+    if (!isoDateTime) {
+      return new Date().toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+    const dt = new Date(isoDateTime);
+    if (isNaN(dt.getTime())) return isoDateTime;
+    const yyyy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    const timeStr = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `${yyyy}-${mm}-${dd} ${timeStr}`;
+  }
+
+  function addManualRpmReading(payload) {
+    if (!isRpmEnabled()) {
+      return { ok: false, error: 'Remote Patient Monitoring is not enabled for this facility.' };
+    }
+    const fac = getActiveFacility();
+    const facId = fac.id;
+    const patient = getPatientById(payload.patientId);
+    if (!patient) {
+      return { ok: false, error: 'Selected patient does not belong to the active facility.' };
+    }
+
+    const readingType = (payload.readingType || '').trim();
+    const recordedBy = (payload.recordedBy || '').trim();
+    const dateTime = (payload.dateTime || '').trim();
+    if (!readingType) return { ok: false, error: 'Please select a Reading Type.' };
+    if (!dateTime) return { ok: false, error: 'Please provide the Reading Date and Time.' };
+    if (!recordedBy) return { ok: false, error: 'Please specify Recorded By (staff member).' };
+
+    const metrics = payload.metrics || {};
+    let formattedValue = '';
+    let numericValue = null;
+
+    if (readingType === 'Blood Pressure') {
+      const sbp = Number(metrics.systolic);
+      const dbp = Number(metrics.diastolic);
+      if (!sbp || !dbp || sbp < 40 || sbp > 300 || dbp < 20 || dbp > 200 || sbp <= dbp) {
+        return { ok: false, error: 'Enter valid Blood Pressure values (Systolic 40-300, Diastolic 20-200, Systolic > Diastolic).' };
+      }
+      formattedValue = `${Math.round(sbp)}/${Math.round(dbp)} mmHg`;
+      numericValue = Math.round(sbp);
+    } else if (readingType === 'Heart Rate') {
+      const hr = Number(metrics.heartRate);
+      if (!hr || hr < 25 || hr > 250) {
+        return { ok: false, error: 'Enter a valid Heart Rate between 25 and 250 bpm.' };
+      }
+      formattedValue = `${Math.round(hr)} bpm`;
+      numericValue = Math.round(hr);
+    } else if (readingType === 'Blood Glucose') {
+      const bg = Number(metrics.bloodGlucose);
+      const unit = metrics.glucoseUnit === 'mmol/L' ? 'mmol/L' : 'mg/dL';
+      const maxVal = unit === 'mmol/L' ? 45 : 800;
+      const minVal = unit === 'mmol/L' ? 1 : 20;
+      if (!bg || bg < minVal || bg > maxVal) {
+        return { ok: false, error: `Enter a valid Blood Glucose between ${minVal} and ${maxVal} ${unit}.` };
+      }
+      formattedValue = `${unit === 'mmol/L' ? bg.toFixed(1) : Math.round(bg)} ${unit}`;
+      numericValue = unit === 'mmol/L' ? Number((bg * 18.018).toFixed(0)) : Math.round(bg);
+    } else if (readingType === 'Oxygen Saturation (SpO2)') {
+      const spo2 = Number(metrics.spo2);
+      if (!spo2 || spo2 < 50 || spo2 > 100) {
+        return { ok: false, error: 'Enter a valid SpO2 percentage between 50% and 100%.' };
+      }
+      formattedValue = `${Math.round(spo2)}%`;
+      numericValue = Math.round(spo2);
+    } else if (readingType === 'Body Temperature') {
+      const temp = Number(metrics.temperature);
+      const unitT = metrics.temperatureUnit === '°C' ? '°C' : '°F';
+      const minT = unitT === '°C' ? 30 : 86;
+      const maxT = unitT === '°C' ? 44 : 112;
+      if (!temp || temp < minT || temp > maxT) {
+        return { ok: false, error: `Enter a valid Body Temperature between ${minT} and ${maxT} ${unitT}.` };
+      }
+      formattedValue = `${temp.toFixed(1)} ${unitT}`;
+      numericValue = Number(temp.toFixed(1));
+    } else if (readingType === 'Weight') {
+      const wt = Number(metrics.weightKg);
+      if (!wt || wt < 2 || wt > 400) {
+        return { ok: false, error: 'Enter a valid Weight between 2 and 400 kg.' };
+      }
+      formattedValue = `${wt.toFixed(1)} kg`;
+      numericValue = Number(wt.toFixed(1));
+    } else if (readingType === 'Respiratory Rate') {
+      const rr = Number(metrics.respiratoryRate);
+      if (!rr || rr < 4 || rr > 60) {
+        return { ok: false, error: 'Enter a valid Respiratory Rate between 4 and 60 breaths/min.' };
+      }
+      formattedValue = `${Math.round(rr)} breaths/min`;
+      numericValue = Math.round(rr);
+    } else {
+      return { ok: false, error: 'Unsupported Reading Type selected.' };
+    }
+
+    const rpmList = getRemoteMonitoring();
+    let record = payload.enrollmentId
+      ? rpmList.find(r => r.id === payload.enrollmentId && r.patientId === patient.id)
+      : rpmList.find(r => r.patientId === patient.id);
+
+    if (!record) {
+      record = {
+        id: 'RPM-MAN-' + Math.floor(100 + Math.random() * 900),
+        enrollmentId: '',
+        facilityId: facId,
+        patientId: patient.id,
+        patientName: patient.name,
+        mrn: patient.mrn || ('MRN-' + patient.id.replace('P-', '')),
+        condition: (patient.conditions && patient.conditions[0]) || 'Ongoing Manual Vital Monitoring',
+        device: 'Manual Entry (Primary Clinical Method)',
+        primaryMethod: 'Manual Entry',
+        duration: 'Active RPM Monitoring Enrollment',
+        frequency: 'Clinician / Staff Scheduled',
+        latestReading: formattedValue,
+        lastSync: 'Just now',
+        lastReadingSource: 'Manual Entry',
+        status: 'Active',
+        alertStatus: 'Normal Range',
+        reviewStatus: 'Reviewed',
+        history: [],
+        readings: [],
+        alerts: [],
+        notes: [],
+        followups: [],
+        escalations: [],
+        supportedDeviceTypes: ['Apple Watch', 'Samsung Watch', 'Bluetooth BP Monitor', 'Glucometer', 'Other Supported Devices']
+      };
+      record.enrollmentId = record.id;
+      currentData().remoteMonitoring = currentData().remoteMonitoring || [];
+      currentData().remoteMonitoring.unshift(record);
+    }
+
+    const rules = evaluateRpmClinicalAlertRules(readingType, metrics, record);
+    const formattedTime = formatManualRpmTimestamp(dateTime);
+    const readingId = 'RD-MAN-' + Math.floor(1000 + Math.random() * 9000);
+    const prevValue = record.history && record.history[0] ? record.history[0].value : 'Baseline';
+    const notesText = (payload.notes || '').trim();
+
+    const historyEntry = {
+      id: readingId,
+      enrollmentId: record.enrollmentId || record.id,
+      facilityId: facId,
+      patientId: patient.id,
+      date: formattedTime,
+      isoTimestamp: dateTime,
+      type: readingType,
+      value: formattedValue,
+      numericValue: numericValue,
+      metrics: Object.assign({}, metrics),
+      flag: rules.flag,
+      source: 'Manual Entry',
+      sourceType: 'manual',
+      deviceMeta: {
+        integrationType: 'manual',
+        deviceType: null,
+        externalDeviceId: null,
+        futureReady: true
+      },
+      recordedBy: recordedBy,
+      notes: notesText,
+      verificationStatus: rules.severity ? 'Pending Review' : 'Reviewed'
+    };
+
+    const patientReadingEntry = {
+      id: readingId,
+      enrollmentId: record.enrollmentId || record.id,
+      facilityId: facId,
+      time: formattedTime,
+      date: formattedTime,
+      metric: readingType,
+      vitalType: readingType,
+      value: formattedValue,
+      current: formattedValue,
+      previous: prevValue,
+      numericValue: numericValue,
+      metrics: Object.assign({}, metrics),
+      refRange: rules.refRange,
+      clinicalStatus: rules.flag,
+      source: 'Manual Entry',
+      sourceType: 'manual',
+      dataSource: 'Manual Entry',
+      recordedBy: recordedBy,
+      notes: notesText,
+      alert: Boolean(rules.severity),
+      verificationStatus: rules.severity ? 'Pending Review' : 'Reviewed'
+    };
+
+    // Preserve all previous monitoring records by unshifting
+    record.history = record.history || [];
+    record.readings = record.readings || [];
+    record.history.unshift(historyEntry);
+    record.readings.unshift(patientReadingEntry);
+
+    record.latestReading = formattedValue;
+    record.lastReadingType = readingType;
+    record.lastNumericValue = numericValue;
+    record.lastSync = formattedTime;
+    record.lastReadingSource = 'Manual Entry';
+    record.lastRecordedBy = recordedBy;
+    record.alertStatus = rules.alertStatus;
+    if (rules.severity) {
+      record.reviewStatus = 'Pending Review';
+    }
+
+    if (rules.severity) {
+      record.alerts = record.alerts || [];
+      const rpmAlert = {
+        id: 'RPM-ALT-' + Math.floor(100 + Math.random() * 900),
+        enrollmentId: record.enrollmentId || record.id,
+        facilityId: facId,
+        patientId: patient.id,
+        patientName: patient.name,
+        vitalType: readingType,
+        abnormalReading: formattedValue,
+        refRange: rules.refRange,
+        description: `${rules.description} (Source: Manual Entry by ${recordedBy})`,
+        severity: rules.severity,
+        source: 'Manual Entry',
+        recordedBy: recordedBy,
+        date: formattedTime,
+        status: 'Active',
+        acknowledged: false,
+        resolved: false
+      };
+      record.alerts.unshift(rpmAlert);
+
+      if (rules.severity === 'Critical') {
+        currentData().alerts = currentData().alerts || [];
+        currentData().alerts.unshift({
+          id: 'ALT-RPM-' + Math.floor(100 + Math.random() * 900),
+          patientId: patient.id,
+          patientName: patient.name,
+          mrn: patient.mrn || ('MRN-' + patient.id.replace('P-', '')),
+          severity: 'Critical',
+          type: `RPM Manual Threshold Alert: ${readingType}`,
+          description: `${rules.description} Recorded by ${recordedBy}.`,
+          time: 'Just now',
+          acknowledged: false,
+          resolved: false
+        });
+      }
+
+      currentData().notifications = currentData().notifications || [];
+      currentData().notifications.unshift({
+        id: 'NOTIF-' + Math.floor(100 + Math.random() * 900),
+        type: 'RPM Clinical Alert',
+        title: `RPM ${rules.severity} Reading (${patient.name})`,
+        message: `${readingType}: ${formattedValue} (${rules.alertStatus}) · Source: Manual Entry`,
+        time: 'Just now',
+        read: false,
+        priority: rules.severity === 'Critical' ? 'High' : 'Normal',
+        link: `remote-patient-monitoring/details?patientId=${patient.id}`
+      });
+    }
+
+    addAuditLog({
+      user: recordedBy,
+      action: `Recorded Manual RPM Reading (${readingType})`,
+      module: 'Remote Patient Monitoring',
+      record: `${record.id} (${patient.name})`,
+      status: rules.severity ? rules.severity : 'Success',
+      details: `${readingType}: ${formattedValue} at ${formattedTime}. Source: Manual Entry.${notesText ? ' Notes: ' + notesText : ''}`
+    });
+
+    notify('rpm-updated', record);
+    return { ok: true, reading: historyEntry, record, ruleResult: rules };
   }
 
   function reviewRemoteMonitoring(recordId, actionNote, followUpNeeded) {
@@ -3660,7 +5685,23 @@ window.MedoraStore = (function() {
 
   // Consent Management
   function getConsentRecords() {
-    return currentData().consentRecords || [];
+    const records = currentData().consentRecords || [];
+    records.forEach(c => {
+      if (!c.consentMethod) {
+        if (c.consentStatus === 'Approved') {
+          c.consentMethod = 'Digital Consent';
+          c.consentChannel = c.consentChannel || 'Medora Patient Portal';
+          c.digitalAcceptedAt = c.digitalAcceptedAt || c.grantedDate || c.requestDate || '2026-01-15';
+        } else if (c.consentStatus === 'Pending') {
+          c.consentMethod = 'Digital Consent Link Sent';
+          c.consentChannel = c.consentChannel || 'Medora Patient Portal';
+        } else {
+          c.consentMethod = 'Patient Portal Response';
+          c.consentChannel = c.consentChannel || 'Medora Patient Portal';
+        }
+      }
+    });
+    return records;
   }
 
   function getAdditionalAccessRequests() {
@@ -3715,95 +5756,142 @@ window.MedoraStore = (function() {
     return false;
   }
 
-  function requestAdditionalConsentAccess({ patientId, categories, reason, validity, consultationType }) {
+  function requestAdditionalConsentAccess({ patientId, categories, reason, validity, consultationType, accessScope, specificTaskName, linkedConsentId, sourceFacilityId, sourceFacilityName, requestingFacilityId, requestingFacilityName }) {
     const patient = getPatientById(patientId);
-    if (!patient) return null;
+    if (!patient) return { error: 'Target patient record could not be found in active workspace.' };
 
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const dateStr = new Date().toISOString().split('T')[0];
     const catList = Array.isArray(categories) ? categories : [categories];
     const catString = catList.join(', ');
+    const normalizedCats = catList.slice().map(c => c.trim().toLowerCase()).sort().join('|');
+    const resolvedScope = accessScope || consultationType || 'Additional Restricted Data Access';
+    const activeFacility = getActiveFacility();
+    const facId = state.activeFacilityId;
+    const cf = patient.crossFacilityRegistration;
+    const resolvedSourceId = sourceFacilityId || (cf && cf.sourceFacilityId) || facId;
+    const resolvedSourceName = sourceFacilityName || (cf && cf.sourceFacilityName) || (activeFacility ? activeFacility.name : facId);
+    const resolvedRequestingId = requestingFacilityId || facId;
+    const resolvedRequestingName = requestingFacilityName || (activeFacility ? activeFacility.name : facId);
+    const doctorMedoraId = (state.doctor && state.doctor.medoraId) || 'MED-DOC-001';
+    const patientMedoraId = (cf && cf.universalMedoraId) || patient.medoraId || patient.id;
+
+    // Duplicate prevention: prevent duplicate active pending requests for same patient + facility + scope + categories
+    currentData().additionalAccessRequests = currentData().additionalAccessRequests || [];
+    const existingDup = currentData().additionalAccessRequests.find(r => {
+      const rStatus = (r.status || '').toLowerCase();
+      if (rStatus !== 'pending' && rStatus !== 'pending review') return false;
+      if (r.patientId !== patientId) return false;
+      if ((r.requestingFacilityId || r.facilityId || facId) !== resolvedRequestingId) return false;
+      const rCats = (Array.isArray(r.categories) ? r.categories : (r.category || '').split(',')).map(c => c.trim().toLowerCase()).filter(Boolean).sort().join('|');
+      const sameScope = (r.accessScope || r.consentType || 'Additional Restricted Data Access') === resolvedScope;
+      return sameScope && rCats === normalizedCats;
+    });
+
+    if (existingDup) {
+      return {
+        error: `Duplicate prevented: an active "${existingDup.status}" access request (${existingDup.id}) already exists for ${patient.name} with this scope and category selection.`
+      };
+    }
 
     const newId = 'CSR-' + Math.floor(510 + Math.random() * 480);
+    const reqAccId = 'REQ-ACC-' + Math.floor(100 + Math.random() * 900);
+    const scopeSummary = specificTaskName ? `${resolvedScope}: ${specificTaskName}` : resolvedScope;
+
     const newReq = {
       id: newId,
+      accessRequestId: reqAccId,
       requestDate: `${dateStr} ${timeStr}`,
       patientId: patient.id,
+      medoraId: patientMedoraId,
+      universalMedoraId: patientMedoraId,
+      doctorMedoraId: doctorMedoraId,
+      facilityId: resolvedRequestingId,
+      facilityName: resolvedRequestingName,
+      sourceFacilityId: resolvedSourceId,
+      sourceFacilityName: resolvedSourceName,
+      requestingFacilityId: resolvedRequestingId,
+      requestingFacilityName: resolvedRequestingName,
       patientName: patient.name,
       mrn: patient.mrn || ('MRN-' + patient.id.replace('P-', '')),
-      consultationType: consultationType || 'In-Person Consultation',
-      consentType: 'Additional Data Access',
+      consultationType: consultationType || 'Outpatient / Restricted Review',
+      consentCategoryType: 'Clinical Access Consent',
+      consentType: resolvedScope,
+      accessScope: resolvedScope,
+      specificTaskName: specificTaskName || '',
       requestedDataAccess: catString,
       categories: catList,
-      consentStatus: 'Pending',
+      consentStatus: 'Pending Review',
       requestedBy: (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett, MD',
       validity: validity || '90 Days',
       reason: reason || 'Clinical evaluation and continuity of multidisciplinary care.',
       history: [
         {
           time: `${dateStr} ${timeStr}`,
-          event: 'Additional Access Request Dispatched',
-          note: `Physician requested access to [${catString}]. Justification: ${reason}`
+          event: 'Clinical Access Request Submitted (Pending Review)',
+          note: `Physician (${doctorMedoraId}) at ${resolvedRequestingName} requested [${catString}] from ${resolvedSourceName} under ${scopeSummary}. Justification: ${reason}`
         }
       ],
       permissions: { ...(patient.permissions || {}) }
     };
 
-    // Update patient permissions for requested categories to 'Pending'
+    // Keep restricted categories locked until explicit patient approval; do not unlock data on submission
     patient.permissions = patient.permissions || {};
-    catList.forEach(cat => {
-      const k = cat.toLowerCase().replace(/[^a-z]/g, '');
-      if (k.includes('demo')) patient.permissions.demographics = 'Pending';
-      else if (k.includes('med')) patient.permissions.medications = 'Pending';
-      else if (k.includes('lab')) { patient.permissions.laboratoryReports = 'Pending'; patient.permissions.labs = 'Pending'; }
-      else if (k.includes('imag')) patient.permissions.imagingReports = 'Pending';
-      else if (k.includes('note')) { patient.permissions.clinicalNotes = 'Pending'; patient.permissions.notes = 'Pending'; }
-      else if (k.includes('diag')) patient.permissions.diagnoses = 'Pending';
-      else if (k.includes('plan') || k.includes('treat')) { patient.permissions.treatmentPlans = 'Pending'; patient.permissions.plans = 'Pending'; }
-      else if (k.includes('bill') || k.includes('claim')) patient.permissions.billing = 'Pending';
-    });
     newReq.permissions = { ...patient.permissions };
 
     currentData().consentRequests = currentData().consentRequests || [];
     currentData().consentRequests.unshift(newReq);
 
-    // Also mirror to additionalAccessRequests so it shows in Consent Management module
-    currentData().additionalAccessRequests = currentData().additionalAccessRequests || [];
     currentData().additionalAccessRequests.unshift({
-      id: 'REQ-ACC-' + Math.floor(100 + Math.random() * 900),
-      linkedConsentId: newReq.id,
+      id: reqAccId,
+      linkedConsentId: linkedConsentId || newReq.id,
       patientName: patient.name,
       patientId: patient.id,
+      medoraId: patientMedoraId,
+      universalMedoraId: patientMedoraId,
+      doctorMedoraId: doctorMedoraId,
+      facilityId: resolvedRequestingId,
+      facilityName: resolvedRequestingName,
+      sourceFacilityId: resolvedSourceId,
+      sourceFacilityName: resolvedSourceName,
+      requestingFacilityId: resolvedRequestingId,
+      requestingFacilityName: resolvedRequestingName,
+      consentCategoryType: 'Clinical Access Consent',
       mrn: patient.mrn || ('MRN-' + patient.id.replace('P-', '')),
+      accessScope: resolvedScope,
+      specificTaskName: specificTaskName || '',
+      categories: catList,
       category: catString,
       reason: reason,
       requestedBy: (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett, MD',
       requestDate: dateStr,
+      requestTimestamp: `${dateStr} ${timeStr}`,
       accessDuration: validity || '90 Days',
-      status: 'Pending'
+      status: 'Pending Review'
     });
 
     addAuditLog({
-      user: (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett, MD',
-      action: 'Submitted Additional Data Access Request',
+      user: `${(state.doctor && state.doctor.name) || 'Dr. Sarah Bennett, MD'} (${doctorMedoraId})`,
+      action: 'Submitted Clinical Access Request (Restricted Data)',
       module: 'Consent Management',
-      record: `${newReq.id} (${patient.name})`,
-      status: 'Pending',
-      details: `Requested categories: ${catString}. Rationale: ${reason}`
+      record: `${reqAccId} (${patient.name} · ${patientMedoraId})`,
+      status: 'Pending Review',
+      details: `Source: ${resolvedSourceName} -> Requesting: ${resolvedRequestingName} · Scope: ${scopeSummary} · Categories: ${catString} · Justification: ${reason}`
     });
 
     currentData().notifications = currentData().notifications || [];
     currentData().notifications.unshift({
       id: 'NOTIF-' + Math.floor(100 + Math.random() * 900),
       type: 'Consent Request Dispatched',
-      title: 'Consent Access Request Dispatched',
-      message: `Additional data access request for ${patient.name} (${catString}) sent to patient portal.`,
+      title: 'Clinical Access Request Submitted',
+      message: `Access request for ${patient.name} (${catString}) is Pending Review in patient portal.`,
       time: 'Just now',
       read: false,
       priority: 'Normal',
-      link: 'appointments'
+      link: 'consent-management'
     });
 
+    saveStore();
     notify('consent-updated', newReq);
     return newReq;
   }
@@ -3890,14 +5978,48 @@ window.MedoraStore = (function() {
       req.responseDate = new Date().toISOString().split('T')[0];
       req.responseNote = isApproved ? 'Patient electronic authorization granted via patient portal.' : 'Patient declined sharing for this specific category.';
 
-      const p = getPatientById(req.patientId);
-      if (p && p.permissions) {
-        const catKey = req.category.toLowerCase().replace(/[^a-z]/g, '');
-        p.permissions[catKey] = isApproved ? 'Approved' : 'Rejected';
-        if (catKey.includes('lab')) { p.permissions.laboratoryReports = isApproved ? 'Approved' : 'Rejected'; p.permissions.labs = isApproved ? 'Approved' : 'Rejected'; }
-        if (catKey.includes('imag')) p.permissions.imagingReports = isApproved ? 'Approved' : 'Rejected';
-        if (catKey.includes('note')) { p.permissions.clinicalNotes = isApproved ? 'Approved' : 'Rejected'; p.permissions.notes = isApproved ? 'Approved' : 'Rejected'; }
-        if (catKey.includes('bill')) p.permissions.billing = isApproved ? 'Approved' : 'Rejected';
+      const p = (currentData().patients || []).find(pt => pt.id === req.patientId) || getPatientById(req.patientId);
+      if (p) {
+        p.permissions = p.permissions || {};
+        const targetState = isApproved ? 'Approved' : 'Rejected';
+        const catItems = Array.isArray(req.categories) && req.categories.length ? req.categories : (req.category || '').split(',');
+        catItems.forEach(item => {
+          const catKey = item.toLowerCase().replace(/[^a-z]/g, '');
+          if (catKey) p.permissions[catKey] = targetState;
+          if (catKey.includes('demo')) p.permissions.demographics = targetState;
+          if (catKey.includes('med') || catKey.includes('rx')) p.permissions.medications = targetState;
+          if (catKey.includes('lab') || catKey.includes('path')) { p.permissions.laboratoryReports = targetState; p.permissions.labs = targetState; p.permissions.imagingReports = targetState; }
+          if (catKey.includes('imag')) p.permissions.imagingReports = targetState;
+          if (catKey.includes('note')) { p.permissions.clinicalNotes = targetState; p.permissions.notes = targetState; p.permissions.consultations = targetState; p.permissions.documents = targetState; }
+          if (catKey.includes('diag') || catKey.includes('problem')) p.permissions.diagnoses = targetState;
+          if (catKey.includes('plan') || catKey.includes('treat')) { p.permissions.treatmentPlans = targetState; p.permissions.plans = targetState; }
+          if (catKey.includes('bill')) p.permissions.billing = targetState;
+        });
+
+        // Update cross-facility metadata for THIS requesting facility ONLY
+        if (p.crossFacilityRegistration && isApproved) {
+          const cf = p.crossFacilityRegistration;
+          const mergedCats = new Set(cf.approvedDataCategories || ['Demographics']);
+          catItems.forEach(item => { if (String(item).trim()) mergedCats.add(String(item).trim()); });
+          cf.approvedDataCategories = Array.from(mergedCats);
+          cf.clinicalAccessConsentStatus = 'Approved';
+          cf.approvalDate = req.responseDate;
+          cf.consentExpiresAt = '2027-12-31';
+          cf.consentValidity = `${req.accessDuration || '90 Days'} (Active until 2027-12-31)`;
+          p.consentStatus = 'Approved';
+
+          const cfRec = (currentData().consentRecords || []).find(cr =>
+            cr.patientId === p.id && cr.consentCategoryType === 'Clinical Access Consent'
+          );
+          if (cfRec) {
+            cfRec.consentStatus = 'Approved';
+            cfRec.approvedDataCategories = cf.approvedDataCategories;
+            cfRec.requestedCategory = cf.approvedDataCategories.join(', ');
+            cfRec.grantedDate = req.responseDate;
+            cfRec.expiryDate = cf.consentExpiresAt;
+            cfRec.validityPeriod = cf.consentValidity;
+          }
+        }
       }
 
       // Synchronize matching consentRequests
@@ -3905,12 +6027,13 @@ window.MedoraStore = (function() {
         const cReq = currentData().consentRequests.find(c => c.id === req.linkedConsentId || (c.patientId === req.patientId && c.consentType === 'Additional Data Access'));
         if (cReq) {
           cReq.consentStatus = isApproved ? 'Approved' : 'Rejected';
+          cReq.consentMethod = isApproved ? 'Digital Consent' : 'Patient Portal Response';
           cReq.responseDate = req.responseDate;
           if (!isApproved) cReq.rejectionReason = req.responseNote;
           cReq.history = cReq.history || [];
           cReq.history.push({
             time: `${req.responseDate} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-            event: isApproved ? 'Patient Authorization Granted' : 'Patient Declined Access',
+            event: isApproved ? 'Patient Authorization Granted (Digital Consent)' : 'Patient Declined Access',
             note: req.responseNote
           });
           if (p) cReq.permissions = { ...p.permissions };
@@ -4158,6 +6281,17 @@ window.MedoraStore = (function() {
     consultation.date = consultation.date || new Date().toISOString().split('T')[0];
     consultation.time = consultation.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     consultation.status = consultation.status || 'Completed';
+    consultation.facilityId = getActiveFacilityId();
+    const svcMeta = buildInpatientServiceMetadata(consultation.patientId, 'Inpatient Clinical Review', consultation.id, consultation.status);
+    if (svcMeta) {
+      consultation.admissionId = svcMeta.admissionId;
+      consultation.serviceRecord = svcMeta;
+      consultation.careContext = 'IPD';
+    } else {
+      consultation.careContext = 'OPD';
+      const existingBill = getBillingInfoForConsultation(consultation);
+      if (existingBill && !consultation.billing) consultation.billing = existingBill;
+    }
     currentData().consultations.unshift(consultation);
 
     // Update patient consultation records and medical history
@@ -4244,7 +6378,494 @@ window.MedoraStore = (function() {
     return null;
   }
 
-  // Summary Metrics (10 metrics for Dashboard)
+  // =========================================================================
+  // INDEPENDENT PRACTICE WORKFLOWS (BILLING, ANALYTICS, REGISTRATION, REFERRALS)
+  // =========================================================================
+  function getPrivateInvoices() {
+    if (!isPrivatePractice()) return [];
+    const list = currentData().invoices || [];
+    return list.slice().sort((a, b) => String(b.issueDate || '').localeCompare(String(a.issueDate || '')) || String(b.id).localeCompare(String(a.id)));
+  }
+
+  function getPrivatePayments() {
+    if (!isPrivatePractice()) return [];
+    const list = currentData().payments || [];
+    return list.slice().sort((a, b) => String(b.paymentDate || '').localeCompare(String(a.paymentDate || '')) || String(b.id).localeCompare(String(a.id)));
+  }
+
+  function getPatientBillingHistory(patientId) {
+    if (!isPrivatePractice()) return { invoices: [], payments: [], totalBilled: 0, totalPaid: 0, outstandingBalance: 0 };
+    const invoices = getPrivateInvoices().filter(i => i.patientId === patientId);
+    const payments = getPrivatePayments().filter(p => p.patientId === patientId);
+    const totalBilled = invoices.reduce((s, i) => s + Number(i.amount || 0), 0);
+    const totalPaid = invoices.reduce((s, i) => s + Number(i.paidAmount || 0), 0);
+    const outstandingBalance = invoices.reduce((s, i) => s + Number(i.balanceAmount != null ? i.balanceAmount : (i.amount - (i.paidAmount || 0))), 0);
+    return { invoices, payments, totalBilled, totalPaid, outstandingBalance };
+  }
+
+  function generateConsultationInvoice({ patientId, appointmentId = null, consultationId = null, consultationType = 'In-Person Consultation', consultationDate = null, notes = '' }) {
+    if (!isPrivatePractice()) {
+      return { error: 'Consultation invoice generation is restricted to Independent Practice. Hospital billing is managed by Reception.' };
+    }
+    const patient = getPatientById(patientId);
+    if (!patient) return { error: 'Selected patient could not be found in Independent Practice records.' };
+
+    currentData().invoices = currentData().invoices || [];
+    if (appointmentId && currentData().invoices.some(i => i.appointmentId === appointmentId)) {
+      return { error: 'An invoice already exists for this appointment.' };
+    }
+    if (consultationId && currentData().invoices.some(i => i.consultationId === consultationId)) {
+      return { error: 'An invoice already exists for this consultation.' };
+    }
+
+    const schedule = getFacilityFeeSchedule('independent-practice');
+    const feeAmount = resolveNumericFeeForType(consultationType, schedule);
+    const todayStr = new Date().toISOString().split('T')[0];
+    const apt = appointmentId ? getAppointmentById(appointmentId) : null;
+    const invId = 'INV-IND-' + (2026100 + currentData().invoices.length + Math.floor(Math.random() * 80 + 1));
+
+    const invoice = {
+      id: invId,
+      patientId: patient.id,
+      patientName: patient.name,
+      mrn: patient.mrn || ('MRN-' + patient.id.replace('P-', '')),
+      appointmentId: appointmentId || null,
+      consultationId: consultationId || null,
+      consultationType: consultationType || (apt && apt.type) || 'In-Person Consultation',
+      consultationDate: consultationDate || (apt && apt.date) || todayStr,
+      issueDate: todayStr,
+      currency: schedule.currency || 'USD ($)',
+      amount: Number(feeAmount.toFixed(2)),
+      paidAmount: 0.00,
+      balanceAmount: Number(feeAmount.toFixed(2)),
+      status: 'Pending',
+      paymentDate: null,
+      collectedBy: null,
+      receiptNumber: null,
+      notes: notes || 'Outpatient private consultation charge.'
+    };
+
+    currentData().invoices.unshift(invoice);
+    if (apt) apt.billing = buildAppointmentBillingRecord(apt, 0, 'independent-practice');
+
+    addAuditLog({
+      user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      action: 'Generated Private Consultation Invoice',
+      module: 'Billing & Payments',
+      record: `${invoice.id} (${patient.name})`,
+      status: 'Pending',
+      details: `Issued ${formatMoney(invoice.amount)} invoice for ${invoice.consultationType} on ${invoice.consultationDate}.`
+    });
+    notify('billing-updated', invoice);
+    return invoice;
+  }
+
+  function recordConsultationPayment({ invoiceId, amount, method = 'Card', paymentDate = null, notes = '' }) {
+    if (!isPrivatePractice()) {
+      return { error: 'Doctors cannot record or collect hospital consultation payments.' };
+    }
+    const invoices = currentData().invoices || [];
+    const inv = invoices.find(i => i.id === invoiceId);
+    if (!inv) return { error: 'Invoice record not found.' };
+
+    const payAmount = Number(parseFloat(amount).toFixed(2));
+    if (!Number.isFinite(payAmount) || payAmount <= 0) {
+      return { error: 'Payment amount must be greater than zero.' };
+    }
+    const currentBalance = Number((inv.balanceAmount != null ? inv.balanceAmount : (inv.amount - (inv.paidAmount || 0))).toFixed(2));
+    if (currentBalance <= 0) {
+      return { error: 'This invoice is already paid in full.' };
+    }
+    if (payAmount > currentBalance + 0.001) {
+      return { error: `Overpayment prevented: entered ${formatMoney(payAmount)} exceeds remaining balance of ${formatMoney(currentBalance)}.` };
+    }
+
+    const todayStr = paymentDate || new Date().toISOString().split('T')[0];
+    const ip = getIndependentPracticeSettings();
+    const rcpPrefix = (ip.paymentSettings && ip.paymentSettings.receiptPrefix) || 'RCP-IND';
+    const receiptNumber = `${rcpPrefix}-${Math.floor(4000 + Math.random() * 5999)}`;
+
+    inv.paidAmount = Number(((inv.paidAmount || 0) + payAmount).toFixed(2));
+    inv.balanceAmount = Math.max(0, Number((inv.amount - inv.paidAmount).toFixed(2)));
+    inv.status = inv.balanceAmount <= 0.009 ? 'Paid' : 'Partially Paid';
+    inv.paymentDate = todayStr;
+    inv.collectedBy = (state.doctor && state.doctor.name) || 'Dr. Sarah Bennett';
+    inv.receiptNumber = receiptNumber;
+
+    currentData().payments = currentData().payments || [];
+    const paymentRecord = {
+      id: 'PAY-' + Math.floor(4000 + Math.random() * 5999),
+      receiptNumber: receiptNumber,
+      invoiceId: inv.id,
+      patientId: inv.patientId,
+      patientName: inv.patientName,
+      consultationType: inv.consultationType,
+      amount: payAmount,
+      method: method || 'Card',
+      paymentDate: todayStr,
+      recordedBy: inv.collectedBy,
+      notes: notes || `Payment settled against ${inv.id}.`
+    };
+    currentData().payments.unshift(paymentRecord);
+
+    if (inv.appointmentId) {
+      const apt = (currentData().appointments || []).find(a => a.id === inv.appointmentId);
+      if (apt) apt.billing = buildAppointmentBillingRecord(apt, 0, 'independent-practice');
+    }
+
+    addAuditLog({
+      user: `${inv.collectedBy} (${getDoctorMedoraId()})`,
+      action: `Recorded Consultation Payment (${inv.status})`,
+      module: 'Billing & Payments',
+      record: `${paymentRecord.receiptNumber} / ${inv.id}`,
+      status: 'Success',
+      details: `Collected ${formatMoney(payAmount)} via ${paymentRecord.method} for ${inv.patientName}. Remaining balance: ${formatMoney(inv.balanceAmount)}.`
+    });
+    notify('billing-updated', { invoice: inv, payment: paymentRecord });
+    return { invoice: inv, payment: paymentRecord };
+  }
+
+  function getPracticeAnalytics(range = 'month', startDate = null, endDate = null) {
+    if (!isPrivatePractice()) return null;
+    const invoices = currentData().invoices || [];
+    const payments = currentData().payments || [];
+    const appointments = currentData().appointments || [];
+    const consultations = currentData().consultations || [];
+
+    const todayReal = new Date().toISOString().split('T')[0];
+    const baseline = '2026-11-30';
+    const isToday = (d) => !d || d === todayReal || d === baseline || d === 'Today';
+    const inRange = (d) => {
+      if (!d) return range === 'month';
+      const ds = String(d).slice(0, 10);
+      if (range === 'today') return isToday(ds);
+      if (range === 'week') {
+        return isToday(ds) || (ds >= '2026-11-24' && ds <= todayReal);
+      }
+      if (range === 'month') {
+        return ds.startsWith('2026-11') || ds === todayReal || isToday(ds);
+      }
+      if (range === 'custom') {
+        if (startDate && ds < startDate) return false;
+        if (endDate && ds > endDate) return false;
+        return true;
+      }
+      return true;
+    };
+
+    const filteredInv = invoices.filter(i => inRange(i.consultationDate || i.issueDate));
+    const filteredPay = payments.filter(p => inRange(p.paymentDate));
+    const filteredApts = appointments.filter(a => inRange(a.date));
+    const filteredCns = consultations.filter(c => inRange(c.date));
+
+    const totalBilledRevenue = filteredInv.reduce((s, i) => s + Number(i.amount || 0), 0);
+    const collectedPayments = filteredPay.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const outstandingBalance = filteredInv.reduce((s, i) => s + Number(i.balanceAmount != null ? i.balanceAmount : (i.amount - (i.paidAmount || 0))), 0);
+
+    const completedConsultations = filteredCns.filter(c => c.status === 'Completed').length;
+    const pendingConsultations = filteredApts.filter(a => a.consultationStatus !== 'Completed' && a.consultationStatus !== 'Cancelled' && a.checkInStatus !== 'Cancelled').length;
+    const cancelledAppointments = filteredApts.filter(a => a.consultationStatus === 'Cancelled' || a.checkInStatus === 'Cancelled').length;
+
+    const byType = { 'In-Person': 0, 'Teleconsultation': 0, 'Follow-up': 0 };
+    filteredApts.forEach(a => {
+      const t = String(a.type || '').toLowerCase();
+      if (t.includes('tele') || t.includes('video')) byType['Teleconsultation'] += 1;
+      else if (t.includes('follow')) byType['Follow-up'] += 1;
+      else byType['In-Person'] += 1;
+    });
+
+    const byPaymentStatus = { Paid: 0, 'Partially Paid': 0, Pending: 0 };
+    filteredInv.forEach(i => {
+      if (byPaymentStatus[i.status] !== undefined) byPaymentStatus[i.status] += 1;
+    });
+
+    return {
+      range,
+      totalConsultations: filteredApts.length,
+      completedConsultations,
+      pendingConsultations,
+      cancelledAppointments,
+      totalBilledRevenue: Number(totalBilledRevenue.toFixed(2)),
+      collectedPayments: Number(collectedPayments.toFixed(2)),
+      outstandingBalance: Number(outstandingBalance.toFixed(2)),
+      collectionRate: totalBilledRevenue > 0 ? Math.round((collectedPayments / totalBilledRevenue) * 100) : 0,
+      byType,
+      byPaymentStatus,
+      invoices: filteredInv,
+      payments: filteredPay
+    };
+  }
+
+  function lookupMedoraPatientDirectory(medoraQuery) {
+    const q = String(medoraQuery || '').trim().toLowerCase();
+    if (!q) return [];
+    const ownPatients = (state.facilityData['independent-practice'] && state.facilityData['independent-practice'].patients) || [];
+    const ownIds = new Set(ownPatients.map(p => String(p.id).toLowerCase()));
+    const ownMedoraIds = new Set(ownPatients.map(p => String(p.medoraId || `MED-PAT-${String(p.id).replace('P-', '')}`).toLowerCase()));
+
+    const results = [];
+    const seen = new Set();
+    Object.keys(state.facilityData || {}).forEach(facId => {
+      const list = (state.facilityData[facId] && state.facilityData[facId].patients) || [];
+      list.forEach(p => {
+        const patMedoraId = p.medoraId || `MED-PAT-${String(p.id).replace('P-', '')}`;
+        if (seen.has(p.id)) return;
+        const match = String(p.id).toLowerCase().includes(q) ||
+          patMedoraId.toLowerCase().includes(q) ||
+          String(p.mrn || '').toLowerCase().includes(q) ||
+          String(p.name || '').toLowerCase().includes(q);
+        if (match) {
+          seen.add(p.id);
+          // Return ONLY permitted demographic identity fields; never leak hospital notes/labs/alerts
+          results.push({
+            id: p.id,
+            medoraId: patMedoraId,
+            name: p.name,
+            age: p.age,
+            dob: p.dob || '',
+            gender: p.gender,
+            bloodGroup: p.bloodGroup || 'Unknown',
+            phone: p.phone,
+            email: p.email || '',
+            alreadyRegistered: ownIds.has(p.id.toLowerCase()) || ownMedoraIds.has(patMedoraId.toLowerCase())
+          });
+        }
+      });
+    });
+    return results;
+  }
+
+  function registerNewPrivatePatient(payload) {
+    if (!isPrivatePractice()) return { error: 'Patient registration is only enabled inside Independent Practice.' };
+    const name = String(payload.name || '').trim();
+    const phone = String(payload.phone || '').trim();
+    const email = String(payload.email || '').trim();
+    if (!name || !phone) return { error: 'Full name and contact phone are required.' };
+
+    const patients = currentData().patients || [];
+    const dup = patients.find(p =>
+      (p.phone && p.phone.replace(/\D/g, '') === phone.replace(/\D/g, '') && p.name.toLowerCase() === name.toLowerCase()) ||
+      (email && p.email && p.email.toLowerCase() === email.toLowerCase())
+    );
+    if (dup) {
+      return { error: `Duplicate prevented: ${dup.name} (${dup.id}) is already registered in your Independent Practice.` };
+    }
+
+    let computedAge = '';
+    let storedDob = '';
+    if (payload.ageMode === 'dob') {
+      storedDob = String(payload.dob || '').trim();
+      if (!storedDob) return { error: 'Please enter Date of Birth.' };
+      const dobDate = new Date(storedDob);
+      const today = new Date();
+      let years = today.getFullYear() - dobDate.getFullYear();
+      const m = today.getMonth() - dobDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dobDate.getDate())) years -= 1;
+      computedAge = Math.max(0, years);
+    } else {
+      const parsedAge = parseInt(payload.age, 10);
+      if (!Number.isFinite(parsedAge) || parsedAge < 0 || parsedAge > 125) {
+        return { error: 'Please enter a valid patient age (0–125).' };
+      }
+      computedAge = parsedAge;
+      // Explicitly avoid fabricating a fake DOB when only age is entered
+      storedDob = '';
+    }
+
+    const numSuffix = 40200 + patients.length + Math.floor(Math.random() * 80);
+    const newId = `P-${numSuffix}`;
+    const newPat = normalizePatient({
+      id: newId,
+      medoraId: `MED-PAT-${numSuffix}`,
+      mrn: `MRN-${numSuffix}`,
+      name,
+      age: computedAge,
+      dob: storedDob,
+      gender: payload.gender || 'Female',
+      bloodGroup: payload.bloodGroup || 'O+',
+      phone,
+      email,
+      address: String(payload.address || '').trim(),
+      emergencyContact: String(payload.emergencyContact || '').trim(),
+      conditions: payload.conditions ? String(payload.conditions).split(',').map(s => s.trim()).filter(Boolean) : ['General Private Care'],
+      allergies: payload.allergies ? String(payload.allergies).split(',').map(s => s.trim()).filter(Boolean) : ['NKDA'],
+      tags: ['Private Care'],
+      consentStatus: payload.consentGranted ? 'Approved' : 'Pending',
+      consentDate: new Date().toISOString().split('T')[0],
+      vitals: { bp: '—', hr: '—', temp: '—', spo2: '—', bmi: '—', bg: '—' },
+      medications: [],
+      registeredVia: 'Independent Practice Direct Registration'
+    });
+
+    patients.unshift(newPat);
+    currentData().consentRecords = currentData().consentRecords || [];
+    currentData().consentRecords.unshift({
+      id: 'CON-IND-' + numSuffix,
+      patientId: newPat.id,
+      patientName: newPat.name,
+      mrn: newPat.mrn,
+      consentType: 'Private Clinic General Care',
+      scopeDescription: 'Private Outpatient Consultation & Record Maintenance',
+      grantedDate: newPat.consentDate,
+      expiryDate: '2027-12-31',
+      consentStatus: newPat.consentStatus,
+      consentMethod: payload.consentGranted ? 'In-Clinic Digital Consent' : 'Pending Verification'
+    });
+
+    addAuditLog({
+      user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      action: 'Registered New Private Practice Patient',
+      module: 'Patients',
+      record: `${newPat.id} (${newPat.name})`,
+      status: 'Success',
+      details: `Registered ${newPat.name} (${newPat.age}y${newPat.dob ? `, DOB ${newPat.dob}` : ', DOB not recorded'}).`
+    });
+    notify('patients-updated', newPat);
+    return newPat;
+  }
+
+  function registerExistingMedoraPatient(medoraQuery) {
+    if (!isPrivatePractice()) return { error: 'Patient registration is only enabled inside Independent Practice.' };
+    const matches = lookupMedoraPatientDirectory(medoraQuery);
+    if (matches.length === 0) {
+      return { error: 'No matching patient found in the Medora ID directory.' };
+    }
+    const candidate = matches[0];
+    if (candidate.alreadyRegistered) {
+      return { error: `Duplicate prevented: ${candidate.name} (${candidate.medoraId}) is already registered in Independent Practice.` };
+    }
+
+    const patients = currentData().patients || [];
+    const newPat = normalizePatient({
+      id: candidate.id,
+      medoraId: candidate.medoraId,
+      mrn: 'MRN-' + String(candidate.id).replace('P-', ''),
+      name: candidate.name,
+      age: candidate.age,
+      dob: candidate.dob || '',
+      gender: candidate.gender,
+      bloodGroup: candidate.bloodGroup || 'Unknown',
+      phone: candidate.phone,
+      email: candidate.email || '',
+      conditions: ['Pending Private Intake Review'],
+      allergies: ['Verify on Intake'],
+      tags: ['Private Care', 'Medora ID Linked'],
+      consentStatus: 'Pending',
+      consentDate: new Date().toISOString().split('T')[0],
+      vitals: { bp: '—', hr: '—', temp: '—', spo2: '—', bmi: '—', bg: '—' },
+      medications: [],
+      permissions: {
+        demographics: 'Approved',
+        clinicalNotes: 'Restricted',
+        laboratoryReports: 'Restricted',
+        imagingReports: 'Restricted',
+        medications: 'Restricted',
+        diagnoses: 'Restricted',
+        treatmentPlans: 'Restricted',
+        billing: 'Restricted'
+      },
+      registeredVia: 'Existing Medora ID Link (Restricted Prior Records Protected)'
+    });
+
+    patients.unshift(newPat);
+    currentData().consentRecords = currentData().consentRecords || [];
+    currentData().consentRecords.unshift({
+      id: 'CON-LNK-' + Math.floor(100 + Math.random() * 899),
+      patientId: newPat.id,
+      patientName: newPat.name,
+      mrn: newPat.mrn,
+      consentType: 'Medora Cross-Facility Restricted Access',
+      scopeDescription: 'Demographics linked via Medora ID; historical hospital records require patient consent approval.',
+      grantedDate: newPat.consentDate,
+      expiryDate: '2027-12-31',
+      consentStatus: 'Pending',
+      consentMethod: 'Pending Patient Authorization'
+    });
+
+    addAuditLog({
+      user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      action: 'Linked Existing Medora Patient to Independent Practice',
+      module: 'Patients',
+      record: `${newPat.medoraId} (${newPat.name})`,
+      status: 'Pending Consent',
+      details: 'Imported permitted demographics only; external hospital records remain protected until patient consent.'
+    });
+    notify('patients-updated', newPat);
+    return newPat;
+  }
+
+  function getPrivatePracticeSlotsForDate(dateStr) {
+    const ip = getIndependentPracticeSettings();
+    const whList = ip.workingHours || DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.workingHours;
+    const durationMin = Math.max(15, parseInt((ip.appointmentSettings && ip.appointmentSettings.slotDurationMinutes) || 30, 10));
+    const dateObj = new Date((dateStr || new Date().toISOString().split('T')[0]) + 'T12:00:00');
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dayName = dayNames[dateObj.getDay()];
+    const dayCfg = whList.find(d => d.day === dayName);
+    if (!dayCfg || !dayCfg.enabled) return [];
+
+    const toMin = (hhmm) => {
+      if (!hhmm || !hhmm.includes(':')) return null;
+      const [h, m] = hhmm.split(':').map(n => parseInt(n, 10));
+      return h * 60 + m;
+    };
+    const toLabel = (mins) => {
+      const h24 = Math.floor(mins / 60);
+      const m = mins % 60;
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+    };
+
+    const startM = toMin(dayCfg.start) ?? 510;
+    const endM = toMin(dayCfg.end) ?? 1020;
+    const bStart = toMin(dayCfg.breakStart);
+    const bEnd = toMin(dayCfg.breakEnd);
+    const bookedTimes = new Set(
+      (currentData().appointments || [])
+        .filter(a => a.date === dateStr && a.consultationStatus !== 'Cancelled' && a.encounterStatus !== 'Cancelled' && a.checkInStatus !== 'Cancelled')
+        .map(a => a.time)
+    );
+
+    const slots = [];
+    for (let cur = startM; cur + durationMin <= endM; cur += durationMin) {
+      if (bStart != null && bEnd != null && cur >= bStart && cur < bEnd) continue;
+      const label = toLabel(cur);
+      slots.push({ time: label, booked: bookedTimes.has(label) });
+    }
+    return slots;
+  }
+
+  function referPatientToHospital({ patientId, targetHospital, department, urgency, reason, clinicalSummary }) {
+    const patient = getPatientById(patientId);
+    if (!patient) return { error: 'Patient not found.' };
+    if (!targetHospital || !reason) return { error: 'Target hospital and clinical referral reason are required.' };
+
+    const ref = addReferral({
+      patientId: patient.id,
+      patientName: patient.name,
+      type: 'External Hospital Referral',
+      specialty: department || 'Hospital Emergency / Inpatient Evaluation',
+      specialist: `${targetHospital} (${department || 'Receiving Team'})`,
+      facility: targetHospital,
+      reason: reason,
+      clinicalSummary: clinicalSummary || '',
+      priority: urgency || 'Urgent',
+      status: 'Referred - Pending Hospital Acceptance'
+    });
+
+    addAuditLog({
+      user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      action: 'Referred Private Practice Patient to Hospital',
+      module: 'Tasks & Referrals',
+      record: `${ref.id} (${patient.name})`,
+      status: 'Success',
+      details: `External hospital referral to ${targetHospital} (${department || 'Inpatient Assessment'}) — no automatic admission or bed created.`
+    });
+    return ref;
+  }
+
+  // Summary Metrics (10 metrics for Dashboard + Independent Practice billing metrics)
   function getSummaryMetrics() {
     const apts = getAppointments();
     const alerts = getAlerts();
@@ -4256,6 +6877,7 @@ window.MedoraStore = (function() {
     const programs = getCarePrograms();
     const followUps = getFollowUps();
     const patients = getPatients();
+    const consultations = getConsultations();
     const rpm = getRemoteMonitoring();
     const escalations = getEscalations();
     const rxRequests = getPrescriptionRequests();
@@ -4264,16 +6886,48 @@ window.MedoraStore = (function() {
       a.encounterStatus === 'Pending' || a.encounterStatus === 'Pending Review' || a.checkInStatus === 'Pending'
     ).length;
 
+    const pendingConsultations = apts.filter(a =>
+      a.consultationStatus !== 'Completed' && a.consultationStatus !== 'Cancelled' && a.checkInStatus !== 'Cancelled'
+    ).length;
+    const completedConsultations = consultations.filter(c => c.status === 'Completed').length;
+
     const escalatedTasksCount = tasks.filter(t => t.status === 'Escalated').length +
       escalations.filter(e => e.status !== 'Resolved').length;
 
-    const rpmAlertsCount = rpm.filter(r => r.status === 'Needs Review' || (r.alertFlag && r.status !== 'Reviewed')).length;
+    const rpmAlertsCount = isRpmEnabled()
+      ? rpm.filter(r => r.status === 'Needs Review' || (r.alertFlag && r.status !== 'Reviewed')).length
+      : 0;
+
+    let todayEarnings = 0;
+    let pendingPaymentsAmount = 0;
+    let pendingInvoicesCount = 0;
+    if (isPrivatePractice()) {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const pays = currentData().payments || [];
+      const invs = currentData().invoices || [];
+      todayEarnings = pays
+        .filter(p => p.paymentDate === todayStr || p.paymentDate === '2026-11-30')
+        .reduce((s, p) => s + Number(p.amount || 0), 0);
+      invs.forEach(i => {
+        const bal = Number(i.balanceAmount != null ? i.balanceAmount : (i.amount - (i.paidAmount || 0)));
+        if (i.status === 'Pending' || i.status === 'Partially Paid') {
+          pendingPaymentsAmount += bal;
+          pendingInvoicesCount += 1;
+        }
+      });
+    }
 
     return {
-      todayAppointments: apts.length,
+      todayAppointments: apts.filter(a => a.consultationStatus !== 'Cancelled' && a.checkInStatus !== 'Cancelled').length,
+      totalPatients: patients.length,
+      pendingConsultations: pendingConsultations,
+      completedConsultations: completedConsultations,
+      todayEarnings: Number(todayEarnings.toFixed(2)),
+      pendingPaymentsAmount: Number(pendingPaymentsAmount.toFixed(2)),
+      pendingInvoicesCount: pendingInvoicesCount,
       criticalAlerts: alerts.filter(a => a.severity === 'Critical' && !a.resolved).length,
       readyDiagnostics: labs.filter(l => l.status === 'Results Ready').length + imaging.length,
-      pendingTasks: tasks.filter(t => t.status !== 'Completed').length,
+      pendingTasks: tasks.filter(t => t.status !== 'Completed' && t.status !== 'Cancelled').length,
       carePrograms: programs.filter(p => p.status === 'Active').length,
       upcomingFollowUps: followUps.filter(f => f.status === 'Scheduled').length,
       recentPatients: Math.min(patients.length, 5),
@@ -4293,11 +6947,20 @@ window.MedoraStore = (function() {
 
     // Patients
     getPatients().forEach(p => {
-      if (p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (p.mrn && p.mrn.toLowerCase().includes(q)) || p.conditions.some(c => c.toLowerCase().includes(q))) {
+      const isCf = Boolean(p.crossFacilityRegistration && p.crossFacilityRegistration.isCrossFacility);
+      const cfDiagOk = !isCf || checkExternalCategoryAccess(p, 'diagnoses').authorized;
+      const matchesBasic = p.name.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        (p.medoraId && p.medoraId.toLowerCase().includes(q)) ||
+        (p.mrn && p.mrn.toLowerCase().includes(q));
+      const matchesCond = cfDiagOk && (p.conditions || []).some(c => c.toLowerCase().includes(q));
+      if (matchesBasic || matchesCond) {
         results.push({
           type: 'Patient',
           title: p.name,
-          subtitle: `${p.id} · ${p.mrn} · ${p.age}y ${p.gender} · ${p.conditions[0]}`,
+          subtitle: isCf
+            ? `${p.id} · ${p.medoraId || p.mrn} · ${p.age}y ${p.gender} · Cross-Facility Patient`
+            : `${p.id} · ${p.mrn} · ${p.age}y ${p.gender} · ${(p.conditions && p.conditions[0]) || 'Routine Care'}`,
           route: `patients/chart?id=${p.id}`
         });
       }
@@ -4341,15 +7004,30 @@ window.MedoraStore = (function() {
 
     // Diagnostic Orders
     getLabOrders().forEach(l => {
-      if (l.patientName.toLowerCase().includes(q) || l.testName.toLowerCase().includes(q) || l.id.toLowerCase().includes(q)) {
+      const testLabel = l.testName || (Array.isArray(l.tests) ? l.tests.join(', ') : 'Diagnostic Panel');
+      if ((l.patientName && l.patientName.toLowerCase().includes(q)) || testLabel.toLowerCase().includes(q) || l.id.toLowerCase().includes(q)) {
         results.push({
           type: 'Diagnostic Lab',
-          title: `${l.patientName} — ${l.testName}`,
+          title: `${l.patientName} — ${testLabel}`,
           subtitle: `${l.id} · ${l.status}`,
           route: `diagnostic-orders`
         });
       }
     });
+
+    // Remote Patient Monitoring (Only when RPM is enabled for active facility)
+    if (isRpmEnabled()) {
+      getRemoteMonitoring().forEach(r => {
+        if ((r.patientName && r.patientName.toLowerCase().includes(q)) || (r.condition && r.condition.toLowerCase().includes(q)) || (r.device && r.device.toLowerCase().includes(q))) {
+          results.push({
+            type: 'RPM Telemetry',
+            title: `${r.patientName} — ${r.condition}`,
+            subtitle: `${r.device} · ${r.latestReading}`,
+            route: `remote-patient-monitoring/details?patientId=${r.patientId}`
+          });
+        }
+      });
+    }
 
     // Imaging Reports
     getImagingReports().forEach(i => {
@@ -4413,7 +7091,12 @@ window.MedoraStore = (function() {
 
     // Consent Records
     getConsentRecords().forEach(cn => {
-      if (cn.patientName.toLowerCase().includes(q) || cn.patientId.toLowerCase().includes(q) || (cn.mrn && cn.mrn.toLowerCase().includes(q))) {
+      // Never expose pending cross-facility registration requests in global patient/record search
+      if (cn.consentCategoryType === 'Cross-Facility Registration Consent' && cn.consentStatus !== 'Approved') return;
+      if ((cn.patientName && cn.patientName.toLowerCase().includes(q)) ||
+          (cn.patientId && cn.patientId.toLowerCase().includes(q)) ||
+          (cn.universalMedoraId && cn.universalMedoraId.toLowerCase().includes(q)) ||
+          (cn.mrn && cn.mrn.toLowerCase().includes(q))) {
         results.push({
           type: 'Consent',
           title: `${cn.patientName} — Consent`,
@@ -4426,6 +7109,625 @@ window.MedoraStore = (function() {
     return results.slice(0, 12);
   }
 
+  // =========================================================================
+  // SCHEDULE, WORKING HOURS, BLOCKED TIME, LEAVE & AVAILABILITY
+  // =========================================================================
+  function getWorkingHours() {
+    if (isPrivatePractice()) {
+      return getIndependentPracticeSettings().workingHours || DEFAULT_INDEPENDENT_PRACTICE_SETTINGS.workingHours;
+    }
+    return state.workingHours || DEFAULT_WORKING_HOURS;
+  }
+
+  function saveWorkingHours(hours) {
+    if (isPrivatePractice()) {
+      const ip = getIndependentPracticeSettings();
+      ip.workingHours = hours;
+      saveStore();
+      addAuditLog({
+        user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+        action: 'Updated Independent Practice Working Hours',
+        module: 'Schedule & Availability',
+        record: 'Private Clinic Schedule (Mon-Sun)',
+        status: 'Success',
+        details: 'Private practice working days, hours and break intervals updated.'
+      });
+      notify('working-hours-updated', ip.workingHours);
+      return ip.workingHours;
+    }
+    state.workingHours = hours;
+    saveStore();
+    addAuditLog({
+      user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+      action: 'Updated Weekly Working Hours',
+      module: 'Schedule & Availability',
+      record: 'Weekly Shift Schedule (Mon-Sun)',
+      status: 'Success',
+      details: 'Physician working days, working hours and break intervals updated.'
+    });
+    notify('working-hours-updated', state.workingHours);
+    return state.workingHours;
+  }
+
+  function getBlockedTimes() {
+    return state.blockedTimes || [];
+  }
+
+  function addBlockedTime(item) {
+    item.id = item.id || ('BLK-' + Math.floor(100 + Math.random() * 900));
+    item.status = item.status || 'Active';
+    state.blockedTimes.unshift(item);
+    saveStore();
+    addAuditLog({
+      user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+      action: 'Created Blocked Time Slot',
+      module: 'Schedule & Availability',
+      record: `${item.id} (${item.date} ${item.allDay ? 'All Day' : item.start + '-' + item.end})`,
+      status: 'Success',
+      details: `Reason: ${item.reason}. Notes: ${item.notes || 'None'}`
+    });
+    notify('blocked-times-updated', state.blockedTimes);
+    return item;
+  }
+
+  function updateBlockedTime(id, updates) {
+    const idx = state.blockedTimes.findIndex(b => b.id === id);
+    if (idx !== -1) {
+      state.blockedTimes[idx] = Object.assign({}, state.blockedTimes[idx], updates);
+      saveStore();
+      addAuditLog({
+        user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+        action: 'Modified Blocked Time Slot',
+        module: 'Schedule & Availability',
+        record: id,
+        status: 'Success',
+        details: 'Blocked time parameters updated.'
+      });
+      notify('blocked-times-updated', state.blockedTimes);
+      return state.blockedTimes[idx];
+    }
+    return null;
+  }
+
+  function removeBlockedTime(id) {
+    const idx = state.blockedTimes.findIndex(b => b.id === id);
+    if (idx !== -1) {
+      const removed = state.blockedTimes.splice(idx, 1)[0];
+      saveStore();
+      addAuditLog({
+        user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+        action: 'Removed Blocked Time Slot',
+        module: 'Schedule & Availability',
+        record: id,
+        status: 'Success',
+        details: `Removed blocked time on ${removed.date}.`
+      });
+      notify('blocked-times-updated', state.blockedTimes);
+      return true;
+    }
+    return false;
+  }
+
+  function getLeaveRequests() {
+    return state.leaveRequests || [];
+  }
+
+  function addLeaveRequest(item) {
+    item.id = item.id || ('LEV-' + Math.floor(100 + Math.random() * 900));
+    item.status = 'Pending'; // Doctor cannot self-approve leave
+    item.submittedAt = item.submittedAt || new Date().toISOString().split('T')[0];
+    state.leaveRequests.unshift(item);
+    saveStore();
+    addAuditLog({
+      user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+      action: 'Submitted Physician Leave Request',
+      module: 'Schedule & Availability',
+      record: `${item.id} (${item.leaveType})`,
+      status: 'Success',
+      details: `Dates: ${item.startDate} to ${item.endDate} (${item.totalDays} days). Reason: ${item.reason}`
+    });
+    notify('leave-requests-updated', state.leaveRequests);
+    return item;
+  }
+
+  function cancelLeaveRequest(id) {
+    const idx = state.leaveRequests.findIndex(l => l.id === id);
+    if (idx !== -1) {
+      const item = state.leaveRequests[idx];
+      state.leaveRequests.splice(idx, 1);
+      saveStore();
+      addAuditLog({
+        user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+        action: 'Cancelled Physician Leave Request',
+        module: 'Schedule & Availability',
+        record: id,
+        status: 'Success',
+        details: `Cancelled leave request for ${item.startDate} to ${item.endDate}.`
+      });
+      notify('leave-requests-updated', state.leaveRequests);
+      return true;
+    }
+    return false;
+  }
+
+  function getAvailabilitySettings() {
+    return state.availabilitySettings || DEFAULT_AVAILABILITY;
+  }
+
+  function saveAvailabilitySettings(settings) {
+    state.availabilitySettings = Object.assign({}, state.availabilitySettings, settings);
+    saveStore();
+    addAuditLog({
+      user: state.doctor ? state.doctor.name : 'Dr. Sarah Bennett',
+      action: 'Updated Consultation Availability Settings',
+      module: 'Schedule & Availability',
+      record: 'Consultation Preferences',
+      status: 'Success',
+      details: 'In-person, teleconsultation, and follow-up availability updated.'
+    });
+    notify('availability-updated', state.availabilitySettings);
+    return state.availabilitySettings;
+  }
+
+  function getDoctorAvailabilityStatus(targetDateStr = '2026-11-30', targetTimeStr = '10:00') {
+    // 1. Check approved leave
+    const leaves = getLeaveRequests().filter(l => l.status === 'Approved');
+    const onLeave = leaves.find(l => targetDateStr >= l.startDate && targetDateStr <= l.endDate);
+    if (onLeave) {
+      return {
+        available: false,
+        status: 'Unavailable',
+        reason: `On Approved Leave: ${onLeave.leaveType} (${onLeave.reason})`
+      };
+    }
+
+    // 2. Check active blocked times
+    const blocked = getBlockedTimes().filter(b => b.status === 'Active' && b.date === targetDateStr);
+    const blk = blocked.find(b => {
+      if (b.allDay) return true;
+      if (targetTimeStr >= b.start && targetTimeStr <= b.end) return true;
+      return false;
+    });
+    if (blk) {
+      return {
+        available: false,
+        status: 'Unavailable',
+        reason: `Blocked Time: ${blk.reason} (${blk.allDay ? 'All Day' : blk.start + ' - ' + blk.end})`
+      };
+    }
+
+    // 3. Check working hours
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const d = new Date(targetDateStr + 'T00:00:00');
+    const dayName = days[d.getDay()];
+    const workingDays = getWorkingHours();
+    const dayConfig = workingDays.find(w => w.day === dayName);
+
+    if (dayConfig && !dayConfig.enabled) {
+      return {
+        available: false,
+        status: 'Unavailable',
+        reason: `Non-working day (${dayName})`
+      };
+    }
+
+    if (dayConfig && dayConfig.enabled) {
+      if (dayConfig.breakStart && dayConfig.breakEnd && targetTimeStr >= dayConfig.breakStart && targetTimeStr <= dayConfig.breakEnd) {
+        return {
+          available: false,
+          status: 'Unavailable',
+          reason: `Scheduled Clinical Break (${dayConfig.breakStart} - ${dayConfig.breakEnd})`
+        };
+      }
+      if (targetTimeStr < dayConfig.start || targetTimeStr > dayConfig.end) {
+        return {
+          available: false,
+          status: 'Unavailable',
+          reason: `Outside scheduled hours (${dayConfig.start} - ${dayConfig.end})`
+        };
+      }
+    }
+
+    return {
+      available: true,
+      status: 'Available',
+      reason: 'Open for In-Person & Teleconsultations'
+    };
+  }
+
+  // =========================================================================
+  // INPATIENT ADMISSIONS, TRANSFERS & CLINICAL DISCHARGE WORKFLOWS
+  // =========================================================================
+  function getAdmissions(includeDischarged = false) {
+    const fac = getActiveFacility();
+    if (fac && fac.isPrivatePractice) return [];
+    const list = currentData().admissions || [];
+    list.forEach(a => {
+      if (!a.facilityId) a.facilityId = getActiveFacilityId();
+      if (!a.facilityName && fac) a.facilityName = fac.name;
+      if (!a.mrn && a.patientId) a.mrn = 'MRN-' + a.patientId.replace('P-', '');
+      if (!Array.isArray(a.transferHistory)) a.transferHistory = [];
+      if (!a.clinicalDischargeStatus) {
+        a.clinicalDischargeStatus = a.dischargeStatus === 'Discharge Initiated' ? 'Draft' : (a.dischargeStatus || 'Not Initiated');
+      }
+      if (!a.administrativeDischargeStatus) {
+        a.administrativeDischargeStatus = a.admissionStatus === 'Discharged' ? 'Discharged' : 'Pending Processing';
+      }
+      if (!a.dischargeBillingStatus) {
+        a.dischargeBillingStatus = a.admissionStatus === 'Discharged' ? 'Paid' : 'Final Bill Pending';
+      }
+    });
+    if (includeDischarged) return list;
+    return list.filter(a => a.admissionStatus !== 'Discharged' && a.administrativeDischargeStatus !== 'Discharged');
+  }
+
+  function getAdmittedPatientsCount() {
+    return getAdmissions(false).length;
+  }
+
+  function getPatientAdmission(patientId) {
+    if (!patientId) return null;
+    return getAdmissions(false).find(a => a.patientId === patientId) || null;
+  }
+
+  function getPatientAdmissionHistory(patientId) {
+    if (!patientId) return [];
+    const fac = getActiveFacility();
+    if (fac && fac.isPrivatePractice) return [];
+    return getAdmissions(true).filter(a => a.patientId === patientId && (a.admissionStatus === 'Discharged' || a.dischargeStatus === 'Discharged'));
+  }
+
+  function getAdmissionRequests() {
+    return currentData().admissionRequests || [];
+  }
+
+  function getPatientAdmissionRequest(patientId) {
+    if (!patientId) return null;
+    return getAdmissionRequests().find(r => r.patientId === patientId && r.status === 'Pending Admission') || null;
+  }
+
+  function getTransferRequests() {
+    return currentData().transferRequests || [];
+  }
+
+  function recommendPatientAdmission(payload) {
+    const fac = getActiveFacility();
+    const patient = getPatientById(payload.patientId);
+    if (!patient) return { ok: false, error: 'Selected patient was not found in the active facility.' };
+
+    if (getPatientAdmission(patient.id)) {
+      return { ok: false, error: 'Patient already has an active inpatient admission.' };
+    }
+    if (getPatientAdmissionRequest(patient.id)) {
+      return { ok: false, error: 'An active Pending Admission request already exists for this patient.' };
+    }
+
+    const reason = (payload.clinicalReason || '').trim();
+    const dept = (payload.recommendedDepartment || '').trim();
+    if (!reason) return { ok: false, error: 'Please specify the clinical reason for admission.' };
+    if (!dept) return { ok: false, error: 'Please select a recommended department or ward.' };
+
+    const req = {
+      id: 'ADM-REQ-' + Math.floor(1000 + Math.random() * 9000),
+      patientId: patient.id,
+      patientName: patient.name,
+      mrn: patient.mrn || ('MRN-' + patient.id.replace('P-', '')),
+      facilityId: fac.id,
+      facilityName: fac.name,
+      admissionType: payload.admissionType === 'Emergency' ? 'Emergency' : 'Planned',
+      clinicalReason: reason,
+      recommendedDepartment: dept,
+      expectedStayDuration: (payload.expectedStayDuration || '').trim() || 'To be determined',
+      clinicalNotes: (payload.clinicalNotes || '').trim(),
+      recommendedBy: (payload.recommendedBy || '').trim() || `${state.doctor.name} (${getDoctorMedoraId()})`,
+      dateTime: (payload.dateTime || '').trim() || new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+      status: 'Pending Admission',
+      receptionWorkflowStatus: 'Awaiting Reception Administrative Bed Allocation'
+    };
+
+    currentData().admissionRequests = currentData().admissionRequests || [];
+    currentData().admissionRequests.unshift(req);
+
+    addAuditLog({
+      user: req.recommendedBy,
+      action: `Submitted Admission Recommendation (${req.admissionType})`,
+      module: 'Inpatient Admissions',
+      record: `${req.id} (${patient.name})`,
+      status: 'Pending Admission',
+      details: `Recommended ${req.recommendedDepartment} at ${fac.name}. Reason: ${reason}`
+    });
+
+    notify('admission-updated', req);
+    return { ok: true, request: req };
+  }
+
+  function requestPatientTransfer(payload) {
+    const adm = getAdmissions(false).find(a => a.id === payload.admissionId || a.patientId === payload.patientId);
+    if (!adm) return { ok: false, error: 'Active inpatient admission not found for this patient.' };
+
+    if (adm.transferStatus === 'Transfer Requested' || adm.transferStatus === 'Pending Transfer') {
+      return { ok: false, error: 'A pending transfer request already exists for this admission.' };
+    }
+    if (adm.dischargeStatus === 'Discharged') {
+      return { ok: false, error: 'Cannot transfer an already discharged patient.' };
+    }
+
+    const destWard = (payload.destinationWard || '').trim();
+    const reason = (payload.transferReason || '').trim();
+    if (!destWard) return { ok: false, error: 'Please select a recommended destination ward or department.' };
+    if (!reason) return { ok: false, error: 'Please enter the clinical reason for transfer.' };
+
+    const req = {
+      id: 'TRF-' + Math.floor(1000 + Math.random() * 9000),
+      admissionId: adm.id,
+      facilityId: adm.facilityId || getActiveFacilityId(),
+      facilityName: adm.facilityName || getActiveFacility().name,
+      patientId: adm.patientId,
+      patientName: adm.patientName,
+      currentWard: adm.ward,
+      currentRoom: adm.room || 'N/A',
+      currentBed: adm.bedNumber,
+      destinationWard: destWard,
+      reason: reason,
+      clinicalNotes: (payload.clinicalNotes || '').trim(),
+      requestedBy: (payload.requestedBy || '').trim() || `${state.doctor.name} (${getDoctorMedoraId()})`,
+      dateTime: (payload.dateTime || '').trim() || new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+      status: 'Transfer Requested',
+      receptionWorkflowStatus: 'Pending Administrative Bed Transfer'
+    };
+
+    // Preserve current ward, room, bedNumber, and admissionStatus while marking transferStatus
+    adm.transferStatus = 'Transfer Requested';
+    adm.transferHistory = adm.transferHistory || [];
+    adm.transferHistory.unshift({
+      id: req.id,
+      dateTime: req.dateTime,
+      fromWard: adm.ward,
+      fromRoom: adm.room || 'N/A',
+      fromBed: adm.bedNumber,
+      destinationWard: destWard,
+      reason: reason,
+      clinicalNotes: req.clinicalNotes,
+      requestedBy: req.requestedBy,
+      status: 'Transfer Requested'
+    });
+
+    currentData().transferRequests = currentData().transferRequests || [];
+    currentData().transferRequests.unshift(req);
+
+    addAuditLog({
+      user: req.requestedBy,
+      action: 'Requested Inpatient Transfer',
+      module: 'Inpatient Admissions',
+      record: `${adm.id} (${adm.patientName})`,
+      status: 'Transfer Requested',
+      details: `Requested transfer from ${adm.ward} (${adm.bedNumber}) to ${destWard}. Bed allocation preserved pending reception completion.`
+    });
+
+    notify('admission-updated', adm);
+    return { ok: true, transferRequest: req, admission: adm };
+  }
+
+  function saveDischargeSummaryDraft(payload) {
+    const adm = getAdmissions(false).find(a => a.id === payload.admissionId || a.patientId === payload.patientId);
+    if (!adm) return { ok: false, error: 'Active inpatient admission not found.' };
+    if (adm.dischargeStatus === 'Discharge Approved' || adm.dischargeStatus === 'Discharged') {
+      return { ok: false, error: 'Clinical discharge has already been approved for this admission.' };
+    }
+
+    const nowStr = new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+    const summaryId = (adm.dischargeSummary && adm.dischargeSummary.id) || ('DS-' + Math.floor(1000 + Math.random() * 9000));
+
+    adm.dischargeSummary = Object.assign({}, adm.dischargeSummary || {}, {
+      id: summaryId,
+      admissionId: adm.id,
+      patientId: adm.patientId,
+      patientName: adm.patientName,
+      facilityId: adm.facilityId || getActiveFacilityId(),
+      status: 'Draft',
+      proposedDischargeDate: payload.proposedDischargeDate || new Date().toISOString().split('T')[0],
+      finalDiagnosis: (payload.finalDiagnosis || '').trim(),
+      reasonForAdmission: (payload.reasonForAdmission || adm.reason || '').trim(),
+      treatmentSummary: (payload.treatmentSummary || '').trim(),
+      proceduresPerformed: (payload.proceduresPerformed || '').trim(),
+      conditionAtDischarge: payload.conditionAtDischarge || 'Improved',
+      dischargeMedications: (payload.dischargeMedications || '').trim(),
+      dischargeInstructions: (payload.dischargeInstructions || '').trim(),
+      followUpRequirements: (payload.followUpRequirements || '').trim(),
+      followUpDate: payload.followUpDate || '',
+      additionalNotes: (payload.additionalNotes || '').trim(),
+      draftSavedAt: nowStr,
+      draftSavedBy: state.doctor.name
+    });
+
+    adm.clinicalDischargeStatus = 'Draft';
+    adm.dischargeStatus = 'Draft';
+    if (!adm.administrativeDischargeStatus) adm.administrativeDischargeStatus = 'Pending Processing';
+    if (!adm.dischargeBillingStatus) adm.dischargeBillingStatus = 'Final Bill Pending';
+
+    currentData().dischargeSummaries = currentData().dischargeSummaries || [];
+    const existingIdx = currentData().dischargeSummaries.findIndex(d => d.id === summaryId);
+    if (existingIdx >= 0) {
+      currentData().dischargeSummaries[existingIdx] = adm.dischargeSummary;
+    } else {
+      currentData().dischargeSummaries.unshift(adm.dischargeSummary);
+    }
+
+    addAuditLog({
+      user: state.doctor.name,
+      action: 'Saved Clinical Discharge Summary Draft',
+      module: 'Clinical Discharge',
+      record: `${adm.id} (${adm.patientName})`,
+      status: 'Draft',
+      details: `Draft discharge summary ${summaryId} saved without approving clinical discharge.`
+    });
+
+    notify('admission-updated', adm);
+    return { ok: true, admission: adm, summary: adm.dischargeSummary };
+  }
+
+  function approveClinicalDischarge(payload) {
+    const adm = getAdmissions(false).find(a => a.id === payload.admissionId || a.patientId === payload.patientId);
+    if (!adm) return { ok: false, error: 'Active inpatient admission not found.' };
+    if (adm.clinicalDischargeStatus === 'Discharge Approved' || adm.dischargeStatus === 'Discharge Approved' || adm.admissionStatus === 'Discharged') {
+      return { ok: false, error: 'Clinical discharge is already approved for this admission.' };
+    }
+
+    const finalDiagnosis = (payload.finalDiagnosis || '').trim();
+    const treatmentSummary = (payload.treatmentSummary || '').trim();
+    const dischargeInstructions = (payload.dischargeInstructions || '').trim();
+    if (!finalDiagnosis) return { ok: false, error: 'Final Diagnosis is required before approving clinical discharge.' };
+    if (!treatmentSummary) return { ok: false, error: 'Treatment Summary is required before approving clinical discharge.' };
+    if (!dischargeInstructions) return { ok: false, error: 'Discharge Instructions are required before approving clinical discharge.' };
+
+    const nowStr = new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+    const summaryId = (adm.dischargeSummary && adm.dischargeSummary.id) || ('DS-' + Math.floor(1000 + Math.random() * 9000));
+
+    adm.dischargeSummary = {
+      id: summaryId,
+      admissionId: adm.id,
+      patientId: adm.patientId,
+      patientName: adm.patientName,
+      facilityId: adm.facilityId || getActiveFacilityId(),
+      facilityName: adm.facilityName || getActiveFacility().name,
+      status: 'Discharge Approved',
+      proposedDischargeDate: payload.proposedDischargeDate || new Date().toISOString().split('T')[0],
+      finalDiagnosis: finalDiagnosis,
+      reasonForAdmission: (payload.reasonForAdmission || adm.reason || '').trim(),
+      treatmentSummary: treatmentSummary,
+      proceduresPerformed: (payload.proceduresPerformed || '').trim(),
+      conditionAtDischarge: payload.conditionAtDischarge || 'Improved',
+      dischargeMedications: (payload.dischargeMedications || '').trim(),
+      dischargeInstructions: dischargeInstructions,
+      followUpRequirements: (payload.followUpRequirements || '').trim(),
+      followUpDate: payload.followUpDate || '',
+      additionalNotes: (payload.additionalNotes || '').trim(),
+      approvedBy: state.doctor.name,
+      approvedByMedoraId: getDoctorMedoraId(),
+      approvedAt: nowStr,
+      receptionCoordinationStatus: 'Ready for Final Billing & Administrative Discharge'
+    };
+
+    // Update clinical discharge status to Discharge Approved; keep administrative discharge pending and bed retained
+    adm.clinicalDischargeStatus = 'Discharge Approved';
+    adm.dischargeStatus = 'Discharge Approved';
+    adm.administrativeDischargeStatus = 'Pending Processing';
+    if (!adm.dischargeBillingStatus) adm.dischargeBillingStatus = 'Final Bill Pending';
+
+    currentData().dischargeSummaries = currentData().dischargeSummaries || [];
+    const existingIdx = currentData().dischargeSummaries.findIndex(d => d.id === summaryId);
+    if (existingIdx >= 0) {
+      currentData().dischargeSummaries[existingIdx] = adm.dischargeSummary;
+    } else {
+      currentData().dischargeSummaries.unshift(adm.dischargeSummary);
+    }
+
+    // Save clinical discharge summary into patient's existing medical records/documents
+    addPatientDocument(adm.patientId, {
+      id: 'DOC-DS-' + Math.floor(100 + Math.random() * 900),
+      title: `Clinical Discharge Summary (${adm.id})`,
+      category: 'Discharge Summaries',
+      fileName: `Discharge_Summary_${adm.id}_${adm.patientId}.pdf`,
+      fileType: 'PDF',
+      fileSize: '420 KB',
+      uploadDate: new Date().toISOString().split('T')[0],
+      uploadedBy: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      description: `Final Diagnosis: ${finalDiagnosis}. Condition: ${adm.dischargeSummary.conditionAtDischarge}. Approved ${nowStr}. Pending Reception administrative completion.`
+    });
+
+    addProgressNote(adm.patientId, {
+      title: `Clinical Discharge Approval — ${adm.id}`,
+      date: nowStr,
+      author: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      encounterType: `Inpatient Discharge (${adm.ward})`,
+      condition: finalDiagnosis,
+      response: adm.dischargeSummary.conditionAtDischarge,
+      symptoms: treatmentSummary,
+      observations: `Discharge Medications: ${adm.dischargeSummary.dischargeMedications || 'Per active profile'}. Instructions: ${dischargeInstructions}. Administrative discharge & bed release pending Reception completion.`
+    });
+
+    addAuditLog({
+      user: `${state.doctor.name} (${getDoctorMedoraId()})`,
+      action: 'Approved Clinical Discharge',
+      module: 'Clinical Discharge',
+      record: `${adm.id} (${adm.patientName})`,
+      status: 'Discharge Approved',
+      details: `Clinical discharge approved at ${nowStr}. Bed ${adm.bedNumber} retained until Reception administrative discharge completion.`
+    });
+
+    notify('admission-updated', adm);
+    return { ok: true, admission: adm, summary: adm.dischargeSummary };
+  }
+
+  function getAdmissionClinicalServices(admissionId) {
+    const adm = getAdmissions(true).find(a => a.id === admissionId);
+    if (!adm) return [];
+    const facId = adm.facilityId || getActiveFacilityId();
+    const services = [];
+
+    (currentData().consultations || []).forEach(c => {
+      if (c.admissionId === adm.id || (c.patientId === adm.patientId && c.date >= adm.admissionDate)) {
+        services.push({
+          serviceReference: c.id,
+          serviceType: c.type || 'Clinical Review / Consultation',
+          patientId: adm.patientId,
+          admissionId: adm.id,
+          facilityId: c.facilityId || facId,
+          orderingDoctor: `${state.doctor.name} (${getDoctorMedoraId()})`,
+          serviceDateTime: `${c.date || adm.admissionDate} ${c.time || ''}`.trim(),
+          serviceStatus: c.status || 'Completed'
+        });
+      }
+    });
+
+    (currentData().prescriptions || []).forEach(rx => {
+      if (rx.admissionId === adm.id || (rx.patientId === adm.patientId && rx.date >= adm.admissionDate)) {
+        services.push({
+          serviceReference: rx.rxCode || rx.id,
+          serviceType: 'Medication Prescription',
+          patientId: adm.patientId,
+          admissionId: adm.id,
+          facilityId: rx.facilityId || facId,
+          orderingDoctor: rx.physician || `${state.doctor.name} (${getDoctorMedoraId()})`,
+          serviceDateTime: rx.date || adm.admissionDate,
+          serviceStatus: rx.status || 'Active'
+        });
+      }
+    });
+
+    (currentData().labOrders || []).forEach(l => {
+      if (l.admissionId === adm.id || (l.patientId === adm.patientId && (l.date || '') >= adm.admissionDate)) {
+        services.push({
+          serviceReference: l.id,
+          serviceType: `Laboratory Order (${l.testName || 'Panel'})`,
+          patientId: adm.patientId,
+          admissionId: adm.id,
+          facilityId: l.facilityId || facId,
+          orderingDoctor: (l.serviceRecord && l.serviceRecord.orderingDoctor) || `${state.doctor.name} (${getDoctorMedoraId()})`,
+          serviceDateTime: l.date || adm.admissionDate,
+          serviceStatus: l.status || 'Ordered'
+        });
+      }
+    });
+
+    (currentData().imagingReports || []).forEach(img => {
+      if (img.admissionId === adm.id || (img.patientId === adm.patientId && (img.date || '') >= adm.admissionDate)) {
+        services.push({
+          serviceReference: img.id,
+          serviceType: `Imaging Study (${img.modality || 'Study'})`,
+          patientId: adm.patientId,
+          admissionId: adm.id,
+          facilityId: img.facilityId || facId,
+          orderingDoctor: (img.serviceRecord && img.serviceRecord.orderingDoctor) || `${state.doctor.name} (${getDoctorMedoraId()})`,
+          serviceDateTime: img.date || adm.admissionDate,
+          serviceStatus: img.status || 'Ordered'
+        });
+      }
+    });
+
+    return services;
+  }
+
   // Initialize on script load
   initStore();
 
@@ -4436,8 +7738,18 @@ window.MedoraStore = (function() {
     isDoctorOnboarded,
     isSidebarCollapsed,
     setSidebarCollapsed,
+    getFacilities,
     getActiveFacility,
     getActiveFacilityId,
+    getFacilityTheme,
+    getFacilityFeeSchedule,
+    isRpmEnabled,
+    isTelemedicineEnabled,
+    isPrivatePractice,
+    getIndependentPracticeSettings,
+    saveIndependentPracticeSettings,
+    setIndependentPracticeRpmEnabled,
+    getDoctorMedoraId,
     setFacility,
     getDoctorProfile,
     updateDoctorProfile,
@@ -4447,7 +7759,14 @@ window.MedoraStore = (function() {
     removeDoctorDocument,
     getPatients,
     getPatientById,
+    getPendingCrossFacilityRegistrations,
+    checkExternalCategoryAccess,
+    getCrossFacilityOverviewMeta,
+    getAuthorizedExternalRecords,
+    updateCrossFacilityConsentStatus,
+    getPatientGhanaCardInfo,
     togglePatientFavorite,
+    toggleFavoritePatient: togglePatientFavorite,
     getFavoritePatients,
     savePatientVitals,
     getProgressNotes,
@@ -4457,6 +7776,9 @@ window.MedoraStore = (function() {
     addPatientDocument,
     deletePatientDocument,
     getAppointments,
+    getAppointmentById,
+    getAppointmentBillingInfo,
+    getBillingInfoForConsultation,
     addAppointment,
     acceptAppointment,
     rejectAppointment,
@@ -4498,7 +7820,17 @@ window.MedoraStore = (function() {
     updateFollowUp,
     completeFollowUp,
     getTasks,
+    getTaskById,
+    getFacilityNurses,
+    isTaskOverdue,
+    getPatientSurgeryInfo,
+    getAuthorizedMedicationOrders,
     addTask,
+    assignNursingTask,
+    updateNursingTask,
+    reassignNursingTask,
+    cancelNursingTask,
+    reviewCompletedNursingTask,
     updateTaskStatus,
     getReferrals,
     addReferral,
@@ -4508,7 +7840,20 @@ window.MedoraStore = (function() {
     getDoctorOnlineStatus,
     setDoctorOnlineStatus,
     getRemoteMonitoring,
+    addManualRpmReading,
     reviewRemoteMonitoring,
+    getAdmissions,
+    getAdmittedPatientsCount,
+    getPatientAdmission,
+    getPatientAdmissionHistory,
+    getAdmissionRequests,
+    getPatientAdmissionRequest,
+    getTransferRequests,
+    recommendPatientAdmission,
+    requestPatientTransfer,
+    saveDischargeSummaryDraft,
+    approveClinicalDischarge,
+    getAdmissionClinicalServices,
     addRpmNote,
     addRpmFollowUp,
     addRpmEscalation,
@@ -4548,6 +7893,29 @@ window.MedoraStore = (function() {
     saveAlertConfig,
     getSummaryMetrics,
     searchGlobal,
-    subscribe
+    subscribe,
+    getWorkingHours,
+    saveWorkingHours,
+    getBlockedTimes,
+    addBlockedTime,
+    updateBlockedTime,
+    removeBlockedTime,
+    getLeaveRequests,
+    addLeaveRequest,
+    cancelLeaveRequest,
+    getAvailabilitySettings,
+    saveAvailabilitySettings,
+    getDoctorAvailabilityStatus,
+    getPrivateInvoices,
+    getPrivatePayments,
+    getPatientBillingHistory,
+    generateConsultationInvoice,
+    recordConsultationPayment,
+    getPracticeAnalytics,
+    lookupMedoraPatientDirectory,
+    registerNewPrivatePatient,
+    registerExistingMedoraPatient,
+    getPrivatePracticeSlotsForDate,
+    referPatientToHospital
   };
 })();

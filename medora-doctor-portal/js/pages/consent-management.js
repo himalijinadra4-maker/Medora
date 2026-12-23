@@ -24,21 +24,26 @@ window.ConsentManagementPage = (function() {
     let filtered = allConsents.filter(c => {
       // Tab filter
       if (currentTab === 'approved' && c.consentStatus !== 'Approved') return false;
-      if (currentTab === 'pending' && c.consentStatus !== 'Pending') return false;
-      if (currentTab === 'rejected' && c.consentStatus !== 'Rejected') return false;
-      if (currentTab === 'history' && !['Expired', 'Revoked', 'Rejected'].includes(c.consentStatus)) return false;
+      if (currentTab === 'pending' && c.consentStatus !== 'Pending' && c.consentStatus !== 'Pending Review') return false;
+      if (currentTab === 'rejected' && !['Rejected', 'Declined', 'Expired', 'Revoked'].includes(c.consentStatus)) return false;
+      if (currentTab === 'history' && !['Expired', 'Revoked', 'Rejected', 'Declined'].includes(c.consentStatus)) return false;
 
       // Type filter
-      if (typeFilter !== 'all' && !c.consentType.toLowerCase().includes(typeFilter.toLowerCase())) return false;
+      if (typeFilter !== 'all') {
+        const hayType = `${c.consentType || ''} ${c.consentCategoryType || ''}`.toLowerCase();
+        if (!hayType.includes(typeFilter.toLowerCase())) return false;
+      }
 
       // Search query
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         const matchesName = (c.patientName || '').toLowerCase().includes(q);
-        const matchesId = (c.patientId || '').toLowerCase().includes(q);
+        const matchesId = (c.patientId || '').toLowerCase().includes(q) || (c.id || '').toLowerCase().includes(q);
         const matchesMrn = (c.mrn || '').toLowerCase().includes(q);
-        const matchesType = (c.consentType || '').toLowerCase().includes(q);
-        if (!matchesName && !matchesId && !matchesMrn && !matchesType) return false;
+        const matchesMedora = (c.universalMedoraId || c.medoraId || '').toLowerCase().includes(q);
+        const matchesType = `${c.consentType || ''} ${c.consentCategoryType || ''}`.toLowerCase().includes(q);
+        const matchesFac = `${c.sourceFacilityName || ''} ${c.requestingFacilityName || ''}`.toLowerCase().includes(q);
+        if (!matchesName && !matchesId && !matchesMrn && !matchesMedora && !matchesType && !matchesFac) return false;
       }
       return true;
     });
@@ -68,10 +73,10 @@ window.ConsentManagementPage = (function() {
           Approved (${allConsents.filter(c => c.consentStatus === 'Approved').length})
         </button>
         <button class="tab-item ${currentTab === 'pending' ? 'active' : ''}" data-tab="pending">
-          Pending Verification (${allConsents.filter(c => c.consentStatus === 'Pending').length})
+          Pending Verification (${allConsents.filter(c => c.consentStatus === 'Pending' || c.consentStatus === 'Pending Review').length})
         </button>
         <button class="tab-item ${currentTab === 'rejected' ? 'active' : ''}" data-tab="rejected">
-          Rejected / Restricted (${allConsents.filter(c => c.consentStatus === 'Rejected').length})
+          Rejected / Restricted (${allConsents.filter(c => ['Rejected', 'Declined', 'Expired', 'Revoked'].includes(c.consentStatus)).length})
         </button>
         <button class="tab-item ${currentTab === 'requests' ? 'active' : ''}" data-tab="requests">
           Access Requests & Simulation (${accessRequests.length})
@@ -99,6 +104,7 @@ window.ConsentManagementPage = (function() {
               <option value="Telehealth" ${typeFilter === 'Telehealth' ? 'selected' : ''}>Telehealth & Monitoring</option>
               <option value="Lab" ${typeFilter === 'Lab' ? 'selected' : ''}>Diagnostic Data Sharing</option>
               <option value="Referral" ${typeFilter === 'Referral' ? 'selected' : ''}>Specialist Referral</option>
+              <option value="Cross-Facility" ${typeFilter === 'Cross-Facility' ? 'selected' : ''}>Cross-Facility Consents</option>
             </select>
           </div>
           <div style="font-size: 12px; color: var(--text-secondary);">
@@ -108,10 +114,59 @@ window.ConsentManagementPage = (function() {
       </div>
 
       <!-- Content Area -->
-      ${currentTab === 'requests' ? renderAccessRequestsSection(accessRequests) : renderConsentsTable(filtered)}
+      ${currentTab === 'requests' ? renderAccessRequestsSection(accessRequests) : (currentTab === 'history' ? renderHistoryAndAuditSection(filtered) : renderConsentsTable(filtered))}
     `;
 
     attachListeners(container);
+  }
+
+  function renderHistoryAndAuditSection(historicalConsents) {
+    const auditEvents = (MedoraStore.getAuditLogs ? MedoraStore.getAuditLogs() : [])
+      .filter(a => (a.module || '').toLowerCase().includes('consent'))
+      .slice(0, 30);
+
+    return `
+      ${renderConsentsTable(historicalConsents)}
+      <div class="card" style="padding: 0; overflow: hidden; margin-top: 18px;">
+        <div style="padding: 14px 18px; border-bottom: 1px solid var(--border-light); background: #FAFBFB; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <span style="font-weight:600; font-size:13.5px; color:var(--text-primary);">Consent Access Request &amp; Authorization Audit Log</span>
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">Immutable trace of submitted access requests, scope declarations, and patient portal responses.</div>
+          </div>
+          <span class="badge badge-neutral">${auditEvents.length} Events</span>
+        </div>
+        ${auditEvents.length === 0 ? `
+          <div style="padding: 28px 20px; text-align:center; color:var(--text-secondary); font-size:12.5px;">No consent audit events recorded yet in this workspace.</div>
+        ` : `
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor / Physician</th>
+                  <th>Action</th>
+                  <th>Record / Patient</th>
+                  <th>Status</th>
+                  <th>Audit Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${auditEvents.map(ev => `
+                  <tr>
+                    <td style="font-size:12px; white-space:nowrap;">${ev.time || 'Today'}</td>
+                    <td style="font-size:12px; font-weight:500;">${ev.user || 'Physician'}</td>
+                    <td style="font-size:12px; font-weight:600;">${ev.action}</td>
+                    <td style="font-family:monospace; font-size:11.5px;">${ev.record || '—'}</td>
+                    <td>${MedoraComponents.renderBadge(ev.status || 'Logged')}</td>
+                    <td style="font-size:12px; color:var(--text-secondary);">${ev.details || '—'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
   }
 
   function renderConsentsTable(consents) {
@@ -136,55 +191,81 @@ window.ConsentManagementPage = (function() {
                 <th>Authorization Scope</th>
                 <th>Granted Date</th>
                 <th>Valid Until</th>
+                <th>Consent Method</th>
                 <th>Status</th>
                 <th>Permitted Categories</th>
                 <th style="text-align:right;">Actions</th>
               </tr>
             </thead>
             <tbody>
-              ${consents.map(c => `
+              ${consents.map(c => {
+                const patientLoaded = c.patientId ? MedoraStore.getPatientById(c.patientId) : null;
+                const medoraUid = c.universalMedoraId || c.medoraId;
+                const catBadges = (Array.isArray(c.approvedDataCategories) && c.approvedDataCategories.length > 0)
+                  ? c.approvedDataCategories.map(cat => `<span class="tag-chip" style="font-size:10px;">${cat}</span>`).join('')
+                  : `
+                      <span class="tag-chip" style="font-size:10px;">Demographics</span>
+                      <span class="tag-chip" style="font-size:10px;">Clinical Notes</span>
+                      <span class="tag-chip" style="font-size:10px;">Labs & Rx</span>
+                    `;
+                return `
                 <tr>
                   <td>
                     <div class="avatar-cell">
                       ${MedoraComponents.renderAvatar(c.patientName, null, 30)}
                       <div>
                         <div class="semibold">${c.patientName}</div>
-                        <div class="text-sub">${c.patientId} · <span style="font-family:monospace;">${c.mrn || ('MRN-' + (c.patientId ? c.patientId.replace('P-', '') : '10294'))}</span></div>
+                        <div class="text-sub">${c.patientId || 'Pending Registration'} · <span style="font-family:monospace;">${c.mrn || (c.patientId ? ('MRN-' + c.patientId.replace('P-', '')) : 'MRN Pending')}</span></div>
+                        ${medoraUid ? `<div class="text-sub" style="font-size:10.5px; font-family:monospace;">Universal: ${medoraUid}</div>` : ''}
                       </div>
                     </div>
                   </td>
                   <td>
                     <span style="font-family:monospace; font-size:12px; font-weight:600; color:var(--text-primary);">${c.id}</span>
+                    ${c.consentCategoryType ? `<div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${c.consentCategoryType}</div>` : ''}
                   </td>
                   <td>
                     <div style="font-weight:600; font-size:12.5px;">${c.consentType}</div>
                     <div style="font-size:11px; color:var(--text-secondary);">${c.scopeDescription || 'Full clinical care & record exchange'}</div>
+                    ${(c.sourceFacilityName || c.requestingFacilityName) ? `
+                      <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">
+                        Source: <strong>${c.sourceFacilityName || '—'}</strong> → Requesting: <strong>${c.requestingFacilityName || '—'}</strong>
+                      </div>
+                    ` : ''}
                   </td>
-                  <td style="font-size:12px;">${c.grantedDate || '2026-01-10'}</td>
+                  <td style="font-size:12px;">${c.grantedDate || 'Pending Approval'}</td>
                   <td style="font-size:12px;">
-                    <span style="${isExpired(c.expiryDate) ? 'color:var(--critical); font-weight:600;' : ''}">${c.expiryDate || '2027-01-10'}</span>
+                    <span style="${isExpired(c.expiryDate) ? 'color:var(--critical); font-weight:600;' : ''}">${c.expiryDate || 'Pending'}</span>
+                    ${c.validityPeriod ? `<div style="font-size:10.5px; color:var(--text-secondary);">${c.validityPeriod}</div>` : ''}
+                  </td>
+                  <td>
+                    <span class="tag-chip" style="font-size:11px; font-weight:600;">${c.consentMethod || 'Digital Consent'}</span>
+                    ${c.digitalAcceptedAt ? `<div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${c.digitalAcceptedAt}</div>` : ''}
                   </td>
                   <td>${MedoraComponents.renderBadge(c.consentStatus)}</td>
                   <td>
                     <div style="display:flex; gap:4px; flex-wrap:wrap; max-width:240px;">
-                      <span class="tag-chip" style="font-size:10px;">Demographics</span>
-                      <span class="tag-chip" style="font-size:10px;">Clinical Notes</span>
-                      <span class="tag-chip" style="font-size:10px;">Labs & Rx</span>
+                      ${catBadges}
                       ${c.includesBilling ? '<span class="tag-chip" style="font-size:10px; background:#FEF3C7; color:#92400E;">Billing</span>' : ''}
                     </div>
                   </td>
                   <td style="text-align:right;">
                     <div style="display:flex; align-items:center; justify-content:flex-end; gap:6px;">
-                      <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('consent-management?patientId=${c.patientId}')" title="View individual category permissions">
-                        ${MedoraComponents.getIcon('eye')} Permissions
-                      </button>
-                      <button class="btn btn-secondary btn-sm" onclick="ConsentManagementPage.openRequestAccessModal('${c.patientId}')" title="Request additional data category">
-                        ${MedoraComponents.getIcon('plus')} Request
-                      </button>
+                      ${patientLoaded ? `
+                        <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('consent-management?patientId=${c.patientId}')" title="View individual category permissions">
+                          ${MedoraComponents.getIcon('eye')} Permissions
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="ConsentManagementPage.openRequestAccessModal('${c.patientId}')" title="Request additional data category">
+                          ${MedoraComponents.getIcon('plus')} Request
+                        </button>
+                      ` : `
+                        <span class="text-sub" style="font-size:11px;">Registration Pending</span>
+                      `}
                     </div>
                   </td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -233,18 +314,20 @@ window.ConsentManagementPage = (function() {
                       ${MedoraComponents.renderAvatar(req.patientName, null, 28)}
                       <div>
                         <div class="semibold">${req.patientName}</div>
-                        <div class="text-sub">${req.patientId}</div>
+                        <div class="text-sub">${req.patientId}${req.universalMedoraId ? ' · <span style="font-family:monospace;">' + req.universalMedoraId + '</span>' : ''}</div>
+                        ${(req.sourceFacilityName || req.requestingFacilityName) ? `<div style="font-size:10.5px; color:var(--text-muted);">${req.sourceFacilityName || 'Source'} → ${req.requestingFacilityName || 'Current'}</div>` : ''}
                       </div>
                     </div>
                   </td>
                   <td>
                     <span class="tag-chip" style="font-weight:600;">${req.category}</span>
+                    ${req.accessScope ? `<div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">${req.accessScope}${req.specificTaskName ? `: <strong>${req.specificTaskName}</strong>` : ''}</div>` : ''}
                   </td>
                   <td style="font-size:12px; max-width:240px;" class="truncate" title="${req.reason}">${req.reason}</td>
                   <td style="font-size:12px;">${req.requestDate}</td>
                   <td>${MedoraComponents.renderBadge(req.status)}</td>
                   <td style="text-align:right;">
-                    ${req.status === 'Pending' ? `
+                    ${(req.status === 'Pending' || req.status === 'Pending Review') ? `
                       <div style="display:flex; justify-content:flex-end; gap:6px;">
                         <button class="btn btn-mint btn-sm" onclick="ConsentManagementPage.simulatePatientResponse('${req.id}', true)">
                           ${MedoraComponents.getIcon('check')} Patient Approves
@@ -327,9 +410,14 @@ window.ConsentManagementPage = (function() {
               </div>
             </div>
           </div>
-          <div>
+          <div style="text-align:right;">
             <div style="font-size:11px; text-transform:uppercase; font-weight:600; color:var(--text-muted); margin-bottom:4px;">Overall Consent Status</div>
             ${MedoraComponents.renderBadge(patient.consentStatus || 'Approved')}
+            ${(() => {
+              const cRec = (MedoraStore.getConsentRecords() || []).find(cr => cr.patientId === patient.id);
+              const method = (cRec && cRec.consentMethod) || 'Digital Consent';
+              return `<div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">Method: <strong>${method}</strong></div>`;
+            })()}
           </div>
         </div>
       </div>
@@ -355,38 +443,58 @@ window.ConsentManagementPage = (function() {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td class="semibold">Demographic & Contact Details</td>
-                <td><span class="tag-chip">Read-Only</span></td>
-                <td style="font-size:12px; color:var(--text-secondary);">Full identity, emergency contacts, primary care affiliation</td>
-                <td><span class="badge badge-mint"><span class="badge-dot"></span>Approved</span></td>
-                <td style="font-size:11.5px; color:var(--text-muted);">Standard Portal Registration</td>
-                <td style="text-align:right;"><span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span></td>
-              </tr>
-              <tr>
-                <td class="semibold">Medical History & Clinical Progress Notes</td>
-                <td><span class="tag-chip">Full Clinical Access</span></td>
-                <td style="font-size:12px; color:var(--text-secondary);">Encounter history, SOAP progress notes, vital signs, active diagnoses</td>
-                <td><span class="badge badge-mint"><span class="badge-dot"></span>Approved</span></td>
-                <td style="font-size:11.5px; color:var(--text-muted);">General Medical Consent</td>
-                <td style="text-align:right;"><span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span></td>
-              </tr>
-              <tr>
-                <td class="semibold">Laboratory & Diagnostic Imaging Reports</td>
-                <td><span class="tag-chip">Full Clinical Access</span></td>
-                <td style="font-size:12px; color:var(--text-secondary);">Hematology, blood panels, urinalysis, radiological PACS studies</td>
-                <td><span class="badge badge-mint"><span class="badge-dot"></span>Approved</span></td>
-                <td style="font-size:11.5px; color:var(--text-muted);">Diagnostic Authorization</td>
-                <td style="text-align:right;"><span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span></td>
-              </tr>
-              <tr>
-                <td class="semibold">Prescription & Medication Logs</td>
-                <td><span class="tag-chip">Full Prescribing Access</span></td>
-                <td style="font-size:12px; color:var(--text-secondary);">Active medications, titration history, pharmacy fulfillment records</td>
-                <td><span class="badge badge-mint"><span class="badge-dot"></span>Approved</span></td>
-                <td style="font-size:11.5px; color:var(--text-muted);">Prescription Care Consent</td>
-                <td style="text-align:right;"><span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span></td>
-              </tr>
+              ${(() => {
+                const cfMeta = MedoraStore.getCrossFacilityOverviewMeta ? MedoraStore.getCrossFacilityOverviewMeta(patient) : null;
+                const notesSt = cfMeta && MedoraStore.checkExternalCategoryAccess ? (MedoraStore.checkExternalCategoryAccess(patient, 'clinicalNotes').status || 'Restricted') : 'Approved';
+                const labsSt = cfMeta && MedoraStore.checkExternalCategoryAccess ? (MedoraStore.checkExternalCategoryAccess(patient, 'labs').status || 'Restricted') : 'Approved';
+                const rxSt = cfMeta && MedoraStore.checkExternalCategoryAccess ? (MedoraStore.checkExternalCategoryAccess(patient, 'medications').status || 'Restricted') : 'Approved';
+                return `
+                  <tr>
+                    <td class="semibold">Demographic & Contact Details</td>
+                    <td><span class="tag-chip">Read-Only</span></td>
+                    <td style="font-size:12px; color:var(--text-secondary);">Full identity, emergency contacts, primary care affiliation</td>
+                    <td><span class="badge badge-mint"><span class="badge-dot"></span>Approved</span></td>
+                    <td style="font-size:11.5px; color:var(--text-muted);">${cfMeta ? 'Cross-Facility Registration Consent' : 'Standard Portal Registration'}</td>
+                    <td style="text-align:right;"><span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span></td>
+                  </tr>
+                  <tr>
+                    <td class="semibold">Medical History & Clinical Progress Notes</td>
+                    <td><span class="tag-chip">${notesSt === 'Approved' ? 'Full Clinical Access' : 'Restricted'}</span></td>
+                    <td style="font-size:12px; color:var(--text-secondary);">Encounter history, SOAP progress notes, vital signs, active diagnoses</td>
+                    <td>${MedoraComponents.renderBadge(notesSt)}</td>
+                    <td style="font-size:11.5px; color:var(--text-muted);">${cfMeta ? 'Cross-Facility Clinical Access' : 'General Medical Consent'}</td>
+                    <td style="text-align:right;">
+                      ${notesSt === 'Approved'
+                        ? `<span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span>`
+                        : `<button class="btn btn-secondary btn-sm" onclick="ConsentManagementPage.openRequestAccessModal('${patient.id}', 'Clinical Progress Notes')">${MedoraComponents.getIcon('plus')} Request Access</button>`}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="semibold">Laboratory & Diagnostic Imaging Reports</td>
+                    <td><span class="tag-chip">${labsSt === 'Approved' ? 'Full Clinical Access' : 'Restricted'}</span></td>
+                    <td style="font-size:12px; color:var(--text-secondary);">Hematology, blood panels, urinalysis, radiological PACS studies</td>
+                    <td>${MedoraComponents.renderBadge(labsSt)}</td>
+                    <td style="font-size:11.5px; color:var(--text-muted);">${cfMeta ? 'Cross-Facility Clinical Access' : 'Diagnostic Authorization'}</td>
+                    <td style="text-align:right;">
+                      ${labsSt === 'Approved'
+                        ? `<span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span>`
+                        : `<button class="btn btn-secondary btn-sm" onclick="ConsentManagementPage.openRequestAccessModal('${patient.id}', 'Laboratory & Pathology')">${MedoraComponents.getIcon('plus')} Request Access</button>`}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="semibold">Prescription & Medication Logs</td>
+                    <td><span class="tag-chip">${rxSt === 'Approved' ? 'Full Prescribing Access' : 'Restricted'}</span></td>
+                    <td style="font-size:12px; color:var(--text-secondary);">Active medications, titration history, pharmacy fulfillment records</td>
+                    <td>${MedoraComponents.renderBadge(rxSt)}</td>
+                    <td style="font-size:11.5px; color:var(--text-muted);">${cfMeta ? 'Cross-Facility Clinical Access' : 'Prescription Care Consent'}</td>
+                    <td style="text-align:right;">
+                      ${rxSt === 'Approved'
+                        ? `<span style="font-size:11.5px; color:var(--success); font-weight:600;">Authorized</span>`
+                        : `<button class="btn btn-secondary btn-sm" onclick="ConsentManagementPage.openRequestAccessModal('${patient.id}', 'Medications & Rx Orders')">${MedoraComponents.getIcon('plus')} Request Access</button>`}
+                    </td>
+                  </tr>
+                `;
+              })()}
               <tr style="${perms.billing !== 'Approved' ? 'background: #FFFDF5;' : ''}">
                 <td class="semibold">
                   <div style="display:flex; align-items:center; gap:6px;">
@@ -488,88 +596,14 @@ window.ConsentManagementPage = (function() {
   // =========================================================================
   // REQUEST ADDITIONAL ACCESS MODAL
   // =========================================================================
-  function openRequestAccessModal(presetPatientId = null, presetCategory = 'Billing & Insurance Records') {
-    const patients = MedoraStore.getPatients();
-
-    MedoraComponents.openModal({
-      title: 'Request Additional Patient Data Access',
-      size: 'md',
-      bodyHtml: `
-        <form id="access-request-form">
-          <div class="form-group">
-            <label class="form-label">Select Patient <span class="required">*</span></label>
-            <select class="form-control" id="req-patient-select" required>
-              ${patients.map(p => `
-                <option value="${p.id}" ${presetPatientId === p.id ? 'selected' : ''}>
-                  ${p.name} (${p.id} · MRN: ${p.mrn || ('MRN-' + p.id.replace('P-', ''))})
-                </option>
-              `).join('')}
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Data Category Requested <span class="required">*</span></label>
-            <select class="form-control" id="req-category-select" required>
-              <option value="Billing & Insurance" ${presetCategory.includes('Billing') ? 'selected' : ''}>Billing, Insurance & Claims History</option>
-              <option value="Behavioral Health" ${presetCategory.includes('Behavioral') ? 'selected' : ''}>Sensitive Behavioral & Psychiatric Notes</option>
-              <option value="Third-Party Diagnostics">External Specialist Diagnostics & Pathology</option>
-              <option value="Genetic Testing">Genomic / Inherited Screening Data</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Clinical Justification / Medical Necessity <span class="required">*</span></label>
-            <textarea class="form-control" id="req-reason" rows="3" 
-                      placeholder="Explain why accessing this restricted category is clinically necessary for this patient's treatment plan..." required>Comprehensive secondary review of previous insurance claim authorizations and therapeutic continuity.</textarea>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
-              This justification is logged in the permanent audit trail and presented to the patient for electronic sign-off.
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Requested Authorization Duration</label>
-            <select class="form-control" id="req-duration">
-              <option value="30 Days">30 Days (Short-term review)</option>
-              <option value="90 Days" selected>90 Days (Active care episode)</option>
-              <option value="1 Year">1 Year (Annual chronic management)</option>
-            </select>
-          </div>
-        </form>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-submit-access-request">Submit Access Request</button>
-      `,
-      onRender: (modalEl) => {
-        modalEl.querySelector('#btn-submit-access-request').onclick = () => {
-          const patientId = modalEl.querySelector('#req-patient-select').value;
-          const category = modalEl.querySelector('#req-category-select').value;
-          const reason = modalEl.querySelector('#req-reason').value.trim();
-          const duration = modalEl.querySelector('#req-duration').value;
-
-          if (!reason) {
-            MedoraComponents.showToast('Clinical justification is required.', 'error');
-            return;
-          }
-
-          const patient = MedoraStore.getPatientById(patientId);
-
-          MedoraStore.requestAdditionalAccess({
-            patientId: patientId,
-            patientName: patient ? patient.name : 'Selected Patient',
-            category: category,
-            reason: reason,
-            duration: duration
-          });
-
-          MedoraComponents.closeModal();
-          MedoraComponents.showToast(`Access request dispatched to ${patient ? patient.name : 'patient'}'s Medora Patient App.`, 'success');
-
-          // Switch tab to requests and re-render
-          currentTab = 'requests';
-          const mainContainer = document.getElementById('page-content');
-          if (mainContainer) render(mainContainer);
-        };
+  function openRequestAccessModal(presetPatientId = null, presetCategory = '') {
+    MedoraComponents.openRequestAccessModal({
+      patientId: presetPatientId,
+      preselectedCategory: presetCategory,
+      onSubmitted: () => {
+        currentTab = 'requests';
+        const mainContainer = document.getElementById('page-content');
+        if (mainContainer) render(mainContainer);
       }
     });
   }

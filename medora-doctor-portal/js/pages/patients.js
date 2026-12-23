@@ -44,6 +44,17 @@ window.PatientsPage = (function() {
     return { name: m, dosage: 'As prescribed', freq: 'Daily', route: 'Oral', status: 'Active' };
   }
 
+  function resetFacilityFilters() {
+    searchTerm = '';
+    flagFilter = 'all';
+    dirDocSearch = '';
+    dirDocPatient = 'all';
+    dirDocCategory = 'all';
+    if (!['all', 'recent', 'favorites', 'admitted', 'consultations', 'telemedicine', 'documents'].includes(currentMainTab)) {
+      currentMainTab = 'all';
+    }
+  }
+
   function render(container, params = {}) {
     // If telemedicine action requested, delegate immediately to TelemedicinePage
     if (params && (params.action === 'room' || params.action === 'pre-call' || params.roomId)) {
@@ -97,10 +108,16 @@ window.PatientsPage = (function() {
     const allConsultations = MedoraStore.getConsultations();
     const allTelemedicine = MedoraStore.getTelemedicine();
     const allDocuments = MedoraStore.getAllDocuments ? MedoraStore.getAllDocuments() : [];
+    const admittedRecords = MedoraStore.getAdmissions ? MedoraStore.getAdmissions(false) : [];
 
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
+    if (isPrivate && currentMainTab === 'admitted') {
+      currentMainTab = 'all';
+    }
     const allCount = allPatients.length;
     const recentCount = Math.min(allPatients.length, 5);
     const favCount = favoritePatients.length;
+    const admittedCount = admittedRecords.length;
     const cnsCount = allConsultations.length;
     const teleCount = allTelemedicine.length;
     const docCount = allDocuments.length;
@@ -135,12 +152,17 @@ window.PatientsPage = (function() {
     }
 
     container.innerHTML = `
-      <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
         <div>
-          <h1 class="page-title" style="margin: 0 0 4px 0; font-size: 20px; font-weight: 700; color: var(--text-primary);">Patients Clinical Directory</h1>
+          <h1 class="page-title" style="margin: 0 0 4px 0; font-size: 20px; font-weight: 700; color: var(--text-primary);">${isPrivate ? 'Private Practice Patients Directory' : 'Patients Clinical Directory'}</h1>
           <p class="page-subtitle" style="margin: 0; font-size: 13px; color: var(--text-secondary);">Central electronic health record directory for ${facility.name} (${facility.type})</p>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
+          ${isPrivate ? `
+            <button class="btn btn-primary btn-sm" id="btn-register-private-patient" onclick="PatientsPage.openRegisterPrivatePatientModal()" style="height: 34px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">
+              ${MedoraComponents.getIcon('plus')} Register Patient
+            </button>
+          ` : ''}
           <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openBarcodeScanModal()" title="Scan Barcode / QR Patient Wristband" style="height: 34px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;">
             ${MedoraComponents.getIcon('qrCode')} Scan Barcode / QR
           </button>
@@ -158,6 +180,11 @@ window.PatientsPage = (function() {
         <button class="tab-btn ${currentMainTab === 'favorites' ? 'active' : ''}" data-tab="favorites">
           Favorite Patients <span class="tab-count">${favCount}</span>
         </button>
+        ${!isPrivate ? `
+          <button class="tab-btn ${currentMainTab === 'admitted' ? 'active' : ''}" data-tab="admitted">
+            Admitted Patients <span class="tab-count">${admittedCount}</span>
+          </button>
+        ` : ''}
         <button class="tab-btn ${currentMainTab === 'consultations' ? 'active' : ''}" data-tab="consultations">
           Consultations <span class="tab-count">${cnsCount}</span>
         </button>
@@ -198,7 +225,8 @@ window.PatientsPage = (function() {
 
       <!-- Main Directory Content -->
       <div id="patient-tab-content">
-        ${currentMainTab === 'consultations' ? renderConsultationsList(allConsultations) :
+        ${currentMainTab === 'admitted' ? renderAdmittedPatientsList(admittedRecords) :
+          currentMainTab === 'consultations' ? renderConsultationsList(allConsultations) :
           currentMainTab === 'telemedicine' ? renderTelemedicineList(allTelemedicine) :
           currentMainTab === 'documents' ? renderDirectoryDocumentManagement(allDocuments) :
           renderPatientsTable(filtered)}
@@ -261,6 +289,7 @@ window.PatientsPage = (function() {
                       ${p.mrn || ('MRN-' + (p.id ? p.id.replace('P-', '') : '10294'))}
                     </div>
                     <div class="text-sub" style="font-size: 11px;">${p.id}</div>
+                    ${p.medoraId ? `<div class="text-sub" style="font-size: 10.5px; font-family: monospace;">${escapeHtml(p.medoraId)}</div>` : ''}
                   </td>
                   <td>
                     <div style="font-size: 12.5px;">${p.age || '58'}y · ${p.gender || 'Male'}</div>
@@ -299,6 +328,128 @@ window.PatientsPage = (function() {
                   </td>
                 </tr>
               `;}).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAdmittedPatientsList(admissions) {
+    const facility = MedoraStore.getActiveFacility();
+    let list = admissions || [];
+
+    if (searchTerm) {
+      const q = searchTerm.toLowerCase();
+      list = list.filter(a =>
+        (a.patientName && a.patientName.toLowerCase().includes(q)) ||
+        (a.patientId && a.patientId.toLowerCase().includes(q)) ||
+        (a.mrn && a.mrn.toLowerCase().includes(q)) ||
+        (a.id && a.id.toLowerCase().includes(q)) ||
+        (a.ward && a.ward.toLowerCase().includes(q)) ||
+        (a.bedNumber && a.bedNumber.toLowerCase().includes(q))
+      );
+    }
+
+    if (flagFilter !== 'all') {
+      list = list.filter(a => {
+        const pt = MedoraStore.getPatientById(a.patientId);
+        if (!pt) return false;
+        if (flagFilter === 'Consent Approved') return (pt.consentStatus || 'Approved') === 'Approved';
+        if (flagFilter === 'Care Program') return pt.careProgram || (pt.flags && pt.flags.includes('Chronic Disease'));
+        return pt.flags && pt.flags.includes(flagFilter);
+      });
+    }
+
+    if (list.length === 0) {
+      return `
+        <div class="card" style="padding: 40px; text-align: center;">
+          <div style="font-size: 28px; margin-bottom: 8px;">🏥</div>
+          <h3 style="font-size: 16px; margin-bottom: 4px;">No active admitted patients</h3>
+          <p class="text-sub">
+            ${facility.isPrivatePractice
+              ? `<strong>${facility.name}</strong> is an outpatient Private Practice workspace and does not hold hospital inpatient admissions.`
+              : `No active admitted inpatients matched your filter criteria at <strong>${facility.name}</strong>.`}
+          </p>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="card" style="padding: 0; overflow: hidden;">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Patient Details</th>
+                <th>MRN &amp; Patient ID</th>
+                <th>Admission ID</th>
+                <th>Admission Date</th>
+                <th>Ward / Room</th>
+                <th>Bed Number</th>
+                <th>Assigned Doctor</th>
+                <th>Admission Status</th>
+                <th>Discharge Status</th>
+                <th style="text-align: right; min-width: 195px;">Clinical Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(a => {
+                const pt = MedoraStore.getPatientById(a.patientId) || {};
+                const transferPending = a.transferStatus === 'Transfer Requested' || a.transferStatus === 'Pending Transfer';
+                return `
+                  <tr>
+                    <td>
+                      <div class="avatar-cell">
+                        ${MedoraComponents.renderAvatar(a.patientName, null, 34)}
+                        <div>
+                          <div class="semibold hover-link" onclick="MedoraRouter.navigate('patients?patientId=${a.patientId}')" style="cursor:pointer; font-size:13px;">
+                            ${a.patientName}
+                          </div>
+                          <div class="text-sub" style="font-size:11px;">${pt.phone || a.admissionType + ' Admission'}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div style="font-family:monospace; font-size:12px; font-weight:600; color:var(--text-primary);">${a.mrn || ('MRN-' + a.patientId.replace('P-', ''))}</div>
+                      <div class="text-sub" style="font-size:11px;">${a.patientId}</div>
+                    </td>
+                    <td><span class="tag-chip" style="font-family:monospace; font-weight:600;">${a.id}</span></td>
+                    <td>
+                      <div style="font-size:12.5px; font-weight:500;">${a.admissionDate}</div>
+                      <div class="text-sub" style="font-size:11px;">${a.admissionType}</div>
+                    </td>
+                    <td>
+                      <div class="semibold" style="font-size:12.5px;">${a.ward}</div>
+                      <div class="text-sub" style="font-size:11px;">${a.room || 'Assigned Room'}</div>
+                    </td>
+                    <td><span class="tag-chip" style="font-family:monospace; font-weight:600;">${a.bedNumber}</span></td>
+                    <td style="font-size:12px;">${a.assignedDoctor}</td>
+                    <td>
+                      <div style="display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
+                        ${MedoraComponents.renderBadge(a.admissionStatus)}
+                        ${transferPending ? MedoraComponents.renderBadge(a.transferStatus) : ''}
+                      </div>
+                    </td>
+                    <td>
+                      <div style="display:flex; flex-direction:column; align-items:flex-start; gap:4px;">
+                        ${MedoraComponents.renderBadge(a.clinicalDischargeStatus || a.dischargeStatus)}
+                        ${a.administrativeDischargeStatus ? `<span class="text-sub" style="font-size:10.5px;">Admin: ${a.administrativeDischargeStatus}</span>` : ''}
+                      </div>
+                    </td>
+                    <td style="text-align: right;">
+                      <div style="display:flex; align-items:center; justify-content:flex-end; gap:6px; white-space:nowrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('patients?patientId=${a.patientId}')" title="View Patient Details">
+                          ${MedoraComponents.getIcon('eye')} View Details
+                        </button>
+                        <button class="btn btn-primary btn-sm" onclick="PatientsPage.openInitiateDischargeModal('${a.patientId}')" title="${a.dischargeStatus === 'Discharge Approved' ? 'View Approved Discharge Summary' : 'Initiate Clinical Discharge'}">
+                          ${a.dischargeStatus === 'Discharge Approved' ? 'Discharge Summary' : 'Initiate Discharge'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -441,8 +592,12 @@ window.PatientsPage = (function() {
   }
 
   function renderConsultationsTab(patient) {
-    const allConsultations = MedoraStore.getConsultations().filter(c => 
+    const consultGate = getExternalGate(patient, 'consultations');
+    const localConsultations = MedoraStore.getConsultations().filter(c => 
       c.patientId === patient.id || (c.patient && c.patient.id === patient.id)
+    );
+    const allConsultations = localConsultations.concat(
+      (consultGate.isCrossFacility && consultGate.authorized) ? (consultGate.externalItems || []) : []
     );
 
     return `
@@ -455,6 +610,10 @@ window.PatientsPage = (function() {
           ${MedoraComponents.getIcon('consultations')} Start Clinical Encounter
         </button>
       </div>
+
+      ${(consultGate.isCrossFacility && !consultGate.authorized) ? `
+        <div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Clinical Progress Notes')}</div>
+      ` : ''}
 
       <div class="card" style="padding:0; overflow:visible;">
         <div class="table-responsive" style="overflow:visible;">
@@ -475,14 +634,16 @@ window.PatientsPage = (function() {
                 <tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-secondary);">No clinical consultations recorded for this patient.</td></tr>
               ` : allConsultations.map(c => `
                 <tr>
-                  <td class="semibold" style="white-space:nowrap;">${c.date} · ${c.time}</td>
+                  <td class="semibold" style="white-space:nowrap;">${c.date} ${c.time ? '· ' + c.time : ''}</td>
                   <td style="font-family:monospace; font-weight:600;">${c.id}</td>
                   <td><span class="tag-chip">${c.type || 'In-Person'}</span></td>
                   <td class="truncate" title="${c.chiefComplaint || ''}">${c.chiefComplaint || 'Clinical evaluation'}</td>
                   <td class="truncate" title="${c.soap ? c.soap.assessment : (c.finalDiagnosis || '')}">${c.soap ? c.soap.assessment : (c.finalDiagnosis || 'Assessment documented')}</td>
                   <td>${MedoraComponents.renderBadge(c.status)}</td>
                   <td style="text-align:right; white-space:nowrap;">
-                    ${renderConsultationActionCell(c, patient.id)}
+                    ${String(c.id || '').startsWith('EXT-')
+                      ? `<span class="tag-chip" style="font-size:11px;">Authorized External Record</span>`
+                      : renderConsultationActionCell(c, patient.id)}
                   </td>
                 </tr>
               `).join('')}
@@ -903,7 +1064,10 @@ window.PatientsPage = (function() {
 
     const facility = MedoraStore.getActiveFacility();
     const vitals = patient.vitals || {};
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
     const patientMrn = patient.mrn || ('MRN-' + (patient.id ? patient.id.replace('P-', '') : '10294'));
+    const activeAdmission = (!isPrivate && MedoraStore.getPatientAdmission) ? MedoraStore.getPatientAdmission(patient.id) : null;
+    const pendingAdmReq = (!isPrivate && !activeAdmission && MedoraStore.getPatientAdmissionRequest) ? MedoraStore.getPatientAdmissionRequest(patient.id) : null;
 
     container.innerHTML = `
       <!-- Top Patient Navigation & Context Bar -->
@@ -925,6 +1089,20 @@ window.PatientsPage = (function() {
           <button class="btn btn-secondary btn-sm" onclick="PatientsPage.openAddFollowUpModal('${patient.id}')">
             ${MedoraComponents.getIcon('clock')} Schedule Follow-up
           </button>
+          ${isPrivate ? `
+            <button class="btn btn-secondary btn-sm" onclick="PatientsPage.openReferToHospitalModal('${patient.id}')">
+              ${MedoraComponents.getIcon('send')} Refer to Hospital
+            </button>
+          ` : `
+            <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openAssignNursingTaskModal('${patient.id}')">
+              ${MedoraComponents.getIcon('tasks-referrals')} Assign Nursing Task
+            </button>
+            ${!activeAdmission ? `
+              <button class="btn btn-secondary btn-sm" onclick="PatientsPage.openRecommendAdmissionModal('${patient.id}')">
+                ${MedoraComponents.getIcon('plus')} Recommend Admission
+              </button>
+            ` : ''}
+          `}
           <button class="btn btn-primary btn-sm" onclick="MedoraActions.openConsultationWorkspace('${patient.id}')">
             ${MedoraComponents.getIcon('consultations')} Start Encounter
           </button>
@@ -935,6 +1113,30 @@ window.PatientsPage = (function() {
               More Actions ▾
             </button>
             <div id="patient-more-actions-menu" style="display: none; position: absolute; right: 0; top: 100%; margin-top: 4px; background: #FFFFFF; border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 220px; z-index: 100; padding: 4px 0;">
+              ${isPrivate ? `
+                <button class="dropdown-item" style="width: 100%; text-align: left; padding: 8px 14px; font-size: 12.5px; background: none; border: none; cursor: pointer;" onclick="PatientsPage.toggleMoreActionsMenu(); BillingPaymentsPage.openGenerateInvoiceModal('${patient.id}')">
+                  ${MedoraComponents.getIcon('billing-payments')} Generate Invoice
+                </button>
+                <button class="dropdown-item" style="width: 100%; text-align: left; padding: 8px 14px; font-size: 12.5px; background: none; border: none; cursor: pointer;" onclick="PatientsPage.toggleMoreActionsMenu(); PatientsPage.openReferToHospitalModal('${patient.id}')">
+                  ${MedoraComponents.getIcon('send')} Refer to Hospital
+                </button>
+                <div style="border-top: 1px solid var(--border-light); margin: 4px 0;"></div>
+              ` : (activeAdmission ? `
+                <button class="dropdown-item" style="width: 100%; text-align: left; padding: 8px 14px; font-size: 12.5px; background: none; border: none; cursor: pointer;" onclick="PatientsPage.toggleMoreActionsMenu(); PatientsPage.openAdmissionDetailsModal('${patient.id}')">
+                  ${MedoraComponents.getIcon('eye')} View Admission Details
+                </button>
+                <button class="dropdown-item" style="width: 100%; text-align: left; padding: 8px 14px; font-size: 12.5px; background: none; border: none; cursor: pointer;" onclick="PatientsPage.toggleMoreActionsMenu(); PatientsPage.openRequestTransferModal('${patient.id}')">
+                  ${MedoraComponents.getIcon('send')} Request Transfer
+                </button>
+                <button class="dropdown-item" style="width: 100%; text-align: left; padding: 8px 14px; font-size: 12.5px; background: none; border: none; cursor: pointer;" onclick="PatientsPage.toggleMoreActionsMenu(); PatientsPage.openInitiateDischargeModal('${patient.id}')">
+                  ${MedoraComponents.getIcon('fileText')} ${activeAdmission.dischargeStatus === 'Discharge Approved' ? 'View Discharge Summary' : 'Initiate Discharge'}
+                </button>
+                <div style="border-top: 1px solid var(--border-light); margin: 4px 0;"></div>
+              ` : `
+                <button class="dropdown-item" style="width: 100%; text-align: left; padding: 8px 14px; font-size: 12.5px; background: none; border: none; cursor: pointer;" onclick="PatientsPage.toggleMoreActionsMenu(); PatientsPage.openRecommendAdmissionModal('${patient.id}')">
+                  ${MedoraComponents.getIcon('plus')} Recommend Admission
+                </button>
+              `)}
               <button class="dropdown-item" style="width: 100%; text-align: left; padding: 8px 14px; font-size: 12.5px; background: none; border: none; cursor: pointer;" onclick="MedoraActions.openCreateTaskModal('${patient.id}')">
                 ${MedoraComponents.getIcon('tasks-referrals')} Create Clinical Task
               </button>
@@ -965,9 +1167,17 @@ window.PatientsPage = (function() {
                   ${patientMrn}
                 </span>
                 <span class="text-sub" style="font-size: 12px;">ID: ${patient.id}</span>
-                <span class="tag-chip" style="font-size: 11px; background: #EEF3F0; color: var(--text-primary); font-weight: 600;">
-                  ${patient.status || 'Active Outpatient'}
-                </span>
+                ${activeAdmission ? `
+                  <span class="badge badge-mint" style="font-size: 11px;">Admitted</span>
+                  ${(activeAdmission.transferStatus === 'Transfer Requested' || activeAdmission.transferStatus === 'Pending Transfer') ? `<span class="badge badge-warning" style="font-size: 11px;">${activeAdmission.transferStatus}</span>` : ''}
+                  ${activeAdmission.dischargeStatus === 'Discharge Approved' ? `<span class="badge badge-mint" style="font-size: 11px;">Discharge Approved</span>` : ''}
+                ` : pendingAdmReq ? `
+                  <span class="badge badge-warning" style="font-size: 11px;">Pending Admission</span>
+                ` : `
+                  <span class="tag-chip" style="font-size: 11px; background: #EEF3F0; color: var(--text-primary); font-weight: 600;">
+                    ${patient.status || 'Active Outpatient'}
+                  </span>
+                `}
                 ${patient.flags ? patient.flags.map(f => `
                   <span class="badge ${f === 'High Risk' ? 'badge-critical' : (f === 'VIP' ? 'badge-warning' : 'badge-neutral')}" style="font-size: 11px;">
                     ${f}
@@ -975,9 +1185,9 @@ window.PatientsPage = (function() {
                 `).join('') : ''}
               </div>
               <div style="font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; line-height: 1.5;">
-                DOB: <strong>${patient.dob || '1968-05-12'}</strong> · 
-                Age: <strong>${patient.age || '58'}y</strong> · 
-                Gender: <strong>${patient.gender || 'Male'}</strong> · 
+                DOB: <strong>${patient.dob || 'Not Recorded'}</strong> · 
+                Age: <strong>${patient.age != null && patient.age !== '' ? patient.age : '—'}y</strong> · 
+                Gender: <strong>${patient.gender || 'Unknown'}</strong> · 
                 Blood Group: <strong>${patient.bloodGroup || 'O+'}</strong> · 
                 Phone: <strong>${patient.phone || '(312) 555-0192'}</strong> · 
                 Email: <strong>${patient.email || (patient.name.toLowerCase().replace(/[^a-z]/g, '.') + '@example.com')}</strong>
@@ -1046,6 +1256,30 @@ window.PatientsPage = (function() {
   // =========================================================================
   // 3. TAB 1: OVERVIEW SCREEN (ALL 14 CLINICAL INFORMATION SECTIONS)
   // =========================================================================
+  function getExternalGate(patient, categoryKey) {
+    const access = (MedoraStore.checkExternalCategoryAccess)
+      ? MedoraStore.checkExternalCategoryAccess(patient, categoryKey)
+      : { isCrossFacility: false, authorized: true };
+    const externalItems = (access.isCrossFacility && access.authorized && MedoraStore.getAuthorizedExternalRecords)
+      ? MedoraStore.getAuthorizedExternalRecords(patient, categoryKey)
+      : [];
+    return Object.assign({}, access, { externalItems });
+  }
+
+  function renderRestrictedExternalNotice(patient, categoryLabel = '') {
+    const catArg = categoryLabel ? `, '${escapeHtml(categoryLabel)}'` : '';
+    return `
+      <div style="padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 6px; background: #FAFBFB; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px;">
+        <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.45;">
+          This information belongs to another MEDORA facility and requires additional authorized clinical access.
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="PatientsPage.openRequestAccessModal('${escapeHtml(patient.id)}'${catArg})">
+          Request Access
+        </button>
+      </div>
+    `;
+  }
+
   function renderOverviewTab(patient) {
     const vitals = patient.vitals || {};
     const facility = MedoraStore.getActiveFacility();
@@ -1056,8 +1290,295 @@ window.PatientsPage = (function() {
     const alerts = MedoraStore.getAlerts().filter(a => a.patientId === patient.id);
     const docs = MedoraStore.getPatientDocuments(patient.id).slice(0, 3);
     const medications = (patient.medications || []).map(getMedicationObj);
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
+    const activeAdmission = (!isPrivate && MedoraStore.getPatientAdmission) ? MedoraStore.getPatientAdmission(patient.id) : null;
+    const pendingAdmReq = (!isPrivate && !activeAdmission && MedoraStore.getPatientAdmissionRequest) ? MedoraStore.getPatientAdmissionRequest(patient.id) : null;
+    const privateBilling = (isPrivate && MedoraStore.getPatientBillingHistory) ? MedoraStore.getPatientBillingHistory(patient.id) : null;
+    const cfMeta = (MedoraStore.getCrossFacilityOverviewMeta) ? MedoraStore.getCrossFacilityOverviewMeta(patient) : null;
+    const diagGate = getExternalGate(patient, 'diagnoses');
+    const rxGate = getExternalGate(patient, 'medications');
+    const consultGate = getExternalGate(patient, 'consultations');
+    const labGate = getExternalGate(patient, 'labs');
+    const planGate = getExternalGate(patient, 'treatmentPlans');
+    const docGate = getExternalGate(patient, 'documents');
+    const ghanaInfo = (typeof MedoraStore.getPatientGhanaCardInfo === 'function')
+      ? MedoraStore.getPatientGhanaCardInfo(patient)
+      : { isAuthorized: true, ghanaCardNumber: patient.ghanaCardId || null, document: patient.ghanaCardDocument || null };
+
+    const smallDocIcon = MedoraComponents.getIcon('fileText')
+      .replace('width="18"', 'width="14"')
+      .replace('height="18"', 'height="14"');
+    const smallEyeIcon = MedoraComponents.getIcon('eye')
+      .replace('width="18"', 'width="14"')
+      .replace('height="18"', 'height="14"');
+
+    let ghanaCardNumberHtml = '';
+    let ghanaCardDocumentHtml = '';
+    if (!ghanaInfo.isAuthorized) {
+      ghanaCardNumberHtml = `<span style="color: var(--text-muted); font-style: italic;">Restricted (Consent Required)</span>`;
+      ghanaCardDocumentHtml = `<span style="color: var(--text-muted); font-style: italic;">Restricted (Consent Required)</span>`;
+    } else {
+      ghanaCardNumberHtml = ghanaInfo.ghanaCardNumber
+        ? `<span style="font-family: monospace; font-weight: 600;">${escapeHtml(ghanaInfo.ghanaCardNumber)}</span>`
+        : `<span style="color: var(--text-muted);">Not Provided</span>`;
+
+      if (ghanaInfo.document && ghanaInfo.document.fileName) {
+        ghanaCardDocumentHtml = `
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-primary);">
+              <span style="display: inline-flex; align-items: center; color: var(--text-secondary); flex-shrink: 0;">${smallDocIcon}</span>
+              <span style="word-break: break-word;">${escapeHtml(ghanaInfo.document.fileName)}</span>
+            </span>
+            <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; padding: 2px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;" onclick="PatientsPage.viewGhanaCardDocument('${escapeHtml(patient.id)}')">
+              ${smallEyeIcon} View Document
+            </button>
+          </div>
+        `;
+      } else {
+        ghanaCardDocumentHtml = `<span style="color: var(--text-muted);">No Document Uploaded</span>`;
+      }
+    }
 
     return `
+      ${activeAdmission ? `
+        <!-- Compact Inpatient Admission Information (Admitted Patients Only) -->
+        <div class="card" style="margin-bottom: 18px; padding: 16px 20px;">
+          <div class="card-header" style="margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">${MedoraComponents.getIcon('building')} Admission Information</div>
+              ${MedoraComponents.renderBadge(activeAdmission.admissionStatus)}
+              ${(activeAdmission.transferStatus && activeAdmission.transferStatus !== 'None') ? MedoraComponents.renderBadge(activeAdmission.transferStatus) : ''}
+              ${MedoraComponents.renderBadge(activeAdmission.dischargeStatus)}
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openAssignNursingTaskModal('${patient.id}')">
+                ${MedoraComponents.getIcon('tasks-referrals')} Assign Nursing Task
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="PatientsPage.openAdmissionDetailsModal('${patient.id}')">
+                ${MedoraComponents.getIcon('eye')} View Admission Details
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="PatientsPage.openRequestTransferModal('${patient.id}')" ${(activeAdmission.transferStatus === 'Transfer Requested' || activeAdmission.transferStatus === 'Pending Transfer') ? 'disabled title="Pending transfer request already submitted"' : ''}>
+                ${MedoraComponents.getIcon('send')} Request Transfer
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="PatientsPage.openInitiateDischargeModal('${patient.id}')">
+                ${MedoraComponents.getIcon('fileText')} ${activeAdmission.dischargeStatus === 'Discharge Approved' ? 'View Discharge Summary' : 'Initiate Discharge'}
+              </button>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 16px; font-size: 12.5px; color: var(--text-primary);">
+            <div><strong>Admission ID:</strong> <span style="font-family:monospace; font-weight:600;">${activeAdmission.id}</span></div>
+            <div><strong>Admission Type:</strong> ${activeAdmission.admissionType}</div>
+            <div><strong>Admission Date &amp; Time:</strong> ${activeAdmission.admissionDateTime}</div>
+            <div><strong>Current Hospital:</strong> ${activeAdmission.facilityName || facility.name}</div>
+            <div><strong>Current Ward:</strong> ${activeAdmission.ward}</div>
+            <div><strong>Room Number:</strong> ${activeAdmission.room || 'N/A'}</div>
+            <div><strong>Bed Number:</strong> <span style="font-family:monospace; font-weight:600;">${activeAdmission.bedNumber}</span> <span class="text-sub" style="font-size:11px;">(Read-Only)</span></div>
+            <div><strong>Assigned Doctor:</strong> ${activeAdmission.assignedDoctor}</div>
+            <div><strong>Expected Stay Duration:</strong> ${activeAdmission.expectedStayDuration}</div>
+            <div><strong>Admission Status:</strong> ${activeAdmission.admissionStatus}</div>
+            <div><strong>Transfer Status:</strong> ${activeAdmission.transferStatus || 'None'}</div>
+            <div><strong>Clinical Discharge Status:</strong> ${activeAdmission.clinicalDischargeStatus || activeAdmission.dischargeStatus || 'Not Initiated'}</div>
+            <div><strong>Administrative Discharge Status:</strong> ${activeAdmission.administrativeDischargeStatus || 'Pending Processing'}</div>
+            ${!facility.isPrivatePractice ? `<div><strong>Discharge Billing Status (Read-Only):</strong> ${activeAdmission.dischargeBillingStatus || 'Final Bill Pending'}</div>` : ''}
+          </div>
+          <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-light); font-size: 12.5px;">
+            <strong>Admission Reason:</strong> ${activeAdmission.reason}
+          </div>
+          ${activeAdmission.dischargeStatus === 'Discharge Approved' && activeAdmission.dischargeSummary ? `
+            <div style="margin-top: 8px; padding: 8px 12px; background: #FAFBFB; border: 1px solid var(--border-light); border-radius: 6px; font-size: 12px; color: var(--text-secondary);">
+              <strong>Clinical Discharge Approved:</strong> Approved by ${activeAdmission.dischargeSummary.approvedBy} (${activeAdmission.dischargeSummary.approvedByMedoraId || 'MED-DOC-001'}) on ${activeAdmission.dischargeSummary.approvedAt}. Administrative Status: <strong>${activeAdmission.administrativeDischargeStatus || 'Pending Processing'}</strong> · Billing: <strong>${activeAdmission.dischargeBillingStatus || 'Final Bill Pending'}</strong> (Read-Only).
+            </div>
+          ` : ''}
+        </div>
+      ` : pendingAdmReq ? `
+        <!-- Pending Admission Recommendation Notice (Non-Admitted Patient) -->
+        <div class="card" style="margin-bottom: 18px; padding: 14px 18px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong style="font-size:13.5px;">Admission Recommendation Submitted (${pendingAdmReq.id})</strong>
+                ${MedoraComponents.renderBadge('Pending Admission')}
+              </div>
+              <div class="text-sub" style="margin-top:3px; font-size:12px;">
+                Type: <strong>${pendingAdmReq.admissionType}</strong> · Recommended Ward/Dept: <strong>${pendingAdmReq.recommendedDepartment}</strong> · Requested: ${pendingAdmReq.dateTime} · Reason: ${pendingAdmReq.clinicalReason}
+              </div>
+            </div>
+            <span class="text-sub" style="font-size:11.5px;">Awaiting Reception Portal ward/bed allocation</span>
+          </div>
+        </div>
+      ` : ''}
+
+      ${isPrivate && privateBilling ? `
+        <!-- Compact Private Practice Billing & Payment History -->
+        <div class="card" style="margin-bottom: 18px; padding: 14px 18px;">
+          <div class="card-header" style="margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">${MedoraComponents.getIcon('billing-payments')} Consultation Invoices &amp; Payment History</div>
+              <span class="tag-chip">Billed: $${privateBilling.totalBilled.toFixed(2)}</span>
+              <span class="tag-chip">Paid: $${privateBilling.totalPaid.toFixed(2)}</span>
+              ${privateBilling.outstandingBalance > 0 ? `<span class="badge badge-warning">Balance Due: $${privateBilling.outstandingBalance.toFixed(2)}</span>` : `<span class="badge badge-mint">Settled</span>`}
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary btn-sm" onclick="BillingPaymentsPage.openGenerateInvoiceModal('${patient.id}')">
+                ${MedoraComponents.getIcon('plus')} Generate Invoice
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('billing-payments')">Open Billing Desk</button>
+            </div>
+          </div>
+          ${privateBilling.invoices.length === 0 ? `
+            <div style="font-size:12px; color:var(--text-secondary);">No private practice consultation invoices recorded yet for ${patient.name}.</div>
+          ` : `
+            <div class="table-responsive">
+              <table class="table" style="font-size:12px;">
+                <thead>
+                  <tr>
+                    <th>Invoice ID</th>
+                    <th>Consultation Type</th>
+                    <th>Date</th>
+                    <th>Fee</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${privateBilling.invoices.map(inv => `
+                    <tr>
+                      <td style="font-family:monospace; font-weight:600;">${inv.id}</td>
+                      <td>${inv.consultationType}</td>
+                      <td>${inv.consultationDate || inv.issueDate}</td>
+                      <td class="semibold">$${Number(inv.amount || 0).toFixed(2)}</td>
+                      <td>$${Number(inv.paidAmount || 0).toFixed(2)}</td>
+                      <td>$${Number(inv.balanceAmount || 0).toFixed(2)}</td>
+                      <td>${MedoraComponents.renderBadge(inv.status)}</td>
+                      <td style="text-align:right;">
+                        ${Number(inv.balanceAmount || 0) > 0
+                          ? `<button class="btn btn-primary btn-sm" onclick="BillingPaymentsPage.openRecordPaymentModal('${inv.id}')">Record Payment</button>`
+                          : `<button class="btn btn-secondary btn-sm" onclick="BillingPaymentsPage.openReceiptModal('${inv.id}')">Receipt</button>`}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      ` : ''}
+
+      ${!isPrivate ? (() => {
+        const patNursingTasks = (MedoraStore.getTasks ? MedoraStore.getTasks() : []).filter(t => t.patientId === patient.id && (t.isNursingTask || t.role === 'Nurse'));
+        return `
+          <!-- Compact Patient Nursing Tasks Section -->
+          <div class="card" style="margin-bottom: 18px; padding: 14px 18px;">
+            <div class="card-header" style="margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
+              <div class="card-title" style="margin:0;">${MedoraComponents.getIcon('tasks-referrals')} Nursing Tasks (${patNursingTasks.length})</div>
+              <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openAssignNursingTaskModal('${patient.id}')">
+                ${MedoraComponents.getIcon('plus')} Assign Nursing Task
+              </button>
+            </div>
+            ${patNursingTasks.length === 0 ? `
+              <div style="font-size:12px; color:var(--text-secondary);">No nursing or surgery preparation tasks assigned for ${patient.name} at ${facility.name}.</div>
+            ` : `
+              <div class="table-responsive">
+                <table class="table" style="font-size:12px;">
+                  <thead>
+                    <tr>
+                      <th>Task Title</th>
+                      <th>Assigned Nurse</th>
+                      <th>Priority</th>
+                      <th>Due Date</th>
+                      <th>Status</th>
+                      <th style="text-align:right;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${patNursingTasks.map(nt => {
+                      const overdue = MedoraStore.isTaskOverdue && MedoraStore.isTaskOverdue(nt);
+                      return `
+                        <tr>
+                          <td>
+                            <div class="semibold">${nt.taskTitle || nt.title}</div>
+                            ${nt.taskType ? `<div class="text-sub">${nt.taskType}</div>` : ''}
+                          </td>
+                          <td>${nt.assignedToNurseName || nt.assignee}</td>
+                          <td>${MedoraComponents.renderBadge(nt.priority)}</td>
+                          <td>${nt.dueDate}${nt.dueTime ? ' · ' + nt.dueTime : ''}</td>
+                          <td>
+                            ${MedoraComponents.renderBadge(nt.status)}
+                            ${overdue ? `<span class="badge badge-critical" style="font-size:10px; margin-left:4px;">Overdue</span>` : ''}
+                          </td>
+                          <td style="text-align:right;">
+                            <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openNursingTaskDetailsModal('${nt.id}')">View Details</button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        `;
+      })() : ''}
+
+      ${cfMeta ? `
+        <!-- Compact Cross-Facility Registration Information (Cross-Facility Patients Only) -->
+        <div class="card" style="margin-bottom: 18px; padding: 16px 20px;">
+          <div class="card-header" style="margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">${MedoraComponents.getIcon('building')} Cross-Facility Registration Information</div>
+              ${MedoraComponents.renderBadge(cfMeta.registrationStatus)}
+              ${MedoraComponents.renderBadge(cfMeta.crossFacilityConsentStatus)}
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="PatientsPage.openRequestAccessModal('${escapeHtml(patient.id)}')">
+                ${MedoraComponents.getIcon('key')} Request Access
+              </button>
+              <button class="btn btn-secondary btn-sm" onclick="PatientsPage.switchPrimaryTab('consent')">
+                View Consent Matrix
+              </button>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; font-size: 12.5px; color: var(--text-primary);">
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Universal Medora ID</div>
+              <div class="semibold" style="font-family: monospace;">${escapeHtml(cfMeta.universalMedoraId)}</div>
+            </div>
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Current Hospital Patient ID</div>
+              <div class="semibold" style="font-family: monospace;">${escapeHtml(cfMeta.localPatientId)}</div>
+            </div>
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Current Hospital</div>
+              <div class="semibold">${escapeHtml(cfMeta.currentHospital)}</div>
+            </div>
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Source Hospital</div>
+              <div class="semibold">${escapeHtml(cfMeta.sourceHospital)}</div>
+            </div>
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Registration Status</div>
+              <div style="margin-top: 2px;">${MedoraComponents.renderBadge(cfMeta.registrationStatus)}</div>
+            </div>
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Cross-Facility Consent Status</div>
+              <div style="margin-top: 2px;">${MedoraComponents.renderBadge(cfMeta.crossFacilityConsentStatus)}</div>
+            </div>
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Approved Data Categories</div>
+              <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top: 3px;">
+                ${(cfMeta.approvedDataCategories || []).map(cat => `<span class="tag-chip" style="font-size:10.5px;">${escapeHtml(cat)}</span>`).join('')}
+              </div>
+            </div>
+            <div>
+              <div class="text-sub" style="font-size: 11px;">Consent Validity</div>
+              <div class="semibold">${escapeHtml(cfMeta.consentValidity)}</div>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+
       <div class="patient-overview-grid">
         <!-- 1. Personal Information Panel -->
         <div class="card">
@@ -1078,6 +1599,13 @@ window.PatientsPage = (function() {
             <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-light);">
               <strong>Residential Address:</strong> 742 Evergreen Terrace, Chicago, IL 60601
             </div>
+            <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-light); display: flex; flex-direction: column; gap: 6px;">
+              <div><strong>Ghana Card Number:</strong> ${ghanaCardNumberHtml}</div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong style="flex-shrink: 0;">Ghana Card Document:</strong>
+                <div style="flex: 1; min-width: 220px;">${ghanaCardDocumentHtml}</div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1087,17 +1615,29 @@ window.PatientsPage = (function() {
             <div class="card-title">${MedoraComponents.getIcon('activity')} Active Diagnoses & Chronic Conditions</div>
             <button class="btn btn-secondary btn-sm" onclick="PatientsPage.switchPrimaryTab('records', 'diagnoses')">View All</button>
           </div>
-          <ul style="list-style: none; padding: 0; margin: 0;">
-            ${(patient.diagnoses || (patient.conditions || []).map(c => ({ name: c, icd: 'E11.9', status: 'Active', category: 'Chronic' }))).map(d => `
-              <li style="padding: 10px 0; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                  <div class="semibold" style="font-size: 13px;">${typeof d === 'string' ? d : d.name}</div>
-                  <div class="text-sub" style="font-size: 11px;">ICD-10: <span style="font-family:monospace; font-weight:600;">${d.icd || 'E11.9'}</span> · ${d.category || 'Chronic Condition'}</div>
-                </div>
-                <span class="badge badge-mint">${d.status || 'Active'}</span>
-              </li>
-            `).join('')}
-          </ul>
+          ${(() => {
+            const localDiagList = diagGate.isCrossFacility
+              ? (patient.diagnoses || [])
+              : (patient.diagnoses || (patient.conditions || []).map(c => ({ name: c, icd: 'E11.9', status: 'Active', category: 'Chronic' })));
+            const extDiagList = (diagGate.isCrossFacility && diagGate.authorized)
+              ? (diagGate.externalItems || []).map(d => ({ name: d.description || d.name, icd: d.code || d.icd || 'I25.10', status: d.status || 'Active', category: d.recordedAt || 'Authorized External' }))
+              : [];
+            const combinedDiag = localDiagList.concat(extDiagList);
+            return `
+              <ul style="list-style: none; padding: 0; margin: 0;">
+                ${combinedDiag.map(d => `
+                  <li style="padding: 10px 0; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <div class="semibold" style="font-size: 13px;">${typeof d === 'string' ? d : d.name}</div>
+                      <div class="text-sub" style="font-size: 11px;">ICD-10: <span style="font-family:monospace; font-weight:600;">${d.icd || 'E11.9'}</span> · ${d.category || 'Chronic Condition'}</div>
+                    </div>
+                    <span class="badge badge-mint">${d.status || 'Active'}</span>
+                  </li>
+                `).join('')}
+              </ul>
+              ${(diagGate.isCrossFacility && !diagGate.authorized) ? renderRestrictedExternalNotice(patient, 'Diagnoses & Problem List') : ''}
+            `;
+          })()}
         </div>
 
         <!-- 3. Known Allergies & Adverse Reactions -->
@@ -1130,23 +1670,35 @@ window.PatientsPage = (function() {
               <button class="btn btn-secondary btn-sm" onclick="PatientsPage.switchPrimaryTab('treatment', 'prescriptions')">View All</button>
             </div>
           </div>
-          <ul style="list-style: none; padding: 0; margin: 0;">
-            ${medications.length === 0 ? `
-              <li style="padding:16px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No active prescriptions documented.</li>
-            ` : medications.map(m => `
-              <li style="padding: 10px 0; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                  <div class="semibold" style="font-size: 13px; color: var(--text-primary);">
-                    ${formatMedicationText(m)}
-                  </div>
-                  <div class="text-sub" style="font-size: 11px;">
-                    Route: ${m.route || 'Oral'} · Sig: ${m.freq || 'Daily'} · Refills: Authorized
-                  </div>
-                </div>
-                <span class="badge badge-mint" style="font-size: 10.5px;">${m.status || 'Active'}</span>
-              </li>
-            `).join('')}
-          </ul>
+          ${(() => {
+            const localRxList = medications;
+            const extRxList = (rxGate.isCrossFacility && rxGate.authorized)
+              ? (rxGate.externalItems || []).map(r => ({ name: r.medication || r.name, dosage: r.dosage || '', route: r.route || 'Oral', freq: r.physician ? `Source: ${r.physician}` : 'Authorized External', status: r.status || 'Active' }))
+              : [];
+            const visibleRx = (rxGate.isCrossFacility && !rxGate.authorized)
+              ? localRxList.filter(m => m && m._localCreated)
+              : localRxList.concat(extRxList);
+            return `
+              <ul style="list-style: none; padding: 0; margin: 0;">
+                ${visibleRx.length === 0 && !(rxGate.isCrossFacility && !rxGate.authorized) ? `
+                  <li style="padding:16px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No active prescriptions documented.</li>
+                ` : visibleRx.map(m => `
+                  <li style="padding: 10px 0; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <div class="semibold" style="font-size: 13px; color: var(--text-primary);">
+                        ${formatMedicationText(m)}
+                      </div>
+                      <div class="text-sub" style="font-size: 11px;">
+                        Route: ${m.route || 'Oral'} · Sig: ${m.freq || 'Daily'} · Refills: Authorized
+                      </div>
+                    </div>
+                    <span class="badge badge-mint" style="font-size: 10.5px;">${m.status || 'Active'}</span>
+                  </li>
+                `).join('')}
+              </ul>
+              ${(rxGate.isCrossFacility && !rxGate.authorized) ? renderRestrictedExternalNotice(patient, 'Medications & Rx Orders') : ''}
+            `;
+          })()}
         </div>
 
         <!-- 5. Recent Recorded Vitals Panel -->
@@ -1206,30 +1758,36 @@ window.PatientsPage = (function() {
             <div class="card-title">${MedoraComponents.getIcon('consultations')} Recent Consultations</div>
             <button class="btn btn-secondary btn-sm" onclick="PatientsPage.switchPrimaryTab('consultations', 'history')">Encounter History</button>
           </div>
-          ${recentConsultations.length === 0 ? `
-            <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No previous consultations on record.</div>
-          ` : `
-            <table class="table" style="font-size: 12px;">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Type</th>
-                  <th>Chief Complaint</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${recentConsultations.map(c => `
-                  <tr>
-                    <td class="semibold">${c.date}</td>
-                    <td><span class="tag-chip">${c.type}</span></td>
-                    <td class="truncate" style="max-width: 140px;">${c.chiefComplaint}</td>
-                    <td>${MedoraComponents.renderBadge(c.status)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          `}
+          ${(() => {
+            const visibleConsults = recentConsultations.concat((consultGate.isCrossFacility && consultGate.authorized) ? (consultGate.externalItems || []) : []).slice(0, 4);
+            return `
+              ${visibleConsults.length === 0 && !(consultGate.isCrossFacility && !consultGate.authorized) ? `
+                <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No previous consultations on record.</div>
+              ` : visibleConsults.length > 0 ? `
+                <table class="table" style="font-size: 12px;">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th>Chief Complaint</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${visibleConsults.map(c => `
+                      <tr>
+                        <td class="semibold">${c.date}</td>
+                        <td><span class="tag-chip">${c.type}</span></td>
+                        <td class="truncate" style="max-width: 140px;">${c.chiefComplaint}</td>
+                        <td>${MedoraComponents.renderBadge(c.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              ` : ''}
+              ${(consultGate.isCrossFacility && !consultGate.authorized) ? renderRestrictedExternalNotice(patient, 'Clinical Progress Notes') : ''}
+            `;
+          })()}
         </div>
 
         <!-- 8. Recent Diagnostic Reports -->
@@ -1238,32 +1796,40 @@ window.PatientsPage = (function() {
             <div class="card-title">${MedoraComponents.getIcon('diagnostic-orders')} Recent Diagnostic Reports</div>
             <button class="btn btn-secondary btn-sm" onclick="PatientsPage.switchPrimaryTab('records', 'labs')">All Reports</button>
           </div>
-          ${recentLabs.length === 0 ? `
-            <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No diagnostic reports available.</div>
-          ` : `
-            <table class="table" style="font-size: 12px;">
-              <thead>
-                <tr>
-                  <th>Test Name</th>
-                  <th>Order Date</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${recentLabs.map(l => `
-                  <tr>
-                    <td class="semibold">${l.testName || (l.tests && l.tests[0]) || 'Laboratory Panel'}</td>
-                    <td>${l.date || l.orderDate || '2026-11-20'}</td>
-                    <td>${MedoraComponents.renderBadge(l.status)}</td>
-                    <td>
-                      <button class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="MedoraActions.openDiagnosticReportModal('${l.id}')">View</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          `}
+          ${(() => {
+            const visibleLabs = recentLabs.concat((labGate.isCrossFacility && labGate.authorized) ? (labGate.externalItems || []) : []).slice(0, 4);
+            return `
+              ${visibleLabs.length === 0 && !(labGate.isCrossFacility && !labGate.authorized) ? `
+                <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No diagnostic reports available.</div>
+              ` : visibleLabs.length > 0 ? `
+                <table class="table" style="font-size: 12px;">
+                  <thead>
+                    <tr>
+                      <th>Test Name</th>
+                      <th>Order Date</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${visibleLabs.map(l => `
+                      <tr>
+                        <td class="semibold">${l.testName || (l.tests && l.tests[0]) || 'Laboratory Panel'}</td>
+                        <td>${l.date || l.orderDate || '2026-11-20'}</td>
+                        <td>${MedoraComponents.renderBadge(l.status)}</td>
+                        <td>
+                          ${String(l.id || '').startsWith('EXT-')
+                            ? `<span class="tag-chip" style="font-size:10.5px;">External Result</span>`
+                            : `<button class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="MedoraActions.openDiagnosticReportModal('${l.id}')">View</button>`}
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              ` : ''}
+              ${(labGate.isCrossFacility && !labGate.authorized) ? renderRestrictedExternalNotice(patient, 'Laboratory & Pathology') : ''}
+            `;
+          })()}
         </div>
 
         <!-- 9. Active Care Plans -->
@@ -1272,20 +1838,26 @@ window.PatientsPage = (function() {
             <div class="card-title">${MedoraComponents.getIcon('care-management')} Active Care Plans</div>
             <button class="btn btn-secondary btn-sm" onclick="PatientsPage.switchPrimaryTab('treatment', 'careplans')">View Plans</button>
           </div>
-          ${activeCarePlans.length === 0 ? `
-            <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">Not enrolled in any active disease management plans.</div>
-          ` : activeCarePlans.map(cp => `
-            <div style="padding: 10px 0; border-bottom: 1px solid var(--border-light);">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                <span class="semibold" style="font-size: 13px;">${cp.title}</span>
-                <span style="font-size: 11px; font-weight: 700; color: var(--mint-text);">${cp.progress}%</span>
-              </div>
-              <div class="progress-bar-container" style="height: 6px; margin-bottom: 6px;">
-                <div class="progress-bar-fill mint" style="width: ${cp.progress}%;"></div>
-              </div>
-              <div class="text-sub" style="font-size: 11px;">Lead: ${cp.assignedDoctor || 'Dr. Sarah Bennett'} · Goals: ${Array.isArray(cp.goals) ? cp.goals.slice(0, 2).join(', ') : (cp.goals || 'Clinical goals established')}</div>
-            </div>
-          `).join('')}
+          ${(() => {
+            const visiblePlans = activeCarePlans.concat((planGate.isCrossFacility && planGate.authorized) ? (planGate.externalItems || []) : []);
+            return `
+              ${visiblePlans.length === 0 && !(planGate.isCrossFacility && !planGate.authorized) ? `
+                <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">Not enrolled in any active disease management plans.</div>
+              ` : visiblePlans.map(cp => `
+                <div style="padding: 10px 0; border-bottom: 1px solid var(--border-light);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                    <span class="semibold" style="font-size: 13px;">${cp.title}</span>
+                    <span style="font-size: 11px; font-weight: 700; color: var(--mint-text);">${cp.progress}%</span>
+                  </div>
+                  <div class="progress-bar-container" style="height: 6px; margin-bottom: 6px;">
+                    <div class="progress-bar-fill mint" style="width: ${cp.progress}%;"></div>
+                  </div>
+                  <div class="text-sub" style="font-size: 11px;">Lead: ${cp.assignedDoctor || 'Dr. Sarah Bennett'} · Goals: ${Array.isArray(cp.goals) ? cp.goals.slice(0, 2).join(', ') : (cp.goals || 'Clinical goals established')}</div>
+                </div>
+              `).join('')}
+              ${(planGate.isCrossFacility && !planGate.authorized) ? renderRestrictedExternalNotice(patient, 'Treatment & Care Plans') : ''}
+            `;
+          })()}
         </div>
 
         <!-- 10. Current Care Program -->
@@ -1354,20 +1926,30 @@ window.PatientsPage = (function() {
             <div class="card-title">${MedoraComponents.getIcon('fileText')} Recent Clinical Documents</div>
             <button class="btn btn-secondary btn-sm" onclick="PatientsPage.switchPrimaryTab('documents')">Documents Desk</button>
           </div>
-          ${docs.length === 0 ? `
-            <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No uploaded documents found.</div>
-          ` : docs.map(d => `
-            <div style="padding: 10px 0; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
-              <div>
-                <div class="semibold" style="font-size: 12.5px;">${d.title}</div>
-                <div class="text-sub" style="font-size: 11px;">${d.category || 'General'} · ${d.fileType || (d.fileName ? d.fileName.split('.').pop().toUpperCase() : 'PDF')} (${d.fileSize || d.size || '1.2 MB'}) · ${d.uploadDate || '2026-10-15'}</div>
-              </div>
-              <div style="display:flex; gap:4px;">
-                <button class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="PatientsPage.previewDocument('${d.id}')">Preview</button>
-                <button class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="PatientsPage.downloadDocument('${d.id}')">Download</button>
-              </div>
-            </div>
-          `).join('')}
+          ${(() => {
+            const visibleDocs = docs.concat((docGate.isCrossFacility && docGate.authorized) ? (docGate.externalItems || []) : []).slice(0, 4);
+            return `
+              ${visibleDocs.length === 0 && !(docGate.isCrossFacility && !docGate.authorized) ? `
+                <div style="padding:20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No uploaded documents found.</div>
+              ` : visibleDocs.map(d => `
+                <div style="padding: 10px 0; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+                  <div>
+                    <div class="semibold" style="font-size: 12.5px;">${d.title}</div>
+                    <div class="text-sub" style="font-size: 11px;">${d.category || 'General'} · ${d.fileType || (d.fileName ? d.fileName.split('.').pop().toUpperCase() : 'PDF')} (${d.fileSize || d.size || '1.2 MB'}) · ${d.uploadDate || '2026-10-15'}</div>
+                  </div>
+                  <div style="display:flex; gap:4px;">
+                    ${String(d.id || '').startsWith('EXT-')
+                      ? `<span class="tag-chip" style="font-size:10.5px;">Authorized External</span>`
+                      : `
+                        <button class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="PatientsPage.previewDocument('${d.id}')">Preview</button>
+                        <button class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11px;" onclick="PatientsPage.downloadDocument('${d.id}')">Download</button>
+                      `}
+                  </div>
+                </div>
+              `).join('')}
+              ${(docGate.isCrossFacility && !docGate.authorized) ? renderRestrictedExternalNotice(patient, 'Clinical Progress Notes') : ''}
+            `;
+          })()}
         </div>
 
         <!-- 14. Consent Summary -->
@@ -1381,12 +1963,21 @@ window.PatientsPage = (function() {
               <span>General Medical Release:</span>
               ${MedoraComponents.renderBadge(patient.consentStatus || 'Approved')}
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11.5px;">
-              <div>• Clinical Notes: <strong style="color:var(--mint-text);">Authorized</strong></div>
-              <div>• Diagnostic Orders: <strong style="color:var(--mint-text);">Authorized</strong></div>
-              <div>• Prescriptions: <strong style="color:var(--mint-text);">Authorized</strong></div>
-              <div>• Behavioral Health: <strong style="color:#D97706;">Restricted</strong></div>
-            </div>
+            ${cfMeta ? `
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11.5px;">
+                <div>• Clinical Notes: <strong>${escapeHtml(getExternalGate(patient, 'clinicalNotes').status || 'Restricted')}</strong></div>
+                <div>• Diagnostic Orders: <strong>${escapeHtml(labGate.status || 'Restricted')}</strong></div>
+                <div>• Prescriptions: <strong>${escapeHtml(rxGate.status || 'Restricted')}</strong></div>
+                <div>• Treatment Plans: <strong>${escapeHtml(planGate.status || 'Restricted')}</strong></div>
+              </div>
+            ` : `
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11.5px;">
+                <div>• Clinical Notes: <strong style="color:var(--mint-text);">Authorized</strong></div>
+                <div>• Diagnostic Orders: <strong style="color:var(--mint-text);">Authorized</strong></div>
+                <div>• Prescriptions: <strong style="color:var(--mint-text);">Authorized</strong></div>
+                <div>• Behavioral Health: <strong style="color:#D97706;">Restricted</strong></div>
+              </div>
+            `}
           </div>
         </div>
       </div>
@@ -1438,6 +2029,17 @@ window.PatientsPage = (function() {
   }
 
   function renderMedicalHistoryTab(patient) {
+    const diagGate = getExternalGate(patient, 'diagnoses');
+    const rxGate = getExternalGate(patient, 'medications');
+    const notesGate = getExternalGate(patient, 'clinicalNotes');
+
+    const localConditions = diagGate.isCrossFacility ? (patient.diagnoses || []).map(d => typeof d === 'string' ? d : d.name) : (patient.conditions || []);
+    const visibleConditions = localConditions.concat((diagGate.isCrossFacility && diagGate.authorized) ? (diagGate.externalItems || []).map(d => `${d.description || d.name} (${d.code || ''})`) : []);
+
+    const localMeds = (patient.medications || []).filter(m => !rxGate.isCrossFacility || rxGate.authorized || m._localCreated);
+    const extMeds = (rxGate.isCrossFacility && rxGate.authorized) ? (rxGate.externalItems || []).map(r => ({ name: r.medication || r.name, dosage: r.dosage || '', route: r.route || 'Oral', freq: r.physician || 'External' })) : [];
+    const visibleMeds = localMeds.concat(extMeds);
+
     return `
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px;">
         <div class="card">
@@ -1445,13 +2047,14 @@ window.PatientsPage = (function() {
             <div class="card-title">${MedoraComponents.getIcon('activity')} Active Diagnoses & Chronic Conditions</div>
           </div>
           <ul style="list-style:none; padding:0; margin:0;">
-            ${(patient.conditions || []).map(c => `
+            ${visibleConditions.map(c => `
               <li style="padding:10px 0; border-bottom:1px solid var(--border-light); display:flex; justify-content:space-between; align-items:center;">
                 <span class="semibold" style="font-size:13px;">${c}</span>
                 <span class="badge badge-mint">Active</span>
               </li>
             `).join('')}
           </ul>
+          ${(diagGate.isCrossFacility && !diagGate.authorized) ? renderRestrictedExternalNotice(patient, 'Diagnoses & Problem List') : ''}
         </div>
 
         <div class="card">
@@ -1473,60 +2076,112 @@ window.PatientsPage = (function() {
             <div class="card-title">${MedoraComponents.getIcon('prescriptions')} Current Active Medications</div>
           </div>
           <ul style="list-style:none; padding:0; margin:0;">
-            ${(patient.medications || []).map(m => `
+            ${visibleMeds.map(m => `
               <li style="padding:10px 0; border-bottom:1px solid var(--border-light);">
                 <div class="semibold" style="font-size:13px;">${formatMedicationText(m)}</div>
                 <div class="text-sub">Maintenance regimen · Refill authorized</div>
               </li>
             `).join('')}
           </ul>
+          ${(rxGate.isCrossFacility && !rxGate.authorized) ? renderRestrictedExternalNotice(patient, 'Medications & Rx Orders') : ''}
         </div>
 
         <div class="card">
           <div class="card-header">
             <div class="card-title">${MedoraComponents.getIcon('fileText')} Family History & Social Determinants</div>
           </div>
-          <div style="font-size:12.5px; line-height:1.6; color:var(--text-primary);">
-            <p><strong>Cardiovascular:</strong> Paternal history of myocardial infarction at age 58. Maternal history of essential hypertension.</p>
-            <p><strong>Endocrine:</strong> Type 2 Diabetes Mellitus confirmed in maternal grandmother.</p>
-            <p><strong>Social History:</strong> Former smoker (quit 2018). Consumes 1-2 units alcohol weekly. High adherence to Mediterranean diet.</p>
-          </div>
+          ${(notesGate.isCrossFacility && !notesGate.authorized)
+            ? renderRestrictedExternalNotice(patient, 'Clinical Progress Notes')
+            : `
+              <div style="font-size:12.5px; line-height:1.6; color:var(--text-primary);">
+                <p><strong>Cardiovascular:</strong> Paternal history of myocardial infarction at age 58. Maternal history of essential hypertension.</p>
+                <p><strong>Endocrine:</strong> Type 2 Diabetes Mellitus confirmed in maternal grandmother.</p>
+                <p><strong>Social History:</strong> Former smoker (quit 2018). Consumes 1-2 units alcohol weekly. High adherence to Mediterranean diet.</p>
+              </div>
+            `}
         </div>
       </div>
     `;
   }
 
   function renderPreviousHistoryTab(patient) {
+    const pastAdmissions = MedoraStore.getPatientAdmissionHistory ? MedoraStore.getPatientAdmissionHistory(patient.id) : [];
+    const consultGate = getExternalGate(patient, 'consultations');
+
     return `
       <div class="card">
         <div class="card-header">
           <div class="card-title">${MedoraComponents.getIcon('history')} Previous Hospitalizations, Surgeries & Timeline</div>
         </div>
+        ${(consultGate.isCrossFacility && !consultGate.authorized) ? renderRestrictedExternalNotice(patient, 'Clinical Progress Notes') : ''}
         <div class="timeline" style="padding: 10px 0;">
-          <div style="border-left: 2px solid var(--border-color); padding-left: 18px; margin-left: 8px; position:relative; margin-bottom: 22px;">
-            <div style="position:absolute; left:-6px; top:0; width:10px; height:10px; border-radius:50%; background:var(--primary-btn);"></div>
-            <div style="font-weight:600; font-size:13px;">Inpatient Admission — Congestive Heart Failure Exacerbation</div>
-            <div class="text-sub" style="margin:2px 0 6px 0;">March 14, 2025 · St. Jude Medical Center Inpatient Cardiology</div>
-            <div style="font-size:12px; color:var(--text-secondary); line-height:1.4;">
-              Admitted with acute dyspnea and bilateral lower extremity pitting edema. IV diuresis initiated with Lasix 40mg BID. Stabilized and discharged on updated oral titration.
+          ${pastAdmissions.map(adm => `
+            <div style="border-left: 2px solid var(--border-color); padding-left: 18px; margin-left: 8px; position:relative; margin-bottom: 22px;">
+              <div style="position:absolute; left:-6px; top:0; width:10px; height:10px; border-radius:50%; background:var(--primary-btn);"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div style="font-weight:600; font-size:13px;">Previous Inpatient Admission (${adm.id}) — ${adm.reason}</div>
+                <span class="badge badge-neutral">Discharged</span>
+              </div>
+              <div class="text-sub" style="margin:2px 0 6px 0;">
+                Admitted: ${adm.admissionDateTime} · ${adm.facilityName} (${adm.ward}, ${adm.room || ''} Bed ${adm.bedNumber})
+                ${adm.dischargeSummary && adm.dischargeSummary.approvedAt ? ` · Clinical Discharge Approved: ${adm.dischargeSummary.approvedAt}` : ''}
+              </div>
+              ${adm.dischargeSummary ? `
+                <div style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:6px;">
+                  <strong>Final Diagnosis:</strong> ${adm.dischargeSummary.finalDiagnosis || adm.reason}<br/>
+                  <strong>Treatment Summary:</strong> ${adm.dischargeSummary.treatmentSummary || 'Inpatient stabilization completed.'}
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="PatientsPage.openHistoricalAdmissionModal('${patient.id}', '${adm.id}')">
+                  ${MedoraComponents.getIcon('fileText')} View Discharge Summary &amp; Admission Record
+                </button>
+              ` : ''}
             </div>
-          </div>
+          `).join('')}
 
-          <div style="border-left: 2px solid var(--border-color); padding-left: 18px; margin-left: 8px; position:relative; margin-bottom: 22px;">
-            <div style="position:absolute; left:-6px; top:0; width:10px; height:10px; border-radius:50%; background:var(--primary-btn);"></div>
-            <div style="font-weight:600; font-size:13px;">Surgical Encounter — Laparoscopic Cholecystectomy</div>
-            <div class="text-sub" style="margin:2px 0 6px 0;">October 22, 2021 · Metro General Hospital Outpatient Surgery</div>
-            <div style="font-size:12px; color:var(--text-secondary); line-height:1.4;">
-              Elective resection for symptomatic cholelithiasis. Uneventful postoperative recovery. Pathological evaluation confirmed benign chronic cholecystitis.
+          ${(!consultGate.isCrossFacility || consultGate.authorized) ? `
+            <div style="border-left: 2px solid var(--border-color); padding-left: 18px; margin-left: 8px; position:relative; margin-bottom: 22px;">
+              <div style="position:absolute; left:-6px; top:0; width:10px; height:10px; border-radius:50%; background:var(--primary-btn);"></div>
+              <div style="font-weight:600; font-size:13px;">Inpatient Admission — Congestive Heart Failure Exacerbation</div>
+              <div class="text-sub" style="margin:2px 0 6px 0;">March 14, 2025 · St. Jude Medical Center Inpatient Cardiology</div>
+              <div style="font-size:12px; color:var(--text-secondary); line-height:1.4;">
+                Admitted with acute dyspnea and bilateral lower extremity pitting edema. IV diuresis initiated with Lasix 40mg BID. Stabilized and discharged on updated oral titration.
+              </div>
             </div>
-          </div>
+
+            <div style="border-left: 2px solid var(--border-color); padding-left: 18px; margin-left: 8px; position:relative; margin-bottom: 22px;">
+              <div style="position:absolute; left:-6px; top:0; width:10px; height:10px; border-radius:50%; background:var(--primary-btn);"></div>
+              <div style="font-weight:600; font-size:13px;">Surgical Encounter — Laparoscopic Cholecystectomy</div>
+              <div class="text-sub" style="margin:2px 0 6px 0;">October 22, 2021 · Metro General Hospital Outpatient Surgery</div>
+              <div style="font-size:12px; color:var(--text-secondary); line-height:1.4;">
+                Elective resection for symptomatic cholelithiasis. Uneventful postoperative recovery. Pathological evaluation confirmed benign chronic cholecystitis.
+              </div>
+            </div>
+          ` : (pastAdmissions.length === 0 ? `<div style="padding: 12px 0; font-size: 12.5px; color: var(--text-secondary);">No local inpatient admissions recorded at ${MedoraStore.getActiveFacility().name}.</div>` : '')}
         </div>
       </div>
     `;
   }
 
   function renderProgressNotesTab(patient) {
-    const notes = MedoraStore.getProgressNotes(patient.id);
+    const notesGate = getExternalGate(patient, 'clinicalNotes');
+    const localNotes = MedoraStore.getProgressNotes(patient.id) || [];
+    const extNotes = (notesGate.isCrossFacility && notesGate.authorized)
+      ? (notesGate.externalItems || []).map(n => ({
+          id: n.id,
+          title: n.condition || 'External Facility Clinical Note',
+          author: n.author || notesGate.sourceFacilityName || 'Source Hospital Physician',
+          date: n.date || 'External',
+          encounterType: 'Authorized External Record',
+          status: 'Verified External',
+          soap: {
+            subjective: n.symptoms || n.response || 'External clinical summary.',
+            objective: n.observations || 'Recorded at source hospital.',
+            assessment: n.condition || 'External assessment.',
+            plan: n.response || 'Continuity of care plan.'
+          }
+        }))
+      : [];
+    const notes = localNotes.concat(extNotes);
 
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -1544,8 +2199,14 @@ window.PatientsPage = (function() {
         </div>
       </div>
 
+      ${(notesGate.isCrossFacility && !notesGate.authorized) ? `
+        <div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Clinical Progress Notes')}</div>
+      ` : ''}
+
       <div style="display:flex; flex-direction:column; gap:16px;">
-        ${notes.map(n => `
+        ${notes.length === 0 ? `
+          <div class="card" style="padding: 24px; text-align:center; color: var(--text-secondary); font-size: 13px;">No local progress notes documented at ${MedoraStore.getActiveFacility().name} yet.</div>
+        ` : notes.map(n => `
           <div class="card" style="padding:18px 20px;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
               <div>
@@ -1579,7 +2240,14 @@ window.PatientsPage = (function() {
   }
 
   function renderDiagnosesTab(patient) {
-    const list = patient.diagnoses || (patient.conditions || []).map(c => ({ name: c, icd: 'E11.9', status: 'Active', category: 'Chronic', date: '2025-06-12' }));
+    const diagGate = getExternalGate(patient, 'diagnoses');
+    const localDiag = diagGate.isCrossFacility
+      ? (patient.diagnoses || [])
+      : (patient.diagnoses || (patient.conditions || []).map(c => ({ name: c, icd: 'E11.9', status: 'Active', category: 'Chronic', date: '2025-06-12' })));
+    const extDiag = (diagGate.isCrossFacility && diagGate.authorized)
+      ? (diagGate.externalItems || []).map(d => ({ name: d.description || d.name, icd: d.code || d.icd || 'I25.10', status: d.status || 'Active', category: d.recordedAt || 'Authorized External', date: d.date || 'External' }))
+      : [];
+    const list = localDiag.concat(extDiag);
 
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -1591,6 +2259,8 @@ window.PatientsPage = (function() {
           ${MedoraComponents.getIcon('plus')} Add Diagnosis
         </button>
       </div>
+
+      ${(diagGate.isCrossFacility && !diagGate.authorized) ? `<div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Diagnoses & Problem List')}</div>` : ''}
 
       <div class="card" style="padding:0; overflow:hidden;">
         <table class="table">
@@ -1605,7 +2275,9 @@ window.PatientsPage = (function() {
             </tr>
           </thead>
           <tbody>
-            ${list.map(d => `
+            ${list.length === 0 ? `
+              <tr><td colspan="6" style="text-align:center; padding:28px; color:var(--text-secondary);">No diagnoses recorded in current hospital chart.</td></tr>
+            ` : list.map(d => `
               <tr>
                 <td class="semibold">${d.name}</td>
                 <td><span style="font-family:monospace; font-weight:600;">${d.icd || 'E11.9'}</span></td>
@@ -1665,7 +2337,12 @@ window.PatientsPage = (function() {
   }
 
   function renderMedicationHistoryTab(patient) {
-    const meds = (patient.medications || []).map(getMedicationObj);
+    const rxGate = getExternalGate(patient, 'medications');
+    const localMeds = (patient.medications || []).map(getMedicationObj).filter(m => !rxGate.isCrossFacility || rxGate.authorized || m._localCreated);
+    const extMeds = (rxGate.isCrossFacility && rxGate.authorized)
+      ? (rxGate.externalItems || []).map(r => ({ name: r.medication || r.name, dosage: r.dosage || 'Standard', route: r.route || 'Oral', freq: r.physician || 'External', status: r.status || 'Active' }))
+      : [];
+    const meds = localMeds.concat(extMeds);
 
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -1677,6 +2354,8 @@ window.PatientsPage = (function() {
           ${MedoraComponents.getIcon('plus')} New Prescription
         </button>
       </div>
+
+      ${(rxGate.isCrossFacility && !rxGate.authorized) ? `<div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Medications & Rx Orders')}</div>` : ''}
 
       <div class="card" style="padding:0; overflow:hidden;">
         <table class="table">
@@ -1712,6 +2391,17 @@ window.PatientsPage = (function() {
   }
 
   function renderProceduresTab(patient) {
+    const consultGate = getExternalGate(patient, 'consultations');
+    if (consultGate.isCrossFacility && !consultGate.authorized) {
+      return `
+        <div class="card" style="padding:18px 20px;">
+          <div class="card-header" style="margin-bottom: 8px;">
+            <div class="card-title">${MedoraComponents.getIcon('activity')} Surgical & Interventional Procedures</div>
+          </div>
+          ${renderRestrictedExternalNotice(patient, 'Clinical Progress Notes')}
+        </div>
+      `;
+    }
     const list = patient.procedures || [
       { name: 'Diagnostic Coronary Angiography', date: '2024-11-18', facility: 'St. Jude Cardiac Cath Lab', outcome: 'Normal patency, no high-grade stenosis' },
       { name: 'Diagnostic Colonoscopy', date: '2023-04-12', facility: 'Metro Endoscopy Center', outcome: 'Benign hyperplastic polyp removed' }
@@ -1785,7 +2475,9 @@ window.PatientsPage = (function() {
   }
 
   function renderLabsTab(patient) {
-    const labs = MedoraStore.getLabOrders().filter(l => l.patientId === patient.id);
+    const labGate = getExternalGate(patient, 'labs');
+    const localLabs = MedoraStore.getLabOrders().filter(l => l.patientId === patient.id);
+    const labs = localLabs.concat((labGate.isCrossFacility && labGate.authorized) ? (labGate.externalItems || []) : []);
 
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -1797,6 +2489,8 @@ window.PatientsPage = (function() {
           ${MedoraComponents.getIcon('plus')} Order Lab Test
         </button>
       </div>
+
+      ${(labGate.isCrossFacility && !labGate.authorized) ? `<div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Laboratory & Pathology')}</div>` : ''}
 
       <div class="card" style="padding:0; overflow:hidden;">
         <table class="table">
@@ -1818,10 +2512,12 @@ window.PatientsPage = (function() {
                 <td style="font-family:monospace; font-weight:600;">${l.id}</td>
                 <td class="semibold">${l.testName}</td>
                 <td>${l.date}</td>
-                <td><span class="tag-chip">${l.priority}</span></td>
+                <td><span class="tag-chip">${l.priority || 'Routine'}</span></td>
                 <td>${MedoraComponents.renderBadge(l.status)}</td>
                 <td style="text-align:right;">
-                  <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openDiagnosticReportModal('${l.id}')">View Results</button>
+                  ${String(l.id || '').startsWith('EXT-')
+                    ? `<span class="text-sub" style="font-size:11.5px;">${escapeHtml(l.summary || 'External Lab Result')}</span>`
+                    : `<button class="btn btn-secondary btn-sm" onclick="MedoraActions.openDiagnosticReportModal('${l.id}')">View Results</button>`}
                 </td>
               </tr>
             `).join('')}
@@ -1832,7 +2528,9 @@ window.PatientsPage = (function() {
   }
 
   function renderImagingTab(patient) {
-    const imaging = MedoraStore.getImagingReports().filter(i => i.patientId === patient.id);
+    const imgGate = getExternalGate(patient, 'imaging');
+    const localImaging = MedoraStore.getImagingReports().filter(i => i.patientId === patient.id);
+    const imaging = localImaging.concat((imgGate.isCrossFacility && imgGate.authorized) ? (imgGate.externalItems || []) : []);
 
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -1844,6 +2542,8 @@ window.PatientsPage = (function() {
           ${MedoraComponents.getIcon('plus')} Order Imaging Study
         </button>
       </div>
+
+      ${(imgGate.isCrossFacility && !imgGate.authorized) ? `<div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Laboratory & Pathology')}</div>` : ''}
 
       <div class="card" style="padding:0; overflow:hidden;">
         <table class="table">
@@ -1865,10 +2565,12 @@ window.PatientsPage = (function() {
                 <td style="font-family:monospace; font-weight:600;">${img.id}</td>
                 <td class="semibold">${img.modality} · ${img.procedure}</td>
                 <td>${img.date}</td>
-                <td class="truncate" style="max-width:260px;">${img.findings || 'Report available for review'}</td>
+                <td class="truncate" style="max-width:260px;">${img.findings || img.impression || 'Report available for review'}</td>
                 <td>${MedoraComponents.renderBadge(img.status)}</td>
                 <td style="text-align:right;">
-                  <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openDiagnosticReportModal('${img.id}')">View DICOM</button>
+                  ${String(img.id || '').startsWith('EXT-')
+                    ? `<span class="tag-chip" style="font-size:11px;">Authorized External</span>`
+                    : `<button class="btn btn-secondary btn-sm" onclick="MedoraActions.openDiagnosticReportModal('${img.id}')">View DICOM</button>`}
                 </td>
               </tr>
             `).join('')}
@@ -2330,26 +3032,37 @@ window.PatientsPage = (function() {
   }
 
   function renderRpmTab(patient) {
+    if (!MedoraStore.isRpmEnabled()) {
+      const facility = MedoraStore.getActiveFacility();
+      return `
+        <div class="card" style="padding: 28px 22px; text-align:center;">
+          <h3 style="font-size:15px; margin:0 0 6px 0;">Remote Patient Monitoring is not enabled for this facility.</h3>
+          <p class="text-sub" style="margin:0;">Active workspace: <strong>${facility.name}</strong>. Ongoing remote monitoring telemetry is managed separately in RPM-enabled facilities.</p>
+        </div>
+      `;
+    }
+
     const rpm = MedoraStore.getRemoteMonitoring().find(r => r.patientId === patient.id) || {
-      device: 'Cellular Blood Pressure & Pulse Monitor',
-      status: 'Connected',
-      battery: '88%',
-      lastSync: '18 minutes ago',
-      readings: [
-        { time: 'Today 08:30 AM', metric: 'Blood Pressure', value: '124/82 mmHg', alert: false },
-        { time: 'Yesterday 08:45 AM', metric: 'Blood Pressure', value: '126/84 mmHg', alert: false },
-        { time: '2026-02-18', metric: 'Blood Pressure', value: '138/88 mmHg', alert: true }
-      ]
+      device: 'Manual Entry (Primary Clinical Method)',
+      status: 'Active',
+      battery: 'N/A',
+      lastSync: 'No readings yet',
+      readings: []
     };
 
     return `
       <div class="card" style="padding: 22px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
           <div>
             <h2 style="font-size: 16px; margin: 0;">Remote Patient Monitoring (RPM) Telemetry</h2>
-            <div class="text-sub">Device status: <strong>${rpm.device || 'Cellular Monitor'}</strong> · Battery: ${rpm.battery || '92%'} · Last Synced: ${rpm.lastSync || 'Today'}</div>
+            <div class="text-sub">Enrollment: <strong>${rpm.enrollmentId || rpm.id || 'New Manual RPM'}</strong> · Method/Device: <strong>${rpm.device || 'Manual Entry'}</strong> · Last Synced: ${rpm.lastSync || 'Today'}</div>
           </div>
-          <span class="badge badge-mint">${rpm.status || 'Active Stream'}</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="badge badge-mint">${rpm.status || 'Active'}</span>
+            <button class="btn btn-primary btn-sm" onclick="RemoteMonitoringPage.openAddManualReadingModal('${patient.id}', '${rpm.enrollmentId || rpm.id || ''}', () => MedoraRouter.handleRouteChange())">
+              ${MedoraComponents.getIcon('plus')} Add Manual Reading
+            </button>
+          </div>
         </div>
 
         <table class="table">
@@ -2358,18 +3071,33 @@ window.PatientsPage = (function() {
               <th>Timestamp</th>
               <th>Transmitted Metric</th>
               <th>Recorded Value</th>
+              <th>Source</th>
+              <th>Recorded By</th>
               <th>Clinical Status</th>
               <th style="text-align: right;">Action</th>
             </tr>
           </thead>
           <tbody>
-            ${(rpm.readings || []).map(r => `
+            ${(rpm.readings || []).length === 0 ? `
               <tr>
-                <td class="semibold">${r.time}</td>
-                <td>${r.metric}</td>
-                <td><strong>${r.value}</strong></td>
+                <td colspan="7" style="text-align:center; padding:24px; color:var(--text-secondary);">No RPM readings recorded yet. Use <strong>Add Manual Reading</strong> above to log the initial patient reading.</td>
+              </tr>
+            ` : (rpm.readings || []).map(r => `
+              <tr>
+                <td class="semibold">${r.time || r.date}</td>
+                <td>${r.metric || r.vitalType}</td>
+                <td><strong>${r.value || r.current}</strong></td>
                 <td>
-                  <span class="badge ${r.alert ? 'badge-warning' : 'badge-mint'}">${r.alert ? 'Threshold Exceeded' : 'Normal Range'}</span>
+                  ${(r.source || r.dataSource) === 'Manual Entry'
+                    ? `<span class="badge badge-neutral">Manual Entry</span>`
+                    : `<span class="text-sub">${r.source || r.dataSource || 'Telemetry'}</span>`}
+                </td>
+                <td class="text-sub">
+                  <div>${r.recordedBy || 'Automated Sync'}</div>
+                  ${r.notes ? `<div style="font-size:11px;">${r.notes}</div>` : ''}
+                </td>
+                <td>
+                  <span class="badge ${r.alert ? 'badge-warning' : 'badge-mint'}">${r.alert ? (r.clinicalStatus || 'Threshold Exceeded') : 'Normal Range'}</span>
                 </td>
                 <td style="text-align: right;">
                   <button class="btn btn-secondary btn-sm" onclick="MedoraComponents.showToast('Reading acknowledged.', 'success')">Acknowledge</button>
@@ -2423,7 +3151,22 @@ window.PatientsPage = (function() {
   }
 
   function renderPrescriptionsTab(patient) {
-    const prescriptions = MedoraStore.getPrescriptions().filter(p => p.patientId === patient.id);
+    const rxGate = getExternalGate(patient, 'medications');
+    const localPrescriptions = MedoraStore.getPrescriptions().filter(p => p.patientId === patient.id);
+    const extPrescriptions = (rxGate.isCrossFacility && rxGate.authorized)
+      ? (rxGate.externalItems || []).map(r => ({
+          id: r.rxCode || r.id,
+          medication: r.medication || r.name,
+          dosage: r.dosage || 'Standard',
+          route: r.route || 'Oral',
+          quantity: 30,
+          refills: 1,
+          date: r.date || 'External',
+          status: r.status || 'Active',
+          isExternal: true
+        }))
+      : [];
+    const prescriptions = localPrescriptions.concat(extPrescriptions);
 
     return `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -2435,6 +3178,8 @@ window.PatientsPage = (function() {
           ${MedoraComponents.getIcon('plus')} Create Prescription
         </button>
       </div>
+
+      ${(rxGate.isCrossFacility && !rxGate.authorized) ? `<div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Medications & Rx Orders')}</div>` : ''}
 
       <div class="card" style="padding:0; overflow:hidden;">
         <table class="table">
@@ -2461,12 +3206,45 @@ window.PatientsPage = (function() {
                 <td>${rx.date}</td>
                 <td>${MedoraComponents.renderBadge(rx.status)}</td>
                 <td style="text-align:right;">
-                  <button class="btn btn-secondary btn-sm" onclick="MedoraActions.printPrescription('${rx.id}')">Print Rx</button>
+                  ${rx.isExternal
+                    ? `<span class="tag-chip" style="font-size:11px;">Authorized External</span>`
+                    : `<button class="btn btn-secondary btn-sm" onclick="MedoraActions.printPrescription('${rx.id}')">Print Rx</button>`}
                 </td>
               </tr>
             `).join('')}
           </tbody>
         </table>
+      </div>
+    `;
+  }
+
+  function renderCarePlansTab(patient) {
+    const planGate = getExternalGate(patient, 'treatmentPlans');
+    const localPlans = MedoraStore.getCarePlans().filter(cp => cp.patientId === patient.id);
+    const plans = localPlans.concat((planGate.isCrossFacility && planGate.authorized) ? (planGate.externalItems || []) : []);
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div>
+          <h2 style="font-size:16px; margin:0;">Clinical Treatment &amp; Care Plans</h2>
+          <div class="text-sub">Longitudinal care pathways, therapeutic milestones, and follow-up goals</div>
+        </div>
+      </div>
+      ${(planGate.isCrossFacility && !planGate.authorized) ? `<div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Treatment & Care Plans')}</div>` : ''}
+      <div class="card" style="padding: 18px 20px;">
+        ${plans.length === 0 ? `
+          <div style="padding: 20px 0; text-align:center; color:var(--text-secondary); font-size:12.5px;">No active treatment or care plans recorded in this facility.</div>
+        ` : plans.map(cp => `
+          <div style="padding: 12px 0; border-bottom: 1px solid var(--border-light);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span class="semibold" style="font-size:13.5px;">${escapeHtml(cp.title)}</span>
+              <span class="badge badge-neutral">${cp.progress || 0}% Complete</span>
+            </div>
+            <div class="text-sub" style="font-size:12px;">
+              Lead: ${escapeHtml(cp.assignedDoctor || 'Dr. Sarah Bennett')} · Goals: ${Array.isArray(cp.goals) ? cp.goals.map(escapeHtml).join(', ') : escapeHtml(cp.goals || 'Clinical goals established')}
+            </div>
+          </div>
+        `).join('')}
       </div>
     `;
   }
@@ -2511,25 +3289,35 @@ window.PatientsPage = (function() {
 
   function renderTasksTab(patient) {
     const tasks = MedoraStore.getTasks().filter(t => t.patientId === patient.id);
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
 
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
         <div>
-          <h2 style="font-size:16px; margin:0;">Patient-Specific Clinical Tasks</h2>
-          <div class="text-sub">Multidisciplinary delegations, lab reviews, and nursing actions</div>
+          <h2 style="font-size:16px; margin:0;">Patient-Specific Clinical &amp; Nursing Tasks</h2>
+          <div class="text-sub">Authorized nursing assignments, surgery prep, and multidisciplinary clinical tasks</div>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="MedoraActions.openCreateTaskModal('${patient.id}')">
-          ${MedoraComponents.getIcon('plus')} Assign New Task
-        </button>
+        <div style="display:flex; gap:8px;">
+          ${!isPrivate ? `
+            <button class="btn btn-primary btn-sm" onclick="MedoraActions.openAssignNursingTaskModal('${patient.id}')">
+              ${MedoraComponents.getIcon('plus')} Assign Nursing Task
+            </button>
+          ` : `
+            <button class="btn btn-primary btn-sm" onclick="MedoraActions.openCreateTaskModal('${patient.id}')">
+              ${MedoraComponents.getIcon('plus')} Assign New Task
+            </button>
+          `}
+        </div>
       </div>
 
       <div class="card" style="padding:0; overflow:hidden;">
         <table class="table">
           <thead>
             <tr>
-              <th>Task Description</th>
+              <th>Task Title</th>
+              <th>Task Type</th>
+              <th>Assigned To</th>
               <th>Priority</th>
-              <th>Assigned Role</th>
               <th>Due Date</th>
               <th>Status</th>
               <th style="text-align:right;">Action</th>
@@ -2537,19 +3325,25 @@ window.PatientsPage = (function() {
           </thead>
           <tbody>
             ${tasks.length === 0 ? `
-              <tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-secondary);">No outstanding tasks for this patient.</td></tr>
-            ` : tasks.map(t => `
+              <tr><td colspan="7" style="text-align:center; padding:30px; color:var(--text-secondary);">No outstanding tasks for this patient.</td></tr>
+            ` : tasks.map(t => {
+              const overdue = MedoraStore.isTaskOverdue && MedoraStore.isTaskOverdue(t);
+              return `
               <tr>
-                <td class="semibold">${t.title}</td>
-                <td><span class="badge ${t.priority === 'High' ? 'badge-critical' : 'badge-neutral'}">${t.priority}</span></td>
-                <td>${t.role || 'Primary Physician'}</td>
-                <td>${t.dueDate}</td>
-                <td>${MedoraComponents.renderBadge(t.status)}</td>
+                <td class="semibold">${t.taskTitle || t.title}</td>
+                <td><span class="tag-chip">${t.taskType || t.role || 'Clinical Task'}</span></td>
+                <td>${t.assignedToNurseName || t.assignee || 'Primary Physician'}</td>
+                <td>${MedoraComponents.renderBadge(t.priority)}</td>
+                <td>${t.dueDate}${t.dueTime ? ' · ' + t.dueTime : ''}</td>
+                <td>
+                  ${MedoraComponents.renderBadge(t.status)}
+                  ${overdue ? `<span class="badge badge-critical" style="font-size:10px; margin-left:4px;">Overdue</span>` : ''}
+                </td>
                 <td style="text-align:right;">
-                  <button class="btn btn-secondary btn-sm" onclick="MedoraComponents.showToast('Task status updated.', 'success')">Complete</button>
+                  <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openNursingTaskDetailsModal('${t.id}')">View Details</button>
                 </td>
               </tr>
-            `).join('')}
+            `;}).join('')}
           </tbody>
         </table>
       </div>
@@ -2560,7 +3354,102 @@ window.PatientsPage = (function() {
   // 8. TAB 6: DOCUMENTS WORKSPACE
   // =========================================================================
   function renderDocumentsWorkspace(patient) {
-    return renderDocumentManagementTab(patient);
+    const activeSub = currentSecondaryTabs.documents || 'all';
+    const allDocs = MedoraStore.getPatientDocuments(patient.id) || [];
+
+    return `
+      <div class="sub-tabs-header" style="margin-bottom: 20px;">
+        <button class="sub-tab-btn ${activeSub === 'all' ? 'active' : ''}" data-subtab="documents:all">All Documents (${allDocs.length})</button>
+        <button class="sub-tab-btn ${activeSub === 'notes' ? 'active' : ''}" data-subtab="documents:notes">Medical & Notes</button>
+        <button class="sub-tab-btn ${activeSub === 'labs' ? 'active' : ''}" data-subtab="documents:labs">Lab & Diagnostic</button>
+        <button class="sub-tab-btn ${activeSub === 'imaging' ? 'active' : ''}" data-subtab="documents:imaging">Imaging Scans</button>
+        <button class="sub-tab-btn ${activeSub === 'consent' ? 'active' : ''}" data-subtab="documents:consent">Consent Forms</button>
+      </div>
+
+      <div id="subtab-content">
+        ${renderDocumentManagementTab(patient)}
+      </div>
+    `;
+  }
+
+  function renderDocumentManagementTab(patient) {
+    const activeSub = currentSecondaryTabs.documents || 'all';
+    const docGate = getExternalGate(patient, 'documents');
+    const localDocs = MedoraStore.getPatientDocuments(patient.id) || [];
+    const docs = localDocs.concat((docGate.isCrossFacility && docGate.authorized) ? (docGate.externalItems || []) : []);
+
+    const filtered = docs.filter(d => {
+      if (activeSub === 'all') return true;
+      const cat = String(d.category || '').toLowerCase();
+      if (activeSub === 'notes') return cat.includes('medical') || cat.includes('note') || cat.includes('letter') || cat.includes('discharge');
+      if (activeSub === 'labs') return cat.includes('lab') || cat.includes('diagnostic') || cat.includes('attachment');
+      if (activeSub === 'imaging') return cat.includes('imag') || cat.includes('scan') || cat.includes('ecg');
+      if (activeSub === 'consent') return cat.includes('consent');
+      return true;
+    });
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 style="font-size:16px; margin:0;">Patient Clinical Documents & Records</h2>
+          <div class="text-sub">Electronic health record attachments, specialist letters, and signed consent documents</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="PatientsPage.openUploadDocModal('${escapeHtml(patient.id)}')">
+          ${MedoraComponents.getIcon('plus')} Upload Document
+        </button>
+      </div>
+
+      ${(docGate.isCrossFacility && !docGate.authorized) ? `<div style="margin-bottom: 14px;">${renderRestrictedExternalNotice(patient, 'Clinical Progress Notes')}</div>` : ''}
+
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Document ID</th>
+                <th>Document Title & File</th>
+                <th>Category</th>
+                <th>Format / Size</th>
+                <th>Uploaded Date</th>
+                <th>Uploaded By</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.length === 0 ? `
+                <tr><td colspan="7" style="text-align:center; padding:32px; color:var(--text-secondary);">No clinical documents found in this category.</td></tr>
+              ` : filtered.map(d => {
+                const fileExt = d.fileType || (d.fileName ? d.fileName.split('.').pop().toUpperCase() : 'PDF');
+                const sizeText = d.fileSize || d.size || '1.0 MB';
+                const titleText = d.title || d.name || 'Clinical Document';
+                return `
+                  <tr>
+                    <td style="font-family:monospace; font-weight:600; font-size:12px;">${escapeHtml(d.id || 'DOC-001')}</td>
+                    <td>
+                      <div class="semibold hover-link" style="cursor:pointer; font-size:13px;" onclick="PatientsPage.previewDocument('${escapeHtml(d.id)}')">
+                        ${escapeHtml(titleText)}
+                      </div>
+                      <div class="text-sub" style="font-size:11px;">${escapeHtml(d.fileName || (titleText.replace(/\s+/g, '_') + '.pdf'))}${d.description ? ' · ' + escapeHtml(d.description) : ''}</div>
+                    </td>
+                    <td><span class="badge badge-neutral" style="font-size:11px;">${escapeHtml(d.category || 'Medical Documents')}</span></td>
+                    <td><span class="tag-chip" style="font-size:11px; font-weight:600;">${escapeHtml(fileExt)}</span> <span class="text-sub" style="font-size:11px;">(${escapeHtml(sizeText)})</span></td>
+                    <td class="text-sub" style="font-size:12px;">${escapeHtml(d.uploadDate || '2026-10-15')}</td>
+                    <td class="text-sub" style="font-size:12px;">${escapeHtml(d.uploadedBy || 'Dr. Sarah Bennett')}</td>
+                    <td style="text-align:right;">
+                      <div style="display:flex; align-items:center; justify-content:flex-end; gap:6px;">
+                        <button class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:11px;" onclick="PatientsPage.previewDocument('${escapeHtml(d.id)}')">Preview</button>
+                        <button class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:11px;" onclick="PatientsPage.downloadDocument('${escapeHtml(d.id)}')">Download</button>
+                        <button class="btn btn-secondary btn-sm" style="padding:3px 8px; font-size:11px; color:var(--critical);" onclick="PatientsPage.deleteDocument('${escapeHtml(patient.id)}', '${escapeHtml(d.id)}')">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
   }
 
   // =========================================================================
@@ -2568,7 +3457,7 @@ window.PatientsPage = (function() {
   // =========================================================================
   function renderFollowupsWorkspace(patient) {
     const activeSub = currentSecondaryTabs.followups || 'upcoming';
-    const allFollowUps = MedoraStore.getFollowUps(patient.id);
+    const allFollowUps = MedoraStore.getFollowUps(patient.id) || [];
     const upcoming = allFollowUps.filter(f => f.status !== 'Completed');
     const completed = allFollowUps.filter(f => f.status === 'Completed');
 
@@ -2582,6 +3471,126 @@ window.PatientsPage = (function() {
 
       <div id="subtab-content">
         ${renderFollowUpsTab(patient)}
+      </div>
+    `;
+  }
+
+  function renderFollowUpsTab(patient) {
+    const activeSub = currentSecondaryTabs.followups || 'upcoming';
+    const allFollowUps = MedoraStore.getFollowUps(patient.id) || [];
+
+    const headerHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 style="font-size:16px; margin:0;">Clinical Follow-up Surveillance & Recall</h2>
+          <div class="text-sub">Longitudinal care checkpoints, post-visit evaluations, and overdue recall tracking</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="PatientsPage.openAddFollowUpModal('${escapeHtml(patient.id)}')">
+          ${MedoraComponents.getIcon('plus')} Schedule Follow-up
+        </button>
+      </div>
+    `;
+
+    if (activeSub === 'notes') {
+      return `
+        ${headerHtml}
+        ${allFollowUps.length === 0 ? `
+          <div class="card" style="padding:32px; text-align:center; color:var(--text-secondary);">No clinical follow-up notes recorded for this patient.</div>
+        ` : allFollowUps.map(f => {
+          const targetDate = f.dueDate || f.followUpDate || f.date || 'Scheduled';
+          const noteText = f.followUpNotes || f.notes || f.completedNotes || f.reason || 'Follow-up monitoring and adherence review.';
+          return `
+            <div class="card" style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; border-bottom:1px solid var(--border-light); padding-bottom:8px;">
+                <div>
+                  <strong style="font-size:13.5px;">${escapeHtml(f.type || 'Clinical Follow-up')}</strong>
+                  <span class="text-sub" style="margin-left:8px; font-size:11.5px;">ID: <span style="font-family:monospace;">${escapeHtml(f.id || 'FLP')}</span> · Target: ${escapeHtml(targetDate)}</span>
+                </div>
+                ${MedoraComponents.renderBadge(f.status || 'Scheduled')}
+              </div>
+              <div style="font-size:12.5px; line-height:1.6; color:var(--text-primary); display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div><strong>Clinical Objective:</strong> ${escapeHtml(f.reason || 'Routine surveillance')}</div>
+                <div><strong>Condition Status:</strong> ${escapeHtml(f.condition || 'Stable')}</div>
+                <div><strong>Treatment Response:</strong> ${escapeHtml(f.treatmentResponse || 'Tolerating prescribed regimen well')}</div>
+                <div><strong>Medication Review:</strong> ${escapeHtml(f.medicationReview || 'Continue current dosages')}</div>
+              </div>
+              <div style="margin-top:10px; padding:10px 12px; background:#F9FAFB; border:1px solid var(--border-light); border-radius:6px; font-size:12px;">
+                <strong>Physician Follow-up Notes:</strong> ${escapeHtml(noteText)}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    let list = [];
+    let emptyMsg = 'No follow-up records found.';
+    if (activeSub === 'upcoming') {
+      list = allFollowUps.filter(f => f.status !== 'Completed');
+      emptyMsg = 'No upcoming follow-up appointments scheduled for this patient.';
+    } else if (activeSub === 'completed') {
+      list = allFollowUps.filter(f => f.status === 'Completed');
+      emptyMsg = 'No completed follow-up records found for this patient.';
+    } else if (activeSub === 'missed') {
+      list = allFollowUps.filter(f => {
+        const d = f.dueDate || f.followUpDate || f.date || '';
+        return f.status === 'Missed' || f.status === 'Overdue' || (f.status !== 'Completed' && d && d < '2026-11-30');
+      });
+      emptyMsg = 'No missed or overdue follow-ups recorded.';
+    }
+
+    return `
+      ${headerHtml}
+      <div class="card" style="padding:0; overflow:hidden;">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Follow-up ID</th>
+                <th>Target Date & Time</th>
+                <th>Follow-up Type</th>
+                <th>Clinical Reason / Objective</th>
+                <th>Condition</th>
+                <th>Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.length === 0 ? `
+                <tr><td colspan="7" style="text-align:center; padding:32px; color:var(--text-secondary);">${emptyMsg}</td></tr>
+              ` : list.map(f => {
+                const targetDate = f.dueDate || f.followUpDate || f.date || '2026-12-05';
+                const targetTime = f.followUpTime || f.time || '10:00 AM';
+                const isDone = f.status === 'Completed';
+                return `
+                  <tr>
+                    <td style="font-family:monospace; font-weight:600; font-size:12px;">${escapeHtml(f.id || 'FLP-201')}</td>
+                    <td>
+                      <div class="semibold" style="font-size:12.5px;">${escapeHtml(targetDate)}</div>
+                      <div class="text-sub" style="font-size:11px;">${escapeHtml(targetTime)}</div>
+                    </td>
+                    <td><span class="tag-chip" style="font-size:11px;">${escapeHtml(f.type || 'Clinical Follow-up')}</span></td>
+                    <td style="font-size:12.5px; max-width:260px;">
+                      <div class="semibold">${escapeHtml(f.reason || 'Routine Chronic Care Review')}</div>
+                      ${(f.followUpNotes || f.notes) ? `<div class="text-sub" style="font-size:11px;">${escapeHtml(f.followUpNotes || f.notes)}</div>` : ''}
+                    </td>
+                    <td style="font-size:12px;">${escapeHtml(f.condition || 'Stable')}</td>
+                    <td>${MedoraComponents.renderBadge(f.status || 'Scheduled')}</td>
+                    <td style="text-align:right;">
+                      ${isDone ? `
+                        <span class="text-sub" style="font-size:11.5px; font-weight:500;">Completed</span>
+                      ` : `
+                        <button class="btn btn-mint btn-sm" style="padding:3px 10px; font-size:11.5px;" onclick="PatientsPage.completeFollowUp('${escapeHtml(f.id)}', '${escapeHtml(patient.id)}')">
+                          ${MedoraComponents.getIcon('check')} Complete
+                        </button>
+                      `}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }
@@ -2612,15 +3621,27 @@ window.PatientsPage = (function() {
 
       <!-- Consent Status Overview -->
       <div class="card" style="margin-bottom: 20px; padding: 18px 22px;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <div>
-            <div style="font-weight: 600; font-size: 14px;">Overall General Medical Consent: ${patient.consentStatus || 'Approved'}</div>
-            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Granted during intake registration at St. Jude Medical Center.</div>
-          </div>
-          <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('consent-management?patientId=${patient.id}')">
-            ${MedoraComponents.getIcon('consent')} Audit Logs
-          </button>
-        </div>
+        ${(() => {
+          const cRec = (MedoraStore.getConsentRecords() || []).find(cr => cr.patientId === patient.id);
+          const methodLabel = (cRec && cRec.consentMethod) || ((patient.consentStatus || 'Approved') === 'Approved' ? 'Digital Consent' : 'Pending Digital Acceptance');
+          const channelLabel = (cRec && cRec.consentChannel) || 'Medora Patient Portal';
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div style="font-weight: 600; font-size: 14px;">Overall General Medical Consent: ${patient.consentStatus || 'Approved'}</div>
+                  <span class="badge badge-mint">${methodLabel}</span>
+                </div>
+                <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">
+                  Captured via ${channelLabel} at ${MedoraStore.getActiveFacility().name}${(cRec && cRec.digitalAcceptedAt) ? ` (${cRec.digitalAcceptedAt})` : ''}.
+                </div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('consent-management?patientId=${patient.id}')">
+                ${MedoraComponents.getIcon('consent')} Audit Logs
+              </button>
+            </div>
+          `;
+        })()}
       </div>
 
       <!-- Category Permissions Table -->
@@ -2636,34 +3657,66 @@ window.PatientsPage = (function() {
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td class="semibold">Demographics & Insurance Basic</td>
-              <td>HIPAA Treatment, Payment & Operations</td>
-              <td><span class="badge badge-mint">Authorized</span></td>
-              <td>Permanent</td>
-              <td style="text-align: right;"><span class="text-sub">Active</span></td>
-            </tr>
-            <tr>
-              <td class="semibold">Clinical Notes & Encounter Records</td>
-              <td>General Outpatient Electronic Release</td>
-              <td><span class="badge badge-mint">Authorized</span></td>
-              <td>Annual Renewal (2027)</td>
-              <td style="text-align: right;"><span class="text-sub">Active</span></td>
-            </tr>
-            <tr>
-              <td class="semibold">Diagnostic Orders & Laboratory Results</td>
-              <td>Diagnostic Sharing Release</td>
-              <td><span class="badge badge-mint">Authorized</span></td>
-              <td>Annual Renewal (2027)</td>
-              <td style="text-align: right;"><span class="text-sub">Active</span></td>
-            </tr>
-            <tr>
-              <td class="semibold">Prescriptions & Medication Ledgers</td>
-              <td>E-Prescribing & Pharmacy Data Network</td>
-              <td><span class="badge badge-mint">Authorized</span></td>
-              <td>Annual Renewal (2027)</td>
-              <td style="text-align: right;"><span class="text-sub">Active</span></td>
-            </tr>
+            ${(() => {
+              const cfMeta = MedoraStore.getCrossFacilityOverviewMeta ? MedoraStore.getCrossFacilityOverviewMeta(patient) : null;
+              const notesStatus = cfMeta ? (getExternalGate(patient, 'clinicalNotes').status || 'Restricted') : 'Authorized';
+              const labsStatus = cfMeta ? (getExternalGate(patient, 'labs').status || 'Restricted') : 'Authorized';
+              const rxStatus = cfMeta ? (getExternalGate(patient, 'medications').status || 'Restricted') : 'Authorized';
+              const diagStatus = cfMeta ? (getExternalGate(patient, 'diagnoses').status || 'Restricted') : 'Authorized';
+              return `
+                <tr>
+                  <td class="semibold">Demographics & Insurance Basic</td>
+                  <td>HIPAA Treatment, Payment & Operations</td>
+                  <td><span class="badge badge-mint">Authorized</span></td>
+                  <td>Permanent</td>
+                  <td style="text-align: right;"><span class="text-sub">Active</span></td>
+                </tr>
+                <tr>
+                  <td class="semibold">Clinical Notes & Encounter Records</td>
+                  <td>${cfMeta ? 'Cross-Facility External Release' : 'General Outpatient Electronic Release'}</td>
+                  <td>${cfMeta ? MedoraComponents.renderBadge(notesStatus) : '<span class="badge badge-mint">Authorized</span>'}</td>
+                  <td>${cfMeta ? escapeHtml(cfMeta.consentValidity) : 'Annual Renewal (2027)'}</td>
+                  <td style="text-align: right;">
+                    ${cfMeta && notesStatus !== 'Approved'
+                      ? `<button class="btn btn-secondary btn-sm" onclick="PatientsPage.openRequestAccessModal('${patient.id}', 'Clinical Progress Notes')">Request Access</button>`
+                      : `<span class="text-sub">Active</span>`}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="semibold">Diagnoses & Problem List</td>
+                  <td>${cfMeta ? 'Cross-Facility External Release' : 'General Medical Release'}</td>
+                  <td>${cfMeta ? MedoraComponents.renderBadge(diagStatus) : '<span class="badge badge-mint">Authorized</span>'}</td>
+                  <td>${cfMeta ? escapeHtml(cfMeta.consentValidity) : 'Annual Renewal (2027)'}</td>
+                  <td style="text-align: right;">
+                    ${cfMeta && diagStatus !== 'Approved'
+                      ? `<button class="btn btn-secondary btn-sm" onclick="PatientsPage.openRequestAccessModal('${patient.id}', 'Diagnoses & Problem List')">Request Access</button>`
+                      : `<span class="text-sub">Active</span>`}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="semibold">Diagnostic Orders & Laboratory Results</td>
+                  <td>Diagnostic Sharing Release</td>
+                  <td>${cfMeta ? MedoraComponents.renderBadge(labsStatus) : '<span class="badge badge-mint">Authorized</span>'}</td>
+                  <td>${cfMeta ? escapeHtml(cfMeta.consentValidity) : 'Annual Renewal (2027)'}</td>
+                  <td style="text-align: right;">
+                    ${cfMeta && labsStatus !== 'Approved'
+                      ? `<button class="btn btn-secondary btn-sm" onclick="PatientsPage.openRequestAccessModal('${patient.id}', 'Laboratory & Pathology')">Request Access</button>`
+                      : `<span class="text-sub">Active</span>`}
+                  </td>
+                </tr>
+                <tr>
+                  <td class="semibold">Prescriptions & Medication Ledgers</td>
+                  <td>E-Prescribing & Pharmacy Data Network</td>
+                  <td>${cfMeta ? MedoraComponents.renderBadge(rxStatus) : '<span class="badge badge-mint">Authorized</span>'}</td>
+                  <td>${cfMeta ? escapeHtml(cfMeta.consentValidity) : 'Annual Renewal (2027)'}</td>
+                  <td style="text-align: right;">
+                    ${cfMeta && rxStatus !== 'Approved'
+                      ? `<button class="btn btn-secondary btn-sm" onclick="PatientsPage.openRequestAccessModal('${patient.id}', 'Medications & Rx Orders')">Request Access</button>`
+                      : `<span class="text-sub">Active</span>`}
+                  </td>
+                </tr>
+              `;
+            })()}
             <tr style="background: #FFFDF7;">
               <td class="semibold">Billing, Claims & Financial History</td>
               <td>Financial Privacy Release</td>
@@ -2732,6 +3785,10 @@ window.PatientsPage = (function() {
                                     sub === 'tasks' ? renderTasksTab(patient) :
                                     sub === 'referrals' ? renderReferralsTab(patient) :
                                     renderPrescriptionsTab(patient);
+            } else if (prim === 'documents') {
+              workspace.innerHTML = renderDocumentManagementTab(patient);
+            } else if (prim === 'followups') {
+              workspace.innerHTML = renderFollowUpsTab(patient);
             }
           }
         }
@@ -3000,55 +4057,12 @@ window.PatientsPage = (function() {
   }
 
   function openRequestAccessModal(patientId, preselectedCategory = '') {
-    const patient = MedoraStore.getPatientById(patientId);
-    if (!patient) return;
-
-    MedoraComponents.openModal({
-      title: `Request Additional Patient Data Access — ${patient.name}`,
-      bodyHtml: `
-        <form id="request-access-form">
-          <div class="form-group" style="margin-bottom:12px;">
-            <label class="form-label">Patient</label>
-            <input type="text" class="form-control" value="${patient.name} (${patient.id})" readonly style="background:#F9FAFB;" />
-          </div>
-          <div class="form-group" style="margin-bottom:12px;">
-            <label class="form-label">Restricted Information Category <span class="required">*</span></label>
-            <select class="form-control" id="req-category" required>
-              <option value="Billing, Claims & Financial History" ${preselectedCategory.includes('Billing') ? 'selected' : ''}>Billing, Claims & Financial History</option>
-              <option value="Behavioral Health & Psychotherapy Notes" ${preselectedCategory.includes('Behavioral') ? 'selected' : ''}>Behavioral Health & Psychotherapy Notes</option>
-              <option value="Substance Use Disorder Treatment (42 CFR Part 2)">Substance Use Disorder Treatment (42 CFR Part 2)</option>
-              <option value="Genetic Testing & Family Pedigree Scans">Genetic Testing & Family Pedigree Scans</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin-bottom:12px;">
-            <label class="form-label">Clinical Justification & Necessity <span class="required">*</span></label>
-            <textarea class="form-control" id="req-justification" rows="3" placeholder="Provide physician rationale for accessing restricted categories..." required>Required for comprehensive multidisciplinary care coordination and medication safety reconciliation.</textarea>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Requested Authorization Duration</label>
-            <select class="form-control" id="req-duration">
-              <option value="30 Days">30 Days (Active Treatment Episode)</option>
-              <option value="90 Days">90 Days (Quarterly Clinical Cycle)</option>
-              <option value="1 Year">1 Year (Annual Care Plan)</option>
-            </select>
-          </div>
-        </form>
-      `,
-      confirmText: 'Send Electronic Request to Patient',
-      onConfirm: () => {
-        const cat = document.getElementById('req-category').value;
-        MedoraComponents.showToast(`Access request dispatched to ${patient.name}'s Medora Patient Portal.`, 'success');
-        
-        // Auto simulated acceptance demonstration after 2.5 seconds
-        setTimeout(() => {
-          if (!patient.permissions) patient.permissions = {};
-          if (cat.includes('Billing')) patient.permissions.billing = 'Approved';
-          if (cat.includes('Behavioral')) patient.permissions.psychological = 'Approved';
-          MedoraStore.updatePatient(patient);
-          MedoraComponents.showToast(`[Simulated Patient Response]: ${patient.name} approved access to "${cat}".`, 'success');
-          const currentContainer = document.getElementById('page-content');
-          if (currentContainer) renderPatientProfile(currentContainer, patient.id);
-        }, 2500);
+    MedoraComponents.openRequestAccessModal({
+      patientId,
+      preselectedCategory,
+      onSubmitted: () => {
+        const currentContainer = document.getElementById('page-content');
+        if (currentContainer && patientId) renderPatientProfile(currentContainer, patientId);
       }
     });
   }
@@ -3395,11 +4409,14 @@ window.PatientsPage = (function() {
         const type = document.getElementById('fu-type').value;
         const date = document.getElementById('fu-date').value;
         const reason = document.getElementById('fu-reason').value;
+        const patientObj = MedoraStore.getPatientById(patientId);
 
         MedoraStore.addFollowUp({
           patientId: patientId,
+          patientName: patientObj ? patientObj.name : 'Patient',
           type: type,
           dueDate: date,
+          followUpDate: date,
           reason: reason,
           status: 'Scheduled'
         });
@@ -3490,13 +4507,18 @@ window.PatientsPage = (function() {
       onConfirm: () => {
         const title = document.getElementById('doc-title').value;
         const cat = document.getElementById('doc-cat').value;
+        const fileEl = document.getElementById('doc-file');
+        const pickedFile = fileEl && fileEl.files && fileEl.files[0];
+        const fileName = pickedFile ? pickedFile.name : ((title || 'Clinical_Document').replace(/\s+/g, '_') + '.pdf');
+        const ext = fileName.includes('.') ? fileName.split('.').pop().toUpperCase() : 'PDF';
 
         MedoraStore.addPatientDocument(patientId, {
           title: title || 'Clinical Document',
+          fileName: fileName,
           category: cat,
-          fileType: 'PDF',
-          fileSize: '1.4 MB',
-          uploadDate: 'Today',
+          fileType: ext,
+          fileSize: pickedFile ? Math.max(1, Math.round(pickedFile.size / 1024)) + ' KB' : '1.4 MB',
+          uploadDate: new Date().toISOString().split('T')[0],
           uploadedBy: 'Dr. Sarah Bennett'
         });
 
@@ -3504,6 +4526,164 @@ window.PatientsPage = (function() {
         const currentContainer = document.getElementById('page-content');
         if (currentContainer) renderPatientProfile(currentContainer, patientId);
       }
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function buildGhanaCardSvgDataUrl(patient, cardNumber, doc) {
+    const fullName = escapeHtml((patient.name || 'Patient').toUpperCase());
+    const dob = escapeHtml(patient.dob || 'N/A');
+    const gender = escapeHtml(patient.gender || 'N/A');
+    const mrn = escapeHtml(patient.mrn || ('MRN-' + String(patient.id || '').replace('P-', '')));
+    const cardNo = escapeHtml(cardNumber || 'Not Provided');
+    const uploadDate = escapeHtml((doc && doc.uploadedDate) || '2026-01-15');
+    const initials = escapeHtml((patient.name || 'PT').split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase());
+
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="540" height="330" viewBox="0 0 540 330">
+        <defs>
+          <linearGradient id="cardBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F8FAFC"/>
+            <stop offset="100%" stop-color="#EEF2F6"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="536" height="326" rx="14" fill="url(#cardBg)" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="2" y="2" width="536" height="54" rx="14" fill="#1F2937"/>
+        <rect x="2" y="42" width="536" height="14" fill="#1F2937"/>
+        <rect x="2" y="56" width="536" height="4" fill="#10B981"/>
+        <text x="24" y="28" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="0.8">REPUBLIC OF GHANA · NATIONAL IDENTITY CARD</text>
+        <text x="24" y="46" fill="#9CA3AF" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="500">ECOWAS IDENTITY CARD · REGISTRATION SCAN COPY</text>
+
+        <rect x="24" y="80" width="112" height="136" rx="8" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1.5"/>
+        <circle cx="80" cy="128" r="24" fill="#475569"/>
+        <text x="80" y="134" text-anchor="middle" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700">${initials}</text>
+        <rect x="44" y="164" width="72" height="32" rx="16" fill="#64748B" opacity="0.35"/>
+        <text x="80" y="206" text-anchor="middle" fill="#475569" font-family="Inter, Arial, sans-serif" font-size="9" font-weight="600">VERIFIED PHOTO</text>
+
+        <text x="156" y="96" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600">SURNAME &amp; GIVEN NAMES</text>
+        <text x="156" y="115" fill="#0F172A" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700">${fullName}</text>
+
+        <text x="156" y="144" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600">DATE OF BIRTH</text>
+        <text x="156" y="161" fill="#1E293B" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="600">${dob}</text>
+
+        <text x="320" y="144" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600">SEX</text>
+        <text x="320" y="161" fill="#1E293B" font-family="Inter, Arial, sans-serif" font-size="12.5" font-weight="600">${gender}</text>
+
+        <text x="156" y="190" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="600">PERSONAL ID NUMBER (GHANA CARD)</text>
+        <text x="156" y="210" fill="#0F172A" font-family="monospace" font-size="15" font-weight="700">${cardNo}</text>
+
+        <rect x="24" y="236" width="492" height="72" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+        <text x="38" y="258" fill="#475569" font-family="Inter, Arial, sans-serif" font-size="10.5" font-weight="600">MEDICAL RECORD LINK: ${mrn} · PATIENT ID: ${escapeHtml(patient.id || '')}</text>
+        <text x="38" y="276" fill="#64748B" font-family="Inter, Arial, sans-serif" font-size="10">Verified &amp; archived during Reception Portal intake (${uploadDate})</text>
+        <text x="38" y="294" fill="#059669" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700">STATUS: IDENTITY VERIFIED · NATIONAL IDENTITY REGISTER CHECKSUM MATCHED</text>
+      </svg>
+    `.trim();
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function viewGhanaCardDocument(patientId) {
+    const patient = MedoraStore.getPatientById(patientId);
+    if (!patient) return;
+
+    const ghanaInfo = (typeof MedoraStore.getPatientGhanaCardInfo === 'function')
+      ? MedoraStore.getPatientGhanaCardInfo(patient)
+      : { isAuthorized: true, ghanaCardNumber: patient.ghanaCardId || null, document: patient.ghanaCardDocument || null };
+
+    if (!ghanaInfo.isAuthorized) {
+      MedoraComponents.showToast('Patient consent authorization is required to view this identity document.', 'warning');
+      return;
+    }
+
+    const doc = ghanaInfo.document;
+    if (!doc || !doc.fileName) {
+      MedoraComponents.showToast('No Ghana Card document uploaded for this patient.', 'info');
+      return;
+    }
+
+    const fileName = doc.fileName;
+    const mime = String(doc.mimeType || doc.fileType || '').toLowerCase();
+    const isPdf = mime.includes('pdf') || fileName.toLowerCase().endsWith('.pdf');
+    const cardNumberDisplay = ghanaInfo.ghanaCardNumber || 'Not Provided';
+    const patientMrn = patient.mrn || ('MRN-' + String(patient.id || '').replace('P-', ''));
+    const generatedCardSvg = buildGhanaCardSvgDataUrl(patient, cardNumberDisplay, doc);
+
+    let previewBody = '';
+    if (isPdf) {
+      if (doc.dataUrl && (doc.dataUrl.startsWith('data:application/pdf') || doc.dataUrl.startsWith('blob:') || doc.dataUrl.startsWith('http') || doc.dataUrl.startsWith('/'))) {
+        previewBody = `
+          <div style="border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; background: #F3F4F6;">
+            <iframe src="${escapeHtml(doc.dataUrl)}" title="${escapeHtml(fileName)}" style="width: 100%; height: 430px; border: none; display: block; background: #FFFFFF;"></iframe>
+          </div>
+        `;
+      } else {
+        previewBody = `
+          <div style="border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; background: #E5E7EB;">
+            <div style="background: #1F2937; color: #F9FAFB; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12px;">
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                <span style="background: #DC2626; color: #FFFFFF; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; letter-spacing: 0.4px;">PDF</span>
+                <span style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(fileName)}</span>
+              </div>
+              <span style="color: #D1D5DB; font-size: 11px; flex-shrink: 0;">Page 1 of 1</span>
+            </div>
+            <div style="max-height: 410px; overflow-y: auto; padding: 18px;">
+              <div style="max-width: 580px; margin: 0 auto; background: #FFFFFF; border: 1px solid #D1D5DB; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); padding: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; margin-bottom: 14px;">
+                  <div>
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--text-primary);">GHANA CARD REGISTRATION ARCHIVE COPY</div>
+                    <div style="font-size: 11px; color: var(--text-secondary);">Archived from Reception Portal Registration Record</div>
+                  </div>
+                  <span class="badge badge-mint" style="font-size: 10.5px;">Verified PDF</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11.5px; color: var(--text-primary); margin-bottom: 14px; background: #F9FAFB; padding: 10px 12px; border-radius: 4px; border: 1px solid var(--border-light);">
+                  <div><strong>Patient:</strong> ${escapeHtml(patient.name)}</div>
+                  <div><strong>Patient ID / MRN:</strong> ${escapeHtml(patient.id)} · ${escapeHtml(patientMrn)}</div>
+                  <div><strong>Ghana Card Number:</strong> <span style="font-family: monospace; font-weight: 600;">${escapeHtml(cardNumberDisplay)}</span></div>
+                  <div><strong>Recorded By:</strong> ${escapeHtml(doc.uploadedBy || 'Reception Desk')}</div>
+                </div>
+                <div style="text-align: center;">
+                  <img src="${generatedCardSvg}" alt="${escapeHtml(fileName)}" style="max-width: 100%; height: auto; border-radius: 8px; border: 1px solid #E2E8F0;" />
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      const imgSrc = doc.dataUrl || generatedCardSvg;
+      previewBody = `
+        <div style="background: #F3F4F6; border: 1px solid var(--border-color); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 280px;">
+          <img src="${imgSrc}" alt="${escapeHtml(fileName)}" style="max-width: 100%; max-height: 360px; width: auto; height: auto; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); object-fit: contain; background: #FFFFFF;" />
+        </div>
+      `;
+    }
+
+    MedoraComponents.openModal({
+      title: 'Ghana Card Document Preview',
+      size: 'lg',
+      bodyHtml: `
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 14px; background: #F9FAFB; border: 1px solid var(--border-light); border-radius: 6px; margin-bottom: 14px; font-size: 12px;">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <div style="font-weight: 600; color: var(--text-primary);">${escapeHtml(patient.name)} <span style="font-weight: 400; color: var(--text-secondary);">(${escapeHtml(patient.id)} · ${escapeHtml(patientMrn)})</span></div>
+            <div style="color: var(--text-secondary);">Ghana Card Number: <span style="font-family: monospace; font-weight: 600; color: var(--text-primary);">${escapeHtml(cardNumberDisplay)}</span></div>
+          </div>
+          <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
+            <span class="tag-chip" style="font-size: 11px; font-weight: 600;">${isPdf ? 'PDF Document' : 'Image Document'} · ${escapeHtml(fileName)}</span>
+            <span style="font-size: 11px; color: var(--text-muted);">Uploaded: ${escapeHtml(doc.uploadedDate || 'Verified Intake')} · ${escapeHtml(doc.uploadedBy || 'Reception Desk')}</span>
+          </div>
+        </div>
+        ${previewBody}
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
+      `
     });
   }
 
@@ -3581,8 +4761,940 @@ window.PatientsPage = (function() {
     });
   }
 
+  // =========================================================================
+  // INPATIENT ADMISSION, TRANSFER & CLINICAL DISCHARGE WORKFLOW MODALS
+  // =========================================================================
+  function openRecommendAdmissionModal(patientId, onSaved = null) {
+    const patient = MedoraStore.getPatientById(patientId);
+    if (!patient) return;
+
+    const existingAdm = MedoraStore.getPatientAdmission ? MedoraStore.getPatientAdmission(patientId) : null;
+    if (existingAdm) {
+      MedoraComponents.showToast(`${patient.name} already has an active admission (${existingAdm.id}).`, 'warning');
+      return;
+    }
+
+    const existingReq = MedoraStore.getPatientAdmissionRequest ? MedoraStore.getPatientAdmissionRequest(patientId) : null;
+    if (existingReq) {
+      MedoraComponents.showToast(`Pending Admission request (${existingReq.id}) already exists for ${patient.name}.`, 'warning');
+      return;
+    }
+
+    const facility = MedoraStore.getActiveFacility();
+    const doctor = MedoraStore.getDoctorProfile ? MedoraStore.getDoctorProfile() : { name: 'Dr. Sarah Bennett, MD', medoraId: 'MED-DOC-001' };
+    const medoraId = doctor.medoraId || 'MED-DOC-001';
+    const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+    MedoraComponents.openModal({
+      title: 'Recommend Patient Admission',
+      size: 'md',
+      bodyHtml: `
+        <form id="recommend-admission-form" novalidate>
+          <div id="adm-rec-error" style="display:none; background:#FEF2F2; color:#991B1B; border:1px solid #FCA5A5; border-radius:6px; padding:8px 12px; margin-bottom:12px; font-size:12px;"></div>
+          <div style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px; padding:8px 12px; margin-bottom:12px; font-size:11.5px; color:var(--text-secondary);">
+            Clinical admission requests are routed to the <strong>Reception Portal</strong> for administrative admission, ward assignment, and bed allocation.
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Patient Name</label>
+              <input type="text" class="form-control" value="${escapeHtml(patient.name)}" readonly style="background:#F3F4F6;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Patient ID</label>
+              <input type="text" class="form-control" value="${escapeHtml(patient.id)}" readonly style="background:#F3F4F6; font-family:monospace;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Current Facility</label>
+              <input type="text" class="form-control" value="${escapeHtml(facility.name)}" readonly style="background:#F3F4F6;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Admission Type <span class="required">*</span></label>
+              <select class="form-control" id="adm-rec-type">
+                <option value="Planned">Planned Admission</option>
+                <option value="Emergency">Emergency Admission</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Recommended Department / Ward <span class="required">*</span></label>
+              <select class="form-control" id="adm-rec-dept">
+                <option value="Cardiac Care Unit (CCU)">Cardiac Care Unit (CCU)</option>
+                <option value="General Medicine Ward">General Medicine Ward</option>
+                <option value="Endocrinology & Metabolic Ward">Endocrinology & Metabolic Ward</option>
+                <option value="Pulmonary & Respiratory Unit">Pulmonary & Respiratory Unit</option>
+                <option value="Neurology & Rheumatology Unit">Neurology & Rheumatology Unit</option>
+                <option value="Intensive Care Unit (ICU)">Intensive Care Unit (ICU)</option>
+                <option value="Medical Telemetry Unit">Medical Telemetry Unit</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Expected Stay Duration (Optional)</label>
+              <input type="text" class="form-control" id="adm-rec-stay" placeholder="e.g., 3 Days" />
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Clinical Reason for Admission <span class="required">*</span></label>
+            <textarea class="form-control" id="adm-rec-reason" rows="2" placeholder="Primary clinical indication requiring inpatient admission..." required></textarea>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Clinical Notes</label>
+            <textarea class="form-control" id="adm-rec-notes" rows="2" placeholder="Monitoring priorities, IV therapy, isolation or telemetry needs..."></textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:0;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Recommended By</label>
+              <input type="text" class="form-control" id="adm-rec-by" value="${escapeHtml(doctor.name || 'Dr. Sarah Bennett, MD')} (${escapeHtml(medoraId)})" readonly style="background:#F3F4F6;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Date &amp; Time</label>
+              <input type="datetime-local" class="form-control" id="adm-rec-dt" value="${nowLocal}" />
+            </div>
+          </div>
+        </form>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-adm-req">Submit Admission Request</button>
+      `,
+      onRender: (modalEl) => {
+        modalEl.querySelector('#btn-submit-adm-req').onclick = () => {
+          const errEl = modalEl.querySelector('#adm-rec-error');
+          const res = MedoraStore.recommendPatientAdmission({
+            patientId: patient.id,
+            admissionType: modalEl.querySelector('#adm-rec-type').value,
+            recommendedDepartment: modalEl.querySelector('#adm-rec-dept').value,
+            expectedStayDuration: modalEl.querySelector('#adm-rec-stay').value,
+            clinicalReason: modalEl.querySelector('#adm-rec-reason').value,
+            clinicalNotes: modalEl.querySelector('#adm-rec-notes').value,
+            recommendedBy: modalEl.querySelector('#adm-rec-by').value,
+            dateTime: modalEl.querySelector('#adm-rec-dt').value.replace('T', ' ')
+          });
+          if (!res || !res.ok) {
+            errEl.textContent = (res && res.error) || 'Please complete all required fields.';
+            errEl.style.display = 'block';
+            return;
+          }
+          MedoraComponents.closeModal();
+          MedoraComponents.showToast(`Admission request ${res.request.id} submitted (Pending Admission).`, 'success');
+          if (typeof onSaved === 'function') {
+            onSaved(res);
+          } else {
+            MedoraRouter.handleRouteChange();
+          }
+        };
+      }
+    });
+  }
+
+  function renderAdmissionDetailsBody(patient, adm, isHistorical = false) {
+    const facility = MedoraStore.getActiveFacility();
+    const transferHist = Array.isArray(adm.transferHistory) ? adm.transferHistory : [];
+    const ds = adm.dischargeSummary;
+    const clinicalServices = (MedoraStore.getAdmissionClinicalServices) ? MedoraStore.getAdmissionClinicalServices(adm.id) : [];
+    const clinStatus = adm.clinicalDischargeStatus || adm.dischargeStatus || 'Not Initiated';
+    const adminStatus = adm.administrativeDischargeStatus || (adm.admissionStatus === 'Discharged' ? 'Discharged' : 'Pending Processing');
+    const billStatus = adm.dischargeBillingStatus || 'Final Bill Pending';
+
+    return `
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:8px; padding:12px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <strong style="font-size:13.5px;">Patient &amp; Admission Summary</strong>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${MedoraComponents.renderBadge(adm.admissionStatus)}
+              ${(adm.transferStatus && adm.transferStatus !== 'None') ? MedoraComponents.renderBadge(adm.transferStatus) : ''}
+              ${MedoraComponents.renderBadge(clinStatus)}
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:6px 14px; font-size:12.5px;">
+            <div><strong>Patient Name:</strong> ${escapeHtml(patient.name)} (${escapeHtml(patient.id)})</div>
+            <div><strong>MRN:</strong> ${escapeHtml(adm.mrn || ('MRN-' + patient.id.replace('P-', '')))}</div>
+            <div><strong>Admission ID:</strong> <span style="font-family:monospace; font-weight:600;">${escapeHtml(adm.id)}</span></div>
+            <div><strong>Admission Type:</strong> ${escapeHtml(adm.admissionType)}</div>
+            <div><strong>Admission Date &amp; Time:</strong> ${escapeHtml(adm.admissionDateTime)}</div>
+            <div><strong>Hospital Facility:</strong> ${escapeHtml(adm.facilityName || facility.name)}</div>
+            <div><strong>Assigned Doctor:</strong> ${escapeHtml(adm.assignedDoctor)}</div>
+            <div><strong>Expected Stay:</strong> ${escapeHtml(adm.expectedStayDuration || 'N/A')}</div>
+            <div><strong>Clinical Discharge Status:</strong> ${escapeHtml(clinStatus)}</div>
+            <div><strong>Administrative Discharge Status:</strong> ${escapeHtml(adminStatus)}</div>
+            ${!facility.isPrivatePractice ? `<div><strong>Discharge Billing Status (Read-Only):</strong> ${escapeHtml(billStatus)}</div>` : ''}
+          </div>
+          <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-light); font-size:12.5px;">
+            <strong>Admission Reason:</strong> ${escapeHtml(adm.reason)}
+          </div>
+        </div>
+
+        <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:13px;">Ward &amp; Bed Assignment (Read-Only)</strong>
+            <span class="text-sub" style="font-size:11px;">Managed administratively by Reception Portal</span>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; font-size:12.5px;">
+            <div><span class="text-sub">Current Ward</span><br/><strong>${escapeHtml(adm.ward)}</strong></div>
+            <div><span class="text-sub">Room Number</span><br/><strong>${escapeHtml(adm.room || 'N/A')}</strong></div>
+            <div><span class="text-sub">Bed Number</span><br/><span class="tag-chip" style="font-family:monospace; font-weight:600;">${escapeHtml(adm.bedNumber)}</span></div>
+          </div>
+        </div>
+
+        <div>
+          <strong style="font-size:13px; display:block; margin-bottom:6px;">Transfer History (${transferHist.length})</strong>
+          ${transferHist.length === 0 ? `
+            <div class="text-sub" style="font-size:12px; padding:8px 12px; background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px;">
+              No inpatient transfer requests or ward changes recorded for this admission.
+            </div>
+          ` : `
+            <div style="border:1px solid var(--border-light); border-radius:6px; overflow:hidden;">
+              <table class="table" style="font-size:11.5px; margin:0;">
+                <thead>
+                  <tr>
+                    <th>Request ID &amp; Time</th>
+                    <th>From Ward / Bed</th>
+                    <th>Destination Ward</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${transferHist.map(t => `
+                    <tr>
+                      <td><strong>${escapeHtml(t.id)}</strong><div class="text-sub">${escapeHtml(t.dateTime)}</div></td>
+                      <td>${escapeHtml(t.fromWard)} (${escapeHtml(t.fromBed)})</td>
+                      <td><strong>${escapeHtml(t.destinationWard)}</strong></td>
+                      <td>${escapeHtml(t.reason)}</td>
+                      <td>${MedoraComponents.renderBadge(t.status)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+
+        <div>
+          <strong style="font-size:13px; display:block; margin-bottom:6px;">Clinical Services Associated with Admission (${clinicalServices.length})</strong>
+          ${clinicalServices.length === 0 ? `
+            <div class="text-sub" style="font-size:12px; padding:8px 12px; background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px;">
+              No inpatient consultations, prescriptions, or diagnostic orders linked to ${escapeHtml(adm.id)} yet.
+            </div>
+          ` : `
+            <div style="border:1px solid var(--border-light); border-radius:6px; overflow:hidden;">
+              <table class="table" style="font-size:11.5px; margin:0;">
+                <thead>
+                  <tr>
+                    <th>Service Ref</th>
+                    <th>Service Type</th>
+                    <th>Ordering / Treating Doctor</th>
+                    <th>Date &amp; Time</th>
+                    <th>Service Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${clinicalServices.slice(0, 8).map(svc => `
+                    <tr>
+                      <td style="font-family:monospace; font-weight:600;">${escapeHtml(svc.serviceReference)}</td>
+                      <td>${escapeHtml(svc.serviceType)}</td>
+                      <td>${escapeHtml(svc.orderingDoctor)}</td>
+                      <td>${escapeHtml(svc.serviceDateTime)}</td>
+                      <td>${MedoraComponents.renderBadge(svc.serviceStatus)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+
+        ${ds ? `
+          <div style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:8px; padding:12px 14px; font-size:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <strong style="font-size:13px;">Discharge Summary (${escapeHtml(ds.id)})</strong>
+              ${MedoraComponents.renderBadge(ds.status)}
+            </div>
+            <div><strong>Proposed / Discharge Date:</strong> ${escapeHtml(ds.proposedDischargeDate || 'N/A')}</div>
+            <div style="margin-top:4px;"><strong>Final Diagnosis:</strong> ${escapeHtml(ds.finalDiagnosis || 'Pending')}</div>
+            <div style="margin-top:4px;"><strong>Treatment Summary:</strong> ${escapeHtml(ds.treatmentSummary || 'Pending')}</div>
+            ${ds.dischargeMedications ? `<div style="margin-top:4px;"><strong>Discharge Medications:</strong> ${escapeHtml(ds.dischargeMedications)}</div>` : ''}
+            ${ds.dischargeInstructions ? `<div style="margin-top:4px;"><strong>Discharge Instructions:</strong> ${escapeHtml(ds.dischargeInstructions)}</div>` : ''}
+            ${ds.approvedAt ? `<div style="margin-top:6px; color:var(--text-secondary);"><strong>Approved By:</strong> ${escapeHtml(ds.approvedBy)} (${escapeHtml(ds.approvedByMedoraId || 'MED-DOC-001')}) · ${escapeHtml(ds.approvedAt)}</div>` : ''}
+          </div>
+        ` : ''}
+
+        ${!isHistorical ? `
+          <div class="text-sub" style="font-size:11.5px;">
+            Clinical progress notes, prescriptions, vitals, and diagnostic orders remain accessible inside the existing Patient Profile tabs.
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function openAdmissionDetailsModal(patientId) {
+    const patient = MedoraStore.getPatientById(patientId);
+    const adm = MedoraStore.getPatientAdmission ? MedoraStore.getPatientAdmission(patientId) : null;
+    if (!patient || !adm) {
+      MedoraComponents.showToast('No active inpatient admission found for this patient.', 'warning');
+      return;
+    }
+
+    const transferDisabled = adm.transferStatus === 'Transfer Requested' || adm.transferStatus === 'Pending Transfer';
+    MedoraComponents.openModal({
+      title: `Admission Details — ${adm.id}`,
+      size: 'lg',
+      bodyHtml: renderAdmissionDetailsBody(patient, adm, false),
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
+        <button type="button" class="btn btn-secondary" ${transferDisabled ? 'disabled title="Pending transfer already requested"' : `onclick="MedoraComponents.closeModal(); PatientsPage.openRequestTransferModal('${patient.id}')"`}>
+          Request Transfer
+        </button>
+        <button type="button" class="btn btn-primary" onclick="MedoraComponents.closeModal(); PatientsPage.openInitiateDischargeModal('${patient.id}')">
+          ${adm.dischargeStatus === 'Discharge Approved' ? 'View Discharge Summary' : 'Initiate Discharge'}
+        </button>
+      `
+    });
+  }
+
+  function openHistoricalAdmissionModal(patientId, admissionId) {
+    const patient = MedoraStore.getPatientById(patientId);
+    const history = MedoraStore.getPatientAdmissionHistory ? MedoraStore.getPatientAdmissionHistory(patientId) : [];
+    const adm = history.find(h => h.id === admissionId);
+    if (!patient || !adm) return;
+
+    MedoraComponents.openModal({
+      title: `Previous Admission Record — ${adm.id}`,
+      size: 'lg',
+      bodyHtml: renderAdmissionDetailsBody(patient, adm, true),
+      footerHtml: `<button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>`
+    });
+  }
+
+  function openRequestTransferModal(patientId) {
+    const patient = MedoraStore.getPatientById(patientId);
+    const adm = MedoraStore.getPatientAdmission ? MedoraStore.getPatientAdmission(patientId) : null;
+    if (!patient || !adm) {
+      MedoraComponents.showToast('Only currently admitted patients can be transferred.', 'warning');
+      return;
+    }
+    if (adm.transferStatus === 'Transfer Requested' || adm.transferStatus === 'Pending Transfer') {
+      MedoraComponents.showToast(`A pending transfer request already exists for ${adm.id}.`, 'warning');
+      return;
+    }
+
+    const doctor = MedoraStore.getDoctorProfile ? MedoraStore.getDoctorProfile() : { name: 'Dr. Sarah Bennett, MD', medoraId: 'MED-DOC-001' };
+    const medoraId = doctor.medoraId || 'MED-DOC-001';
+    const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+    const wards = [
+      'Intensive Care Unit (ICU)',
+      'Cardiac Care Unit (CCU)',
+      'Medical Telemetry Unit',
+      'General Medicine Ward',
+      'Endocrinology & Metabolic Ward',
+      'Pulmonary & Respiratory Unit',
+      'Neurology & Rheumatology Unit',
+      'Surgical Step-Down Unit'
+    ];
+
+    MedoraComponents.openModal({
+      title: `Request Patient Transfer — ${adm.id}`,
+      size: 'md',
+      bodyHtml: `
+        <form id="transfer-request-form" novalidate>
+          <div id="trf-error" style="display:none; background:#FEF2F2; color:#991B1B; border:1px solid #FCA5A5; border-radius:6px; padding:8px 12px; margin-bottom:12px; font-size:12px;"></div>
+          <div style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px; padding:8px 12px; margin-bottom:12px; font-size:11.5px; color:var(--text-secondary);">
+            Current bed allocation (<strong>${escapeHtml(adm.bedNumber)}</strong>) remains preserved until the Reception Portal completes bed assignment and administrative transfer.
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Patient Name</label>
+              <input type="text" class="form-control" value="${escapeHtml(patient.name)}" readonly style="background:#F3F4F6;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Admission ID</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.id)}" readonly style="background:#F3F4F6; font-family:monospace;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Current Ward</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.ward)}" readonly style="background:#F3F4F6;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Current Room</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.room || 'N/A')}" readonly style="background:#F3F4F6;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Current Bed</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.bedNumber)}" readonly style="background:#F3F4F6; font-family:monospace;" />
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Recommended Destination Ward / Department <span class="required">*</span></label>
+            <select class="form-control" id="trf-dest-ward">
+              ${wards.filter(w => w !== adm.ward).map(w => `<option value="${w}">${w}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Transfer Reason <span class="required">*</span></label>
+            <textarea class="form-control" id="trf-reason" rows="2" placeholder="Clinical reason for ward/unit transfer (e.g., step-down monitoring, telemetry escalation)..." required></textarea>
+          </div>
+
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Clinical Notes</label>
+            <textarea class="form-control" id="trf-notes" rows="2" placeholder="Oxygen requirement, monitoring precautions, or handover notes..."></textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Requested By</label>
+              <input type="text" class="form-control" id="trf-by" value="${escapeHtml(doctor.name || 'Dr. Sarah Bennett, MD')} (${escapeHtml(medoraId)})" readonly style="background:#F3F4F6;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Request Date &amp; Time</label>
+              <input type="datetime-local" class="form-control" id="trf-dt" value="${nowLocal}" />
+            </div>
+          </div>
+        </form>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-transfer">Submit Transfer Request</button>
+      `,
+      onRender: (modalEl) => {
+        modalEl.querySelector('#btn-submit-transfer').onclick = () => {
+          const errEl = modalEl.querySelector('#trf-error');
+          const res = MedoraStore.requestPatientTransfer({
+            admissionId: adm.id,
+            patientId: patient.id,
+            destinationWard: modalEl.querySelector('#trf-dest-ward').value,
+            transferReason: modalEl.querySelector('#trf-reason').value,
+            clinicalNotes: modalEl.querySelector('#trf-notes').value,
+            requestedBy: modalEl.querySelector('#trf-by').value,
+            dateTime: modalEl.querySelector('#trf-dt').value.replace('T', ' ')
+          });
+          if (!res || !res.ok) {
+            errEl.textContent = (res && res.error) || 'Please check transfer request details.';
+            errEl.style.display = 'block';
+            return;
+          }
+          MedoraComponents.closeModal();
+          MedoraComponents.showToast(`Transfer request ${res.transferRequest.id} recorded (Transfer Requested). Bed ${adm.bedNumber} preserved.`, 'success');
+          MedoraRouter.handleRouteChange();
+        };
+      }
+    });
+  }
+
+  function openInitiateDischargeModal(patientId) {
+    const patient = MedoraStore.getPatientById(patientId);
+    const adm = MedoraStore.getPatientAdmission ? MedoraStore.getPatientAdmission(patientId) : null;
+    if (!patient || !adm) {
+      MedoraComponents.showToast('Active inpatient admission required to initiate clinical discharge.', 'warning');
+      return;
+    }
+
+    const ds = adm.dischargeSummary || {};
+    const isApproved = adm.dischargeStatus === 'Discharge Approved';
+    const todayIso = new Date().toISOString().split('T')[0];
+
+    const rxList = (MedoraStore.getPrescriptions ? MedoraStore.getPrescriptions().filter(r => r.patientId === patient.id && r.status === 'Active') : []);
+    const defaultMeds = rxList.length > 0
+      ? rxList.map(r => (r.medications && r.medications[0]) ? `${r.medications[0].name} ${r.medications[0].strength || r.medications[0].dosage || ''} (${r.medications[0].freq || 'Daily'})` : `${r.medication || 'Medication'} ${r.dosage || ''}`).join('; ')
+      : (patient.medications || []).map(formatMedicationText).join('; ');
+    const defaultDx = (patient.conditions && patient.conditions.join(', ')) || adm.reason;
+
+    MedoraComponents.openModal({
+      title: isApproved ? `Approved Clinical Discharge Summary — ${adm.id}` : `Clinical Discharge Summary — ${adm.id}`,
+      size: 'lg',
+      bodyHtml: `
+        <form id="discharge-summary-form" novalidate>
+          <div id="ds-error" style="display:none; background:#FEF2F2; color:#991B1B; border:1px solid #FCA5A5; border-radius:6px; padding:8px 12px; margin-bottom:12px; font-size:12px;"></div>
+
+          ${isApproved ? `
+            <div style="background:#FAFBFB; border:1px solid var(--border-color); border-left:4px solid var(--success); border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px;">
+              <strong>Clinical Discharge Approved:</strong> Approved by ${escapeHtml(ds.approvedBy)} (${escapeHtml(ds.approvedByMedoraId || 'MED-DOC-001')}) on ${escapeHtml(ds.approvedAt)}.<br/>
+              Pending Reception Portal final discharge billing, payment clearance, and administrative bed release.
+            </div>
+          ` : `
+            <div style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px; padding:8px 12px; margin-bottom:14px; font-size:11.5px; color:var(--text-secondary);">
+              Approving clinical discharge records physician clearance and notifies the Reception Portal for final billing &amp; administrative completion without releasing the bed from the Doctor Portal.
+            </div>
+          `}
+
+          <h4 style="font-size:13px; margin:0 0 8px 0;">Patient &amp; Admission Information</h4>
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-bottom:14px; background:#FAFBFB; padding:10px 12px; border:1px solid var(--border-light); border-radius:6px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Patient Name</label>
+              <input type="text" class="form-control" value="${escapeHtml(patient.name)}" readonly style="background:#F3F4F6; height:32px; font-size:12px;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Patient ID</label>
+              <input type="text" class="form-control" value="${escapeHtml(patient.id)}" readonly style="background:#F3F4F6; height:32px; font-size:12px; font-family:monospace;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Admission ID</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.id)}" readonly style="background:#F3F4F6; height:32px; font-size:12px; font-family:monospace;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Admission Date</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.admissionDate)}" readonly style="background:#F3F4F6; height:32px; font-size:12px;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Current Ward</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.ward)}" readonly style="background:#F3F4F6; height:32px; font-size:12px;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Current Bed</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.bedNumber)}" readonly style="background:#F3F4F6; height:32px; font-size:12px; font-family:monospace;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Treating Doctor</label>
+              <input type="text" class="form-control" value="${escapeHtml(adm.assignedDoctor)}" readonly style="background:#F3F4F6; height:32px; font-size:12px;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Proposed Discharge Date</label>
+              <input type="date" class="form-control" id="ds-proposed-date" value="${escapeHtml(ds.proposedDischargeDate || todayIso)}" style="height:32px; font-size:12px;" ${isApproved ? 'readonly' : ''} />
+            </div>
+          </div>
+
+          <h4 style="font-size:13px; margin:0 0 8px 0;">Clinical Discharge Information</h4>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Final Diagnosis <span class="required">*</span></label>
+              <input type="text" class="form-control" id="ds-final-dx" value="${escapeHtml(ds.finalDiagnosis || defaultDx)}" ${isApproved ? 'readonly' : ''} />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Patient Condition at Discharge</label>
+              <select class="form-control" id="ds-condition" ${isApproved ? 'disabled' : ''}>
+                <option value="Improved" ${(ds.conditionAtDischarge || 'Improved') === 'Improved' ? 'selected' : ''}>Improved &amp; Clinically Stable</option>
+                <option value="Stable" ${ds.conditionAtDischarge === 'Stable' ? 'selected' : ''}>Stable</option>
+                <option value="Fair" ${ds.conditionAtDischarge === 'Fair' ? 'selected' : ''}>Fair — Close Outpatient Follow-up</option>
+                <option value="Guarded" ${ds.conditionAtDischarge === 'Guarded' ? 'selected' : ''}>Guarded</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Reason for Admission</label>
+            <input type="text" class="form-control" id="ds-reason" value="${escapeHtml(ds.reasonForAdmission || adm.reason)}" ${isApproved ? 'readonly' : ''} />
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Treatment Summary <span class="required">*</span></label>
+              <textarea class="form-control" id="ds-treatment" rows="3" placeholder="Summarize inpatient course, response to therapy, and vitals stabilization..." ${isApproved ? 'readonly' : ''}>${escapeHtml(ds.treatmentSummary || '')}</textarea>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Procedures Performed (If Applicable)</label>
+              <textarea class="form-control" id="ds-procedures" rows="3" placeholder="Optional inpatient procedures, telemetry monitoring, or infusions..." ${isApproved ? 'readonly' : ''}>${escapeHtml(ds.proceduresPerformed || '')}</textarea>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Discharge Medications</label>
+            <textarea class="form-control" id="ds-meds" rows="2" ${isApproved ? 'readonly' : ''}>${escapeHtml(ds.dischargeMedications || defaultMeds)}</textarea>
+          </div>
+
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">Discharge Instructions <span class="required">*</span></label>
+            <textarea class="form-control" id="ds-instructions" rows="2" placeholder="Activity restrictions, diet precautions, red-flag return symptoms..." ${isApproved ? 'readonly' : ''}>${escapeHtml(ds.dischargeInstructions || 'Continue prescribed medications as directed; monitor daily vitals and seek immediate evaluation for chest pain, acute dyspnea, or fever.')}</textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px; margin-bottom:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Follow-up Requirements</label>
+              <input type="text" class="form-control" id="ds-followup-req" value="${escapeHtml(ds.followUpRequirements || 'Outpatient clinic review with primary specialist & repeat lab panel')}" ${isApproved ? 'readonly' : ''} />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Follow-up Date (If Applicable)</label>
+              <input type="date" class="form-control" id="ds-followup-date" value="${escapeHtml(ds.followUpDate || '')}" ${isApproved ? 'readonly' : ''} />
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Additional Clinical Notes</label>
+            <textarea class="form-control" id="ds-notes" rows="2" placeholder="Optional multidisciplinary handover or caregiver notes..." ${isApproved ? 'readonly' : ''}>${escapeHtml(ds.additionalNotes || '')}</textarea>
+          </div>
+        </form>
+      `,
+      footerHtml: isApproved ? `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
+      ` : `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+        <button type="button" class="btn btn-secondary" id="btn-ds-save-draft">Save Draft</button>
+        <button type="button" class="btn btn-primary" id="btn-ds-approve">Approve Discharge</button>
+      `,
+      onRender: (modalEl) => {
+        if (isApproved) return;
+        const collectPayload = () => ({
+          admissionId: adm.id,
+          patientId: patient.id,
+          proposedDischargeDate: modalEl.querySelector('#ds-proposed-date').value,
+          finalDiagnosis: modalEl.querySelector('#ds-final-dx').value,
+          conditionAtDischarge: modalEl.querySelector('#ds-condition').value,
+          reasonForAdmission: modalEl.querySelector('#ds-reason').value,
+          treatmentSummary: modalEl.querySelector('#ds-treatment').value,
+          proceduresPerformed: modalEl.querySelector('#ds-procedures').value,
+          dischargeMedications: modalEl.querySelector('#ds-meds').value,
+          dischargeInstructions: modalEl.querySelector('#ds-instructions').value,
+          followUpRequirements: modalEl.querySelector('#ds-followup-req').value,
+          followUpDate: modalEl.querySelector('#ds-followup-date').value,
+          additionalNotes: modalEl.querySelector('#ds-notes').value
+        });
+
+        modalEl.querySelector('#btn-ds-save-draft').onclick = () => {
+          const res = MedoraStore.saveDischargeSummaryDraft(collectPayload());
+          if (!res || !res.ok) {
+            const errEl = modalEl.querySelector('#ds-error');
+            errEl.textContent = (res && res.error) || 'Unable to save draft.';
+            errEl.style.display = 'block';
+            return;
+          }
+          MedoraComponents.closeModal();
+          MedoraComponents.showToast(`Discharge summary draft saved (${adm.id} — Discharge Initiated).`, 'info');
+          MedoraRouter.handleRouteChange();
+        };
+
+        modalEl.querySelector('#btn-ds-approve').onclick = () => {
+          const payload = collectPayload();
+          const errEl = modalEl.querySelector('#ds-error');
+          if (!payload.finalDiagnosis.trim() || !payload.treatmentSummary.trim() || !payload.dischargeInstructions.trim()) {
+            errEl.textContent = 'Final Diagnosis, Treatment Summary, and Discharge Instructions are required to approve clinical discharge.';
+            errEl.style.display = 'block';
+            return;
+          }
+          MedoraComponents.closeModal();
+          MedoraComponents.confirmDialog(
+            'Confirm Clinical Discharge Approval',
+            `Approve clinical discharge for ${patient.name} (${adm.id})? This records physician discharge approval in the medical record and forwards coordination to Reception without releasing bed ${adm.bedNumber} until administrative discharge completion.`,
+            'Confirm Approve Discharge',
+            () => {
+              const res = MedoraStore.approveClinicalDischarge(payload);
+              if (res && res.ok) {
+                MedoraComponents.showToast(`Clinical discharge approved for ${patient.name} (Discharge Approved).`, 'success');
+                MedoraRouter.handleRouteChange();
+              } else {
+                MedoraComponents.showToast((res && res.error) || 'Failed to approve clinical discharge.', 'error');
+              }
+            }
+          );
+        };
+      }
+    });
+  }
+
+  // =========================================================================
+  // INDEPENDENT PRACTICE PATIENT REGISTRATION & EXTERNAL HOSPITAL REFERRAL
+  // =========================================================================
+  function openRegisterPrivatePatientModal(onRegistered = null) {
+    if (!MedoraStore.isPrivatePractice()) return;
+    let activeMode = 'new';
+
+    MedoraComponents.openModal({
+      title: 'Register Private Practice Patient',
+      size: 'lg',
+      bodyHtml: `
+        <div class="tab-nav" style="margin-bottom: 16px;">
+          <button type="button" class="tab-item active" id="reg-tab-new">Register New Patient</button>
+          <button type="button" class="tab-item" id="reg-tab-existing">Register Existing Medora Patient</button>
+        </div>
+
+        <div id="reg-error-banner" style="display:none; background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B; padding:10px 12px; border-radius:6px; font-size:12.5px; margin-bottom:14px;"></div>
+
+        <!-- Mode A: Register New Patient -->
+        <form id="reg-new-patient-form" onsubmit="return false;">
+          <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Full Name <span class="required">*</span></label>
+              <input type="text" class="form-control" id="reg-pat-name" placeholder="e.g. Samuel Boateng" required />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Gender <span class="required">*</span></label>
+              <select class="form-control" id="reg-pat-gender">
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Age or Date of Birth Toggle (never fabricates DOB from age) -->
+          <div style="background:#F8FAFC; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+              <label class="form-label" style="margin:0;">Patient Age / Date of Birth <span class="required">*</span></label>
+              <div style="display:flex; gap:14px; font-size:12.5px;">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="reg-age-mode" value="age" checked style="accent-color:#30343B;" /> Enter Age Only
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                  <input type="radio" name="reg-age-mode" value="dob" style="accent-color:#30343B;" /> Enter Date of Birth
+                </label>
+              </div>
+            </div>
+            <div id="reg-age-input-wrap">
+              <input type="number" min="0" max="125" class="form-control" id="reg-pat-age" placeholder="Enter age in years (DOB will remain unrecorded)" />
+            </div>
+            <div id="reg-dob-input-wrap" style="display:none;">
+              <input type="date" class="form-control" id="reg-pat-dob" max="${new Date().toISOString().split('T')[0]}" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Phone Number <span class="required">*</span></label>
+              <input type="text" class="form-control" id="reg-pat-phone" placeholder="+1 (312) 555-4900" required />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-control" id="reg-pat-email" placeholder="patient@example.com" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 2fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Blood Group</label>
+              <select class="form-control" id="reg-pat-blood">
+                <option value="O+">O+</option><option value="O-">O-</option>
+                <option value="A+">A+</option><option value="A-">A-</option>
+                <option value="B+">B+</option><option value="B-">B-</option>
+                <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                <option value="Unknown">Unknown</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Primary Reason / Condition</label>
+              <input type="text" class="form-control" id="reg-pat-condition" placeholder="e.g. Annual Wellness, Hypertension Evaluation" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Known Allergies</label>
+              <input type="text" class="form-control" id="reg-pat-allergies" placeholder="NKDA or comma-separated" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Emergency Contact</label>
+              <input type="text" class="form-control" id="reg-pat-emergency" placeholder="Name & phone" />
+            </div>
+          </div>
+
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" id="reg-pat-consent" checked style="accent-color:#30343B;" />
+            Patient signed initial private clinic care &amp; privacy consent at registration
+          </label>
+        </form>
+
+        <!-- Mode B: Existing Medora Patient Lookup -->
+        <div id="reg-existing-patient-panel" style="display:none;">
+          <p class="text-sub" style="font-size:12.5px; margin-top:0;">
+            Enter an existing <strong>Medora ID</strong> (e.g. <code>P-10294</code> or <code>MED-PAT-10294</code>) to link permitted baseline demographics to Independent Practice. Prior hospital records remain restricted until patient consent is granted.
+          </p>
+          <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <input type="text" class="form-control" id="reg-medora-lookup" placeholder="Search by Medora ID, Patient ID or Name..." style="flex:1;" />
+            <button type="button" class="btn btn-primary" id="btn-lookup-medora-id">Lookup ID</button>
+          </div>
+          <div id="reg-lookup-results" style="font-size:12.5px; color:var(--text-secondary);">
+            Enter a Medora ID above to verify permitted demographic details before linking.
+          </div>
+        </div>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-private-registration">Register Patient</button>
+      `,
+      onRender: (modalEl) => {
+        const tabNew = modalEl.querySelector('#reg-tab-new');
+        const tabExisting = modalEl.querySelector('#reg-tab-existing');
+        const newForm = modalEl.querySelector('#reg-new-patient-form');
+        const existingPanel = modalEl.querySelector('#reg-existing-patient-panel');
+        const submitBtn = modalEl.querySelector('#btn-submit-private-registration');
+        const errBox = modalEl.querySelector('#reg-error-banner');
+        let selectedExistingId = null;
+
+        const switchMode = (m) => {
+          activeMode = m;
+          errBox.style.display = 'none';
+          tabNew.classList.toggle('active', m === 'new');
+          tabExisting.classList.toggle('active', m === 'existing');
+          newForm.style.display = m === 'new' ? 'block' : 'none';
+          existingPanel.style.display = m === 'existing' ? 'block' : 'none';
+          submitBtn.textContent = m === 'new' ? 'Register Patient' : 'Link Existing Medora Patient';
+        };
+        tabNew.onclick = () => switchMode('new');
+        tabExisting.onclick = () => switchMode('existing');
+
+        modalEl.querySelectorAll('input[name="reg-age-mode"]').forEach(r => {
+          r.onchange = () => {
+            const isDob = modalEl.querySelector('input[name="reg-age-mode"]:checked').value === 'dob';
+            modalEl.querySelector('#reg-age-input-wrap').style.display = isDob ? 'none' : 'block';
+            modalEl.querySelector('#reg-dob-input-wrap').style.display = isDob ? 'block' : 'none';
+          };
+        });
+
+        modalEl.querySelector('#btn-lookup-medora-id').onclick = () => {
+          const q = modalEl.querySelector('#reg-medora-lookup').value.trim();
+          const resEl = modalEl.querySelector('#reg-lookup-results');
+          const matches = MedoraStore.lookupMedoraPatientDirectory(q);
+          if (matches.length === 0) {
+            selectedExistingId = null;
+            resEl.innerHTML = `<div class="card" style="padding:12px; color:var(--text-secondary);">No matching Medora patient found for "${q}".</div>`;
+            return;
+          }
+          selectedExistingId = matches[0].id;
+          resEl.innerHTML = matches.slice(0, 4).map(m => `
+            <div class="card" style="padding:12px 14px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; border:${selectedExistingId === m.id ? '1.5px solid #30343B' : '1px solid var(--border-color)'};">
+              <div>
+                <div class="semibold">${m.name} <span style="font-family:monospace; font-size:11.5px;">(${m.medoraId})</span></div>
+                <div class="text-sub">${m.age}y · ${m.gender} · Phone: ${m.phone || 'Restricted'} · External Clinical Notes Protected</div>
+              </div>
+              <div>
+                ${m.alreadyRegistered
+                  ? `<span class="badge badge-warning">Already Registered</span>`
+                  : `<button type="button" class="btn btn-secondary btn-sm btn-pick-medora" data-mid="${m.id}">Select</button>`}
+              </div>
+            </div>
+          `).join('');
+          resEl.querySelectorAll('.btn-pick-medora').forEach(btn => {
+            btn.onclick = () => {
+              selectedExistingId = btn.getAttribute('data-mid');
+              modalEl.querySelector('#reg-medora-lookup').value = selectedExistingId;
+              MedoraComponents.showToast(`Selected ${selectedExistingId} for linking.`, 'info');
+            };
+          });
+        };
+
+        submitBtn.onclick = () => {
+          errBox.style.display = 'none';
+          let res;
+          if (activeMode === 'new') {
+            const ageMode = modalEl.querySelector('input[name="reg-age-mode"]:checked').value;
+            res = MedoraStore.registerNewPrivatePatient({
+              name: modalEl.querySelector('#reg-pat-name').value,
+              gender: modalEl.querySelector('#reg-pat-gender').value,
+              ageMode,
+              age: modalEl.querySelector('#reg-pat-age').value,
+              dob: modalEl.querySelector('#reg-pat-dob').value,
+              phone: modalEl.querySelector('#reg-pat-phone').value,
+              email: modalEl.querySelector('#reg-pat-email').value,
+              bloodGroup: modalEl.querySelector('#reg-pat-blood').value,
+              conditions: modalEl.querySelector('#reg-pat-condition').value,
+              allergies: modalEl.querySelector('#reg-pat-allergies').value,
+              emergencyContact: modalEl.querySelector('#reg-pat-emergency').value,
+              consentGranted: modalEl.querySelector('#reg-pat-consent').checked
+            });
+          } else {
+            const query = selectedExistingId || modalEl.querySelector('#reg-medora-lookup').value.trim();
+            res = MedoraStore.registerExistingMedoraPatient(query);
+          }
+
+          if (res && res.error) {
+            errBox.textContent = res.error;
+            errBox.style.display = 'block';
+            return;
+          }
+          MedoraComponents.closeModal();
+          MedoraComponents.showToast(`${res.name} (${res.id}) registered in Independent Practice.`, 'success');
+          if (typeof onRegistered === 'function') {
+            onRegistered(res);
+          } else {
+            MedoraRouter.handleRouteChange();
+          }
+        };
+      }
+    });
+  }
+
+  function openReferToHospitalModal(patientId) {
+    const patient = MedoraStore.getPatientById(patientId);
+    if (!patient) return;
+    MedoraComponents.openModal({
+      title: `Refer Patient to Hospital — ${patient.name}`,
+      bodyHtml: `
+        <form id="refer-hospital-form" onsubmit="return false;">
+          <div style="background:#F8FAFC; border:1px solid var(--border-color); border-radius:6px; padding:10px 12px; margin-bottom:12px; font-size:12px;">
+            Creates an external hospital referral only. No inpatient admission, ward assignment, or bed allocation is auto-created.
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Receiving Hospital <span class="required">*</span></label>
+            <select class="form-control" id="rh-hospital">
+              <option value="St. Jude Medical Center">St. Jude Medical Center</option>
+              <option value="Mercy General Hospital">Mercy General Hospital</option>
+              <option value="Hope Valley Clinic">Hope Valley Clinic</option>
+              <option value="External Regional Medical Center">External Regional Medical Center</option>
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Target Department / Team <span class="required">*</span></label>
+              <input type="text" class="form-control" id="rh-dept" value="Internal Medicine / Inpatient Assessment" required />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Urgency <span class="required">*</span></label>
+              <select class="form-control" id="rh-urgency">
+                <option value="Emergency">Emergency / ED Evaluation</option>
+                <option value="Urgent" selected>Urgent Hospital Evaluation</option>
+                <option value="Routine">Scheduled Admission Workup</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Reason for Hospital Referral <span class="required">*</span></label>
+            <input type="text" class="form-control" id="rh-reason" placeholder="e.g. Acute hypertensive urgency requiring inpatient stabilization" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Clinical Summary &amp; Vitals</label>
+            <textarea class="form-control" id="rh-summary" rows="3" placeholder="Pertinent exam findings, outpatient medications, and recommended hospital workup..."></textarea>
+          </div>
+        </form>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-hospital-referral">Send Hospital Referral</button>
+      `,
+      onRender: (modalEl) => {
+        modalEl.querySelector('#btn-submit-hospital-referral').onclick = () => {
+          const reason = modalEl.querySelector('#rh-reason').value.trim();
+          if (!reason) {
+            MedoraComponents.showToast('Referral reason is required.', 'warning');
+            return;
+          }
+          const res = MedoraStore.referPatientToHospital({
+            patientId: patient.id,
+            targetHospital: modalEl.querySelector('#rh-hospital').value,
+            department: modalEl.querySelector('#rh-dept').value.trim(),
+            urgency: modalEl.querySelector('#rh-urgency').value,
+            reason,
+            clinicalSummary: modalEl.querySelector('#rh-summary').value.trim()
+          });
+          if (res && res.error) {
+            MedoraComponents.showToast(res.error, 'error');
+            return;
+          }
+          MedoraComponents.closeModal();
+          MedoraComponents.showToast(`External hospital referral (${res.id}) issued for ${patient.name}.`, 'success');
+          MedoraRouter.handleRouteChange();
+        };
+      }
+    });
+  }
+
   return {
     render,
+    openRegisterPrivatePatientModal,
+    openReferToHospitalModal,
+    resetFacilityFilters,
     toggleFavorite,
     switchPrimaryTab,
     toggleMoreActionsMenu,
@@ -3594,6 +5706,7 @@ window.PatientsPage = (function() {
     openVoiceNotesModal,
     saveActiveEncounter,
     openUploadDocModal,
+    viewGhanaCardDocument,
     previewDocument,
     downloadDocument,
     deleteDocument,
@@ -3609,6 +5722,11 @@ window.PatientsPage = (function() {
     attachDocumentToEncounter,
     startConsultation,
     toggleCnsMenu,
-    closeAllCnsMenus
+    closeAllCnsMenus,
+    openRecommendAdmissionModal,
+    openAdmissionDetailsModal,
+    openHistoricalAdmissionModal,
+    openRequestTransferModal,
+    openInitiateDischargeModal
   };
 })();

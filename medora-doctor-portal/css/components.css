@@ -38,18 +38,18 @@
 
 .btn-primary:hover {
   background-color: var(--primary-btn-hover);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 6px rgba(8, 59, 96, 0.16);
 }
 
 .btn-secondary {
   background-color: #FFFFFF;
-  color: var(--text-primary);
+  color: var(--facility-primary);
   border-color: var(--border-color);
 }
 
 .btn-secondary:hover {
-  background-color: #F8FAFA;
-  border-color: #B8C2BD;
+  background-color: var(--facility-secondary);
+  border-color: var(--facility-primary);
 }
 
 .btn-mint {
@@ -328,7 +328,7 @@
 }
 
 .table th {
-  background-color: #F8FAFA;
+  background-color: #F6F9FC;
   color: var(--text-secondary);
   font-size: 11.5px;
   font-weight: 600;
@@ -351,7 +351,7 @@
 }
 
 .table tr:hover td {
-  background-color: #FAFCFB;
+  background-color: #F8FBFE;
 }
 
 .table-actions {
@@ -396,9 +396,14 @@
   background-color: currentColor;
 }
 
-.badge-mint, .badge-success, .badge-completed, .badge-active, .badge-accepted {
+.badge-mint {
   background-color: var(--mint-bg);
   color: var(--mint-text);
+}
+
+.badge-success, .badge-completed, .badge-active, .badge-accepted {
+  background-color: var(--success-bg);
+  color: var(--success-text);
 }
 
 .badge-warning, .badge-pending, .badge-in-progress, .badge-waiting {
@@ -427,9 +432,9 @@
   padding: 2px 7px;
   border-radius: 4px;
   font-size: 11px;
-  background-color: #EAEFEB;
-  color: #2F3835;
-  border: 1px solid #D9E1DE;
+  background-color: #EFF4F8;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   margin-right: 4px;
 }
 
@@ -486,9 +491,9 @@
 
 .tab-btn.active,
 .tab-item.active {
-  color: var(--text-primary);
+  color: var(--facility-primary);
   font-weight: 600;
-  border-bottom: 2px solid var(--primary-btn);
+  border-bottom: 2px solid var(--facility-primary);
 }
 
 .tab-count {
@@ -506,8 +511,8 @@
 
 .tab-btn.active .tab-count,
 .tab-item.active .tab-count {
-  background-color: var(--mint-bg);
-  color: var(--mint-text);
+  background-color: var(--facility-secondary);
+  color: var(--facility-primary);
 }
 
 /* ==========================================================================
@@ -517,7 +522,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #F4F6F5;
+  background: #EEF3F8;
   padding: 6px 8px;
   border-radius: 8px;
   margin-bottom: 20px;
@@ -549,10 +554,19 @@
 }
 
 .sub-tab-btn.active {
-  color: var(--text-primary);
+  color: var(--facility-primary);
   background: #FFFFFF;
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.hover-link {
+  transition: color var(--transition-fast);
+}
+
+.hover-link:hover {
+  color: var(--facility-primary);
+  text-decoration: underline;
 }
 
 .sub-tab-btn .tab-count {
@@ -628,9 +642,9 @@
 }
 
 .form-control:focus {
-  border-color: var(--text-primary);
+  border-color: var(--facility-primary);
   outline: none;
-  box-shadow: 0 0 0 1px var(--text-primary);
+  box-shadow: 0 0 0 2px var(--facility-focus-ring);
 }
 
 textarea.form-control {
@@ -884,7 +898,7 @@ textarea.form-control {
 
 .toast {
   pointer-events: auto;
-  background: #17201D;
+  background: var(--facility-sidebar);
   color: #FFFFFF;
   padding: 12px 16px;
   border-radius: var(--border-radius);
@@ -1086,4 +1100,109 @@ input:checked + .slider {
 
 input:checked + .slider:before {
   transform: translateX(16px);
+}
+
+/* ==========================================================================
+   REQUEST CLINICAL ACCESS POPUP & MONOCHROME MODAL REFINEMENTS
+   ========================================================================== */
+.modal-box.request-access-modal {
+  width: 640px;
+  max-width: calc(100vw - 32px);
+  max-height: 90vh;
+  border-radius: 12px;
+  border: 1px solid #D9DFDC;
+  box-shadow: 0 20px 44px rgba(17, 24, 28, 0.16);
+}
+
+.request-access-modal .modal-header {
+  min-height: 65px;
+  padding: 16px 24px;
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.request-access-modal .modal-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #17201D;
+}
+
+.request-access-modal .modal-body {
+  padding: 20px 24px;
+  background-color: #FFFFFF;
+}
+
+.request-access-modal .modal-footer {
+  padding: 16px 24px;
+  background-color: #FAFAFA;
+  border-top: 1px solid #E5E7EB;
+  gap: 10px;
+}
+
+.request-access-modal .form-control,
+.request-access-modal select.form-control,
+.request-access-modal input.form-control {
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid #D1D5DB;
+  font-size: 13px;
+  color: #17201D;
+  background-color: #FFFFFF;
+}
+
+.request-access-modal textarea.form-control {
+  min-height: 88px;
+  height: auto;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.req-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 14px;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+}
+
+.req-category-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  cursor: pointer;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #17201D;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.req-category-option:hover {
+  border-color: #9CA3AF;
+  background: #F8F9FA;
+}
+
+.req-category-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--facility-primary);
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .req-categories-grid {
+    grid-template-columns: 1fr;
+  }
 }

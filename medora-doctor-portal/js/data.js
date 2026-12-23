@@ -7,39 +7,160 @@
 window.MedoraData = (function() {
   'use strict';
 
-  // Facilities
+  // Centralized Facility Themes & Service Configurations
+  // Default MEDOREA Brand Theme is applied to Independent Practice;
+  // Associated hospitals use clearly identified demonstration theme configurations.
+  const FACILITY_THEMES = {
+    'st-jude': {
+      isDemoTheme: true,
+      themeLabel: 'Concept 03 — Blue-Green Gradient (Default)',
+      primary: '#1464C0',
+      secondary: '#E8F1FB',
+      accent: '#087F78',
+      lightAccentBg: '#E6F4F3',
+      sidebar: '#082B55',
+      activeHighlight: '#0E8A98',
+      hover: '#0F52A0',
+      border: '#062244',
+      focusRing: 'rgba(20, 100, 192, 0.22)'
+    },
+    'mercy-gen': {
+      isDemoTheme: true,
+      themeLabel: 'Demonstration Theme (Clinical Teal)',
+      primary: '#008B82',
+      secondary: '#E8F6F3',
+      accent: '#007CC3',
+      lightAccentBg: '#EDF6FC',
+      sidebar: '#0F4C4B',
+      activeHighlight: '#008B82',
+      hover: '#145E5C',
+      border: '#0A3635',
+      focusRing: 'rgba(0, 139, 130, 0.22)'
+    },
+    'hope-valley': {
+      isDemoTheme: true,
+      themeLabel: 'Demonstration Theme (Slate Indigo)',
+      primary: '#3B62A8',
+      secondary: '#EEF3FA',
+      accent: '#009B91',
+      lightAccentBg: '#E8F6F3',
+      sidebar: '#23355E',
+      activeHighlight: '#3B62A8',
+      hover: '#2E467A',
+      border: '#192645',
+      focusRing: 'rgba(59, 98, 168, 0.22)'
+    },
+    'independent-practice': {
+      isDemoTheme: false,
+      themeLabel: 'Official MEDOREA Default Brand Theme',
+      primary: '#1464C0',
+      secondary: '#E8F1FB',
+      accent: '#087F78',
+      lightAccentBg: '#E6F4F3',
+      sidebar: '#082B55',
+      activeHighlight: '#0E8A98',
+      hover: '#0F52A0',
+      border: '#062244',
+      focusRing: 'rgba(20, 100, 192, 0.22)'
+    }
+  };
+
+  // Facilities & Private Practice Workspaces
   const facilities = [
     {
       id: 'st-jude',
       name: 'St. Jude Medical Center',
+      shortLabel: 'Tertiary',
       type: 'Tertiary Teaching Hospital',
+      category: 'Associated Facilities',
+      isPrivatePractice: false,
+      rpmEnabled: true,
       address: '742 Healthcare Blvd, Chicago, IL 60611',
       phone: '+1 (312) 555-0190',
       activeStatus: true,
-      department: 'Cardiovascular & Internal Medicine'
+      department: 'Cardiovascular & Internal Medicine',
+      feeSchedule: {
+        inPerson: '$150.00',
+        teleconsultation: '$110.00',
+        followUp: '$75.00',
+        currency: 'USD ($)',
+        receptionCollector: 'Olivia Carter (Front Desk Reception)',
+        billingPermissions: { canEditFees: false, canCollectPayments: false }
+      },
+      theme: FACILITY_THEMES['st-jude']
     },
     {
-      id: 'metro-gen',
-      name: 'Metro General Hospital',
+      id: 'mercy-gen',
+      name: 'Mercy General Hospital',
+      shortLabel: 'Acute',
       type: 'Acute Inpatient Center',
-      address: '1050 Metro Way, Chicago, IL 60614',
+      category: 'Associated Facilities',
+      isPrivatePractice: false,
+      rpmEnabled: false,
+      address: '1050 Mercy Way, Chicago, IL 60614',
       phone: '+1 (312) 555-0240',
       activeStatus: true,
-      department: 'Inpatient Medicine & Critical Care'
+      department: 'Inpatient Medicine & Critical Care',
+      feeSchedule: {
+        inPerson: '$165.00',
+        teleconsultation: '$120.00',
+        followUp: '$80.00',
+        currency: 'USD ($)',
+        receptionCollector: 'Kofi Annan (Reception Billing Desk)',
+        billingPermissions: { canEditFees: false, canCollectPayments: false }
+      },
+      theme: FACILITY_THEMES['mercy-gen']
     },
     {
-      id: 'highland',
-      name: 'Medora Highland Clinic',
+      id: 'hope-valley',
+      name: 'Hope Valley Clinic',
+      shortLabel: 'Specialty',
       type: 'Ambulatory Specialty Clinic',
-      address: '320 Highland Park Ave, Evanston, IL 60201',
+      category: 'Associated Facilities',
+      isPrivatePractice: false,
+      rpmEnabled: true,
+      address: '320 Hope Valley Ave, Evanston, IL 60201',
       phone: '+1 (847) 555-0310',
       activeStatus: true,
-      department: 'Specialty Ambulatory Consultations'
+      department: 'Specialty Ambulatory Consultations',
+      feeSchedule: {
+        inPerson: '$135.00',
+        teleconsultation: '$95.00',
+        followUp: '$65.00',
+        currency: 'USD ($)',
+        receptionCollector: 'Adwoa Mensah (Specialty Intake Reception)',
+        billingPermissions: { canEditFees: false, canCollectPayments: false }
+      },
+      theme: FACILITY_THEMES['hope-valley']
+    },
+    {
+      id: 'independent-practice',
+      name: 'Independent Practice',
+      shortLabel: 'Private',
+      type: 'Private Outpatient Clinic',
+      category: 'Private Practice',
+      isPrivatePractice: true,
+      rpmEnabled: false,
+      address: '410 N Michigan Ave, Suite 820, Chicago, IL 60611',
+      phone: '+1 (312) 555-0450',
+      activeStatus: true,
+      department: 'Private Internal Medicine & Preventive Cardiology',
+      feeSchedule: {
+        inPerson: '$140.00',
+        teleconsultation: '$100.00',
+        followUp: '$70.00',
+        currency: 'USD ($)',
+        receptionCollector: 'Dr. Sarah Bennett (Direct Practice Billing)',
+        billingPermissions: { canEditFees: true, canCollectPayments: true, configurableStaffCollection: true }
+      },
+      theme: FACILITY_THEMES['independent-practice']
     }
   ];
 
-  // Default Doctor Profile
+  // Default Doctor Profile (Single Medora Identity across all facilities & private practice)
   const doctorProfile = {
+    medoraId: 'MED-DOC-001',
+    role: 'Doctor',
     name: 'Dr. Sarah Bennett',
     title: 'Senior Attending Physician',
     license: 'MD-684920-IL',
@@ -59,6 +180,7 @@ window.MedoraData = (function() {
     specialty: 'Internal Medicine & Preventive Cardiology',
     department: 'Department of Medicine',
     hospital: 'St. Jude Medical Center',
+    associatedFacilities: ['st-jude', 'mercy-gen', 'hope-valley', 'independent-practice'],
     qualifications: 'MD (Johns Hopkins), FACP, FACC',
     experience: '14 Years Clinical Practice',
     npi: '1942058319',
@@ -85,6 +207,13 @@ window.MedoraData = (function() {
       unavailableDates: ['2026-12-25', '2027-01-01'],
       leaveDates: ['2026-12-24 to 2026-12-26'],
       timeSlots: ['08:30 AM', '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM', '04:00 PM']
+    },
+    consultationFees: {
+      inPerson: '$150.00',
+      teleconsultation: '$110.00',
+      followUp: '$75.00',
+      currency: 'USD ($)',
+      applicableFacility: 'St. Jude Medical Center — Inpatient & Ambulatory Services'
     }
   };
 
@@ -111,6 +240,13 @@ window.MedoraData = (function() {
           tags: ['High Risk', 'Diabetic Care Plan', 'Remote Monitoring'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-01-15',
+          ghanaCardId: 'GHA-718294012-3',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Marcus_Vance.png',
+            fileType: 'image/png',
+            uploadedDate: '2026-01-15',
+            uploadedBy: 'Olivia Carter (REC-014)'
+          },
           vitals: { bp: '138/86 mmHg', hr: '76 bpm', temp: '98.4 °F', spo2: '97%', bmi: '28.4', bg: '142 mg/dL' },
           medications: [
             { name: 'Metformin HCl', dosage: '1000 mg', freq: 'BID with meals', route: 'Oral' },
@@ -134,6 +270,13 @@ window.MedoraData = (function() {
           tags: ['Routine Follow-up', 'Asthma Action Plan'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-02-10',
+          ghanaCardId: 'GHA-109283741-9',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_David_Kim.pdf',
+            fileType: 'application/pdf',
+            uploadedDate: '2026-02-10',
+            uploadedBy: 'Olivia Carter (REC-014)'
+          },
           vitals: { bp: '124/80 mmHg', hr: '72 bpm', temp: '98.6 °F', spo2: '99%', bmi: '24.8', bg: '98 mg/dL' },
           medications: [
             { name: 'Rosuvastatin', dosage: '20 mg', freq: 'Once Daily', route: 'Oral' },
@@ -156,6 +299,13 @@ window.MedoraData = (function() {
           tags: ['Post-Op Review', 'Endocrine Monitoring'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-03-01',
+          ghanaCardId: 'GHA-738291039-5',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Olivia_Wilson.jpg',
+            fileType: 'image/jpeg',
+            uploadedDate: '2026-03-01',
+            uploadedBy: 'Olivia Carter (REC-014)'
+          },
           vitals: { bp: '118/74 mmHg', hr: '68 bpm', temp: '98.2 °F', spo2: '98%', bmi: '22.1', bg: '92 mg/dL' },
           medications: [
             { name: 'Levothyroxine', dosage: '112 mcg', freq: 'Once Daily in AM fasting', route: 'Oral' },
@@ -179,6 +329,13 @@ window.MedoraData = (function() {
           tags: ['Cardiac Care Plan', 'Critical BP Alerts', 'RPM Enrolled'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2025-11-20',
+          ghanaCardId: 'GHA-582910481-4',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Ethan_Brooks.pdf',
+            fileType: 'application/pdf',
+            uploadedDate: '2025-11-20',
+            uploadedBy: 'Olivia Carter (REC-014)'
+          },
           vitals: { bp: '146/92 mmHg', hr: '84 bpm irregular', temp: '98.5 °F', spo2: '95%', bmi: '30.2', bg: '115 mg/dL' },
           medications: [
             { name: 'Sacubitril/Valsartan (Entresto)', dosage: '24/26 mg', freq: 'BID', route: 'Oral' },
@@ -203,12 +360,129 @@ window.MedoraData = (function() {
           tags: ['Biologic Therapy', 'Specialty Follow-up'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-02-18',
+          ghanaCardId: 'GHA-640291834-6',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Charlotte_Reed.png',
+            fileType: 'image/png',
+            uploadedDate: '2026-02-18',
+            uploadedBy: 'Olivia Carter (REC-014)'
+          },
           vitals: { bp: '112/70 mmHg', hr: '74 bpm', temp: '98.7 °F', spo2: '99%', bmi: '21.5', bg: '88 mg/dL' },
           medications: [
             { name: 'Methotrexate', dosage: '15 mg', freq: 'Once Weekly', route: 'Oral' },
             { name: 'Folic Acid', dosage: '1 mg', freq: 'Daily except MTX day', route: 'Oral' },
             { name: 'Rimegepant (Nurtec)', dosage: '75 mg', freq: 'PRN acute migraine', route: 'Oral' }
           ]
+        },
+        {
+          id: 'P-10608',
+          medoraId: 'MED-PAT-10382',
+          mrn: 'MRN-10608',
+          name: 'Elena Rostova',
+          age: 52,
+          gender: 'Female',
+          dob: '1974-06-15',
+          bloodGroup: 'A-',
+          phone: '+1 (312) 555-4082',
+          email: 'elena.rostova@example.com',
+          address: '710 N Michigan Ave, Chicago, IL',
+          emergencyContact: 'Dmitri Rostov (Son) - +1 (312) 555-4083',
+          conditions: ['Authorized Local Care Intake'],
+          allergies: ['Morphine (Hypotension)', 'Codeine (Pruritus)'],
+          tags: ['Cross-Facility Registered', 'Cardiology Continuity'],
+          consentStatus: 'Partial Access',
+          consentDate: '2026-11-30',
+          vitals: { bp: '—', hr: '—', temp: '—', spo2: '—', bmi: '—', bg: '—' },
+          medications: [
+            { name: 'Ticagrelor (Brilinta)', dosage: '90 mg', freq: 'BID', route: 'Oral' },
+            { name: 'Aspirin', dosage: '81 mg', freq: 'Once Daily', route: 'Oral' },
+            { name: 'Atorvastatin', dosage: '80 mg', freq: 'Once Daily at bedtime', route: 'Oral' }
+          ],
+          permissions: {
+            demographics: 'Approved',
+            medications: 'Approved',
+            clinicalNotes: 'Restricted',
+            notes: 'Restricted',
+            consultations: 'Restricted',
+            diagnoses: 'Restricted',
+            laboratoryReports: 'Restricted',
+            labs: 'Restricted',
+            imagingReports: 'Restricted',
+            treatmentPlans: 'Restricted',
+            plans: 'Restricted',
+            documents: 'Restricted',
+            billing: 'Restricted'
+          },
+          crossFacilityRegistration: {
+            isCrossFacility: true,
+            isDemoSynthetic: true,
+            universalMedoraId: 'MED-PAT-10382',
+            localPatientId: 'P-10608',
+            currentFacilityId: 'st-jude',
+            currentFacilityName: 'St. Jude Medical Center',
+            sourceFacilityId: 'mercy-gen',
+            sourceFacilityName: 'Mercy General Hospital',
+            registrationStatus: 'Completed',
+            registrationConsentId: 'CSR-CF-REG-101',
+            registrationConsentStatus: 'Approved',
+            clinicalAccessConsentId: 'CSR-CF-CLN-102',
+            clinicalAccessConsentStatus: 'Partial Access',
+            approvedDataCategories: ['Demographics', 'Medications & Rx Orders'],
+            consentPurpose: 'Cross-Facility Specialist Cardiology Consultation',
+            consentValidity: '90 Days (Valid until 2027-02-28)',
+            consentExpiresAt: '2027-02-28',
+            approvalDate: '2026-11-30',
+            registeredBy: 'Olivia Carter (Reception Portal)'
+          },
+          externalRecords: {
+            sourceFacilityId: 'mercy-gen',
+            sourceFacilityName: 'Mercy General Hospital',
+            diagnoses: [
+              { code: 'I25.10', description: 'Coronary Artery Disease (CAD)', status: 'Active', recordedAt: 'Mercy General Hospital' },
+              { code: 'I21.4', description: 'Post-NSTEMI Surveillance (2025)', status: 'Active', recordedAt: 'Mercy General Hospital' },
+              { code: 'E78.00', description: 'Severe Hypercholesterolemia', status: 'Active', recordedAt: 'Mercy General Hospital' }
+            ],
+            clinicalNotes: [
+              { id: 'EXT-PN-MG-1', date: '2026-11-18 10:15 AM', author: 'Dr. Arthur Campbell (Mercy General Hospital)', condition: 'Post-NSTEMI 6-Month Cardiology Evaluation', response: 'Hemodynamically stable on dual antiplatelet therapy and high-intensity statin.', symptoms: 'Denies angina or orthopnea.', observations: 'S1/S2 regular, lungs clear.', attachments: [] }
+            ],
+            consultations: [
+              { id: 'EXT-CNS-MG-1', date: '2026-11-18', time: '09:30 AM', type: 'Cardiology Follow-up (Mercy General Hospital)', chiefComplaint: 'Post-NSTEMI dual antiplatelet follow-up', status: 'Completed' }
+            ],
+            prescriptions: [
+              { id: 'EXT-RX-MG-1', rxCode: 'RX-MG-881', medication: 'Ticagrelor (Brilinta)', dosage: '90 mg BID', route: 'Oral', date: '2026-11-18', status: 'Active', physician: 'Mercy General Cardiology' },
+              { id: 'EXT-RX-MG-2', rxCode: 'RX-MG-882', medication: 'Atorvastatin', dosage: '80 mg Nightly', route: 'Oral', date: '2026-11-18', status: 'Active', physician: 'Mercy General Cardiology' }
+            ],
+            labOrders: [
+              { id: 'EXT-LAB-MG-1', testName: 'High-Sensitivity Troponin I & Fasting Lipid Panel (Mercy General)', date: '2026-11-17', priority: 'Routine', status: 'Results Ready', summary: 'hs-TnI < 6 ng/L (Normal); LDL-C 58 mg/dL (At Goal)' }
+            ],
+            imagingReports: [
+              { id: 'EXT-IMG-MG-1', modality: 'Transthoracic Echocardiogram (Mercy General)', procedure: 'Resting LV Function Eval', date: '2026-11-14', status: 'Results Ready', impression: 'LVEF 54%, mild basal inferior hypokinesis.' }
+            ],
+            treatmentPlans: [
+              { id: 'EXT-CP-MG-1', title: 'Secondary Post-NSTEMI Lipid & DAPT Protocol', condition: 'Coronary Artery Disease', progress: 86, assignedDoctor: 'Mercy General Cardiology', goals: ['Maintain LDL < 70 mg/dL', 'Complete 12 months DAPT'] }
+            ],
+            documents: [
+              { id: 'EXT-DOC-MG-1', title: 'Mercy General Coronary Angiography Discharge Report', category: 'Medical Documents', fileName: 'MercyGen_Cath_Summary_ElenaR.pdf', uploadDate: '2026-11-15', uploadedBy: 'Mercy General Health Records', size: '1.4 MB' }
+            ]
+          }
+        }
+      ],
+      pendingCrossFacilityRegistrations: [
+        {
+          id: 'CF-REG-901',
+          consentRequestId: 'CNS-CF-REG-901',
+          patientName: 'Isabella Morgan',
+          universalMedoraId: 'MED-PAT-10704',
+          sourceFacilityId: 'mercy-gen',
+          sourceFacilityName: 'Mercy General Hospital',
+          requestingFacilityId: 'st-jude',
+          requestingFacilityName: 'St. Jude Medical Center',
+          registrationStatus: 'Pending',
+          consentStatus: 'Pending Review',
+          consentPurpose: 'Cross-Facility Pulmonary Consultation Intake',
+          requestedDataCategories: ['Demographics'],
+          requestedAt: '2026-12-01 10:15 AM',
+          requestedBy: 'Olivia Carter (Reception Portal)'
         }
       ],
       appointments: [
@@ -677,11 +951,12 @@ window.MedoraData = (function() {
           id: 'TSK-603',
           title: 'Medication Reconciliation for Charlotte Reed',
           patientId: 'P-10603',
-          patientName: 'Clinical Pharmacist',
+          patientName: 'Charlotte Reed',
+          role: 'Clinical Pharmacist',
           assignee: 'Dr. Raymond Patel, PharmD',
-          dueDate: '2026-11-22',
+          dueDate: '2026-12-06',
           dueTime: '11:00 AM',
-          priority: 'Normal',
+          priority: 'Routine',
           status: 'Pending',
           description: 'Perform drug-drug interaction safety screening for potential biologic therapy transition.'
         },
@@ -692,9 +967,9 @@ window.MedoraData = (function() {
           patientName: 'David Kim',
           role: 'Laboratory Staff',
           assignee: 'Pulmonary Function Lab Team',
-          dueDate: '2026-11-23',
+          dueDate: '2026-12-06',
           dueTime: '09:30 AM',
-          priority: 'Normal',
+          priority: 'Routine',
           status: 'In Progress',
           description: 'Schedule pre and post bronchodilator spirometry ahead of upcoming consultation.'
         },
@@ -707,10 +982,221 @@ window.MedoraData = (function() {
           assignee: 'Nurse Brenda Moore, RN',
           dueDate: '2026-11-19',
           dueTime: '04:00 PM',
-          priority: 'Low',
+          priority: 'Routine',
           status: 'Completed',
           description: 'Standing lab requisition sent to outpatient draw station.'
+        },
+        {
+          id: 'TSK-N101',
+          taskId: 'TSK-N101',
+          isNursingTask: true,
+          isDemoSynthetic: true,
+          patientId: 'P-10602',
+          patientName: 'Ethan Brooks',
+          medoraId: 'MED-PAT-10602',
+          mrn: 'MRN-10602',
+          admissionId: 'ADM-301',
+          wardBedSummary: 'Cardiac Care Unit (CCU) · Room 402 · CCU-B04',
+          surgeryId: 'SURG-301',
+          facilityId: 'st-jude',
+          assignedByDoctorId: 'MED-DOC-001',
+          assignedByDoctorName: 'Dr. Sarah Bennett',
+          assignedToNurseId: 'NUR-101',
+          assignedToNurseName: 'Brenda Moore, RN',
+          nurseDepartment: 'Cardiology & Acute Care',
+          nurseWard: 'Cardiac Care Unit (CCU)',
+          role: 'Nurse',
+          assignee: 'Brenda Moore, RN (NUR-101)',
+          taskType: 'Pre-operative Preparation',
+          taskTitle: 'Pre-operative Preparation for Scheduled Surgery',
+          title: 'Pre-operative Preparation for Scheduled Surgery',
+          surgeryDetails: {
+            procedureName: 'ICD Generator Replacement & Lead Integrity Check',
+            surgeryReference: 'SURG-301',
+            scheduledDate: '2026-12-05',
+            scheduledTime: '08:00 AM',
+            operatingTheatre: 'Cardiac OR Suite 2',
+            assignedSurgeon: 'Dr. Gregory House, MD'
+          },
+          instructions: 'Verify patient identity, review anticoagulant hold status with chart orders, record baseline 12-lead ECG and vitals q4h prior to morning transfer.',
+          description: 'Verify patient identity, review anticoagulant hold status with chart orders, record baseline 12-lead ECG and vitals q4h prior to morning transfer.',
+          additionalNotes: 'Synthetic demonstration nursing task synced schema.',
+          checklist: [
+            { id: 'chk-1', label: 'Verify patient identity', checkedByDoctor: true, completedByNurse: false, completedAt: null },
+            { id: 'chk-2', label: 'Verify surgery consent status', checkedByDoctor: true, completedByNurse: false, completedAt: null },
+            { id: 'chk-3', label: 'Record pre-operative vital signs', checkedByDoctor: true, completedByNurse: false, completedAt: null },
+            { id: 'chk-4', label: 'Review documented allergies', checkedByDoctor: true, completedByNurse: false, completedAt: null },
+            { id: 'chk-5', label: 'Verify prescribed fasting instructions', checkedByDoctor: true, completedByNurse: false, completedAt: null },
+            { id: 'chk-6', label: 'Coordinate patient transfer to the operating theatre', checkedByDoctor: true, completedByNurse: false, completedAt: null }
+          ],
+          priority: 'Urgent',
+          dueDate: '2026-12-05',
+          dueTime: '06:45 AM',
+          assignedAt: '2026-11-30 09:30 AM',
+          dueAt: '2026-12-05 06:45 AM',
+          status: 'Pending',
+          nurseNotes: '',
+          acknowledgedAt: null,
+          startedAt: null,
+          completedAt: null,
+          activityHistory: [
+            { timestamp: '2026-11-30 09:30 AM', actor: 'Dr. Sarah Bennett (MED-DOC-001)', action: 'Assigned Nursing Task', note: 'Assigned Pre-operative Preparation to Brenda Moore, RN (NUR-101) for SURG-301.' }
+          ]
+        },
+        {
+          id: 'TSK-N102',
+          taskId: 'TSK-N102',
+          isNursingTask: true,
+          isDemoSynthetic: true,
+          patientId: 'P-10601',
+          patientName: 'Olivia Wilson',
+          medoraId: 'MED-PAT-10601',
+          mrn: 'MRN-10601',
+          admissionId: 'ADM-302',
+          wardBedSummary: 'Endocrinology & Metabolic Ward · Room 310 · END-310-A',
+          surgeryId: 'SURG-302',
+          facilityId: 'st-jude',
+          assignedByDoctorId: 'MED-DOC-001',
+          assignedByDoctorName: 'Dr. Sarah Bennett',
+          assignedToNurseId: 'NUR-102',
+          assignedToNurseName: 'Michael Chang, BSN, RN',
+          nurseDepartment: 'Surgery & Perioperative Care',
+          nurseWard: 'Endocrinology & Metabolic Ward',
+          role: 'Nurse',
+          assignee: 'Michael Chang, BSN, RN (NUR-102)',
+          taskType: 'Post-operative Monitoring',
+          taskTitle: 'Post-operative Vital Signs Monitoring',
+          title: 'Post-operative Vital Signs Monitoring',
+          surgeryDetails: {
+            procedureName: 'Total Thyroidectomy Post-Op Neck & Calcium Check',
+            surgeryReference: 'SURG-302',
+            scheduledDate: '2026-11-29',
+            scheduledTime: '09:00 AM',
+            operatingTheatre: 'Main OR Suite 4',
+            assignedSurgeon: 'Dr. Eric Foreman, MD'
+          },
+          instructions: 'Monitor BP, HR, SpO2, cervical incision dressing drainage, and Chvostek sign every 2 hours; escalate any stridor or paresthesia immediately.',
+          description: 'Monitor BP, HR, SpO2, cervical incision dressing drainage, and Chvostek sign every 2 hours.',
+          additionalNotes: 'Synthetic demonstration nursing task synced schema.',
+          checklist: [],
+          priority: 'High',
+          dueDate: '2026-12-04',
+          dueTime: '06:00 PM',
+          assignedAt: '2026-11-29 01:00 PM',
+          dueAt: '2026-12-04 06:00 PM',
+          status: 'In Progress',
+          nurseNotes: '02:00 PM check: Dressing dry and intact, airway clear, patient tolerating oral calcium carbonate.',
+          acknowledgedAt: '2026-11-29 01:12 PM',
+          startedAt: '2026-11-29 01:20 PM',
+          completedAt: null,
+          activityHistory: [
+            { timestamp: '2026-11-29 01:00 PM', actor: 'Dr. Sarah Bennett (MED-DOC-001)', action: 'Assigned Nursing Task', note: 'Assigned Post-operative Monitoring to Michael Chang, BSN, RN.' },
+            { timestamp: '2026-11-29 01:12 PM', actor: 'Michael Chang, BSN, RN (NUR-102)', action: 'Acknowledged Task', note: 'Accepted handover in Endocrinology Ward.' },
+            { timestamp: '2026-11-29 01:20 PM', actor: 'Michael Chang, BSN, RN (NUR-102)', action: 'Started Monitoring', note: 'Initiated q2h post-thyroidectomy vitals and airway checks.' }
+          ]
+        },
+        {
+          id: 'TSK-N103',
+          taskId: 'TSK-N103',
+          isNursingTask: true,
+          isDemoSynthetic: true,
+          patientId: 'P-10603',
+          patientName: 'Charlotte Reed',
+          medoraId: 'MED-PAT-10603',
+          mrn: 'MRN-10603',
+          admissionId: 'ADM-303',
+          wardBedSummary: 'Neurology & Rheumatology Unit · Room 214 · NRU-214-B',
+          surgeryId: null,
+          facilityId: 'st-jude',
+          assignedByDoctorId: 'MED-DOC-001',
+          assignedByDoctorName: 'Dr. Sarah Bennett',
+          assignedToNurseId: 'NUR-103',
+          assignedToNurseName: 'Sarah Jenkins, RN',
+          nurseDepartment: 'Neurology & Rheumatology',
+          nurseWard: 'Neurology & Rheumatology Unit',
+          role: 'Nurse',
+          assignee: 'Sarah Jenkins, RN (NUR-103)',
+          taskType: 'Wound Dressing',
+          taskTitle: 'Scheduled Wound Dressing',
+          title: 'Scheduled Wound Dressing',
+          surgeryDetails: null,
+          instructions: 'Perform sterile IV access site & peripheral catheter dressing inspection and dressing replacement per nursing protocol; document erythema score.',
+          description: 'Sterile dressing inspection and replacement for infusion site.',
+          additionalNotes: 'Synthetic demonstration nursing task.',
+          checklist: [],
+          priority: 'Routine',
+          dueDate: '2026-12-05',
+          dueTime: '02:00 PM',
+          assignedAt: '2026-11-30 10:00 AM',
+          dueAt: '2026-12-05 02:00 PM',
+          status: 'Acknowledged',
+          nurseNotes: 'Queued for afternoon bedside rounds.',
+          acknowledgedAt: '2026-11-30 10:15 AM',
+          startedAt: null,
+          completedAt: null,
+          activityHistory: [
+            { timestamp: '2026-11-30 10:00 AM', actor: 'Dr. Sarah Bennett (MED-DOC-001)', action: 'Assigned Nursing Task', note: 'Assigned Scheduled Wound Dressing to Sarah Jenkins, RN.' },
+            { timestamp: '2026-11-30 10:15 AM', actor: 'Sarah Jenkins, RN (NUR-103)', action: 'Acknowledged Task', note: 'Acknowledged at Neurology Unit nursing station.' }
+          ]
+        },
+        {
+          id: 'TSK-N104',
+          taskId: 'TSK-N104',
+          isNursingTask: true,
+          isDemoSynthetic: true,
+          patientId: 'P-10294',
+          patientName: 'Marcus Vance',
+          medoraId: 'MED-PAT-10294',
+          mrn: 'MRN-10294',
+          admissionId: null,
+          wardBedSummary: 'Outpatient Procedure Suite',
+          surgeryId: 'PROC-309',
+          facilityId: 'st-jude',
+          assignedByDoctorId: 'MED-DOC-001',
+          assignedByDoctorName: 'Dr. Sarah Bennett',
+          assignedToNurseId: 'NUR-104',
+          assignedToNurseName: 'David Jenkins, RN',
+          nurseDepartment: 'Perioperative & Recovery',
+          nurseWard: 'Surgical Prep & PACU',
+          role: 'Nurse',
+          assignee: 'David Jenkins, RN (NUR-104)',
+          taskType: 'Patient Preparation for Procedure',
+          taskTitle: 'Pre-procedure Documentation Verification',
+          title: 'Pre-procedure Documentation Verification',
+          surgeryDetails: {
+            procedureName: 'Exercise Stress Echocardiogram Prep',
+            surgeryReference: 'PROC-309',
+            scheduledDate: '2026-11-28',
+            scheduledTime: '10:30 AM',
+            operatingTheatre: 'Non-Invasive Cardiology Lab 1',
+            assignedSurgeon: 'Dr. Sarah Bennett'
+          },
+          instructions: 'Verify signed consent packet, baseline resting vitals, and beta-blocker hold confirmation prior to stress echo.',
+          description: 'Verify pre-procedure documentation packet and baseline vitals.',
+          additionalNotes: 'Synthetic demonstration completed nursing task.',
+          checklist: [],
+          priority: 'Routine',
+          dueDate: '2026-11-28',
+          dueTime: '09:45 AM',
+          assignedAt: '2026-11-27 04:15 PM',
+          dueAt: '2026-11-28 09:45 AM',
+          status: 'Completed',
+          nurseNotes: 'Identity verified, consent scanned in EHR, baseline BP 126/78 HR 68 bpm. Cleared for cardiology bay check-in.',
+          acknowledgedAt: '2026-11-28 09:05 AM',
+          startedAt: '2026-11-28 09:15 AM',
+          completedAt: '2026-11-28 09:40 AM',
+          activityHistory: [
+            { timestamp: '2026-11-27 04:15 PM', actor: 'Dr. Sarah Bennett (MED-DOC-001)', action: 'Assigned Nursing Task', note: 'Assigned to David Jenkins, RN.' },
+            { timestamp: '2026-11-28 09:05 AM', actor: 'David Jenkins, RN (NUR-104)', action: 'Acknowledged Task', note: 'Prepared chart.' },
+            { timestamp: '2026-11-28 09:40 AM', actor: 'David Jenkins, RN (NUR-104)', action: 'Completed Task', note: 'Consent & baseline vitals documented.' }
+          ]
         }
+      ],
+      nurses: [
+        { id: 'NUR-101', name: 'Brenda Moore, RN', facilityId: 'st-jude', department: 'Cardiology & Acute Care', ward: 'Cardiac Care Unit (CCU)', availability: 'On Duty' },
+        { id: 'NUR-102', name: 'Michael Chang, BSN, RN', facilityId: 'st-jude', department: 'Surgery & Perioperative Care', ward: 'Endocrinology & Metabolic Ward', availability: 'On Duty' },
+        { id: 'NUR-103', name: 'Sarah Jenkins, RN', facilityId: 'st-jude', department: 'Neurology & Rheumatology', ward: 'Neurology & Rheumatology Unit', availability: 'Available' },
+        { id: 'NUR-104', name: 'David Jenkins, RN', facilityId: 'st-jude', department: 'Perioperative & Recovery', ward: 'Surgical Prep & PACU', availability: 'Available' }
       ],
       referrals: [
         {
@@ -810,6 +1296,8 @@ window.MedoraData = (function() {
           patientName: 'Marcus Vance',
           condition: 'Type 2 Diabetes Mellitus',
           device: 'Cellular Continuous Glucose Monitor (Dexcom G7)',
+          duration: '90-Day Continuous Enrollment (Day 42/90)',
+          frequency: 'Continuous / 15-min Auto-Sync',
           latestReading: '142 mg/dL (Target 80-130)',
           lastSync: '18 mins ago',
           status: 'Active',
@@ -826,6 +1314,8 @@ window.MedoraData = (function() {
           patientName: 'Ethan Brooks',
           condition: 'Congestive Heart Failure NYHA II',
           device: 'Cellular Blood Pressure & Pulse Oximeter (Omron 900)',
+          duration: '180-Day Heart Failure Protocol (Day 68/180)',
+          frequency: 'Twice Daily (08:00 AM & 08:00 PM)',
           latestReading: '146/92 mmHg, HR 84, SpO2 95%',
           lastSync: '45 mins ago',
           status: 'Active',
@@ -841,6 +1331,8 @@ window.MedoraData = (function() {
           patientName: 'Ethan Brooks',
           condition: 'Weight & Fluid Retention Monitoring',
           device: 'Cellular Medical Smart Scale (Withings Pro)',
+          duration: '180-Day Dry Weight Surveillance',
+          frequency: 'Daily Morning Weigh-in',
           latestReading: '188.4 lbs (+3.1 lbs over 48h)',
           lastSync: 'Today at 07:15 AM',
           status: 'Active',
@@ -856,6 +1348,8 @@ window.MedoraData = (function() {
           patientName: 'David Kim',
           condition: 'Mild Intermittent Asthma & Exercise SpO2',
           device: 'Bluetooth Smart Pulse Oximeter (Nonin 3230)',
+          duration: '60-Day Pulmonary Telemetry (Day 24/60)',
+          frequency: 'Daily Evening Check',
           latestReading: '99% SpO2, PR 72 bpm',
           lastSync: 'Yesterday at 06:30 PM',
           status: 'Active',
@@ -866,6 +1360,112 @@ window.MedoraData = (function() {
           ]
         }
       ],
+      admissions: [
+        {
+          id: 'ADM-301',
+          facilityId: 'st-jude',
+          facilityName: 'St. Jude Medical Center',
+          patientId: 'P-10602',
+          patientName: 'Ethan Brooks',
+          mrn: 'MRN-10602',
+          admissionType: 'Emergency',
+          admissionDate: '2026-11-28',
+          admissionDateTime: '2026-11-28 08:40 AM',
+          reason: 'Acute decompensated congestive heart failure with dyspnea and volume overload',
+          ward: 'Cardiac Care Unit (CCU)',
+          room: 'Room 402',
+          bedNumber: 'CCU-B04',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '5 Days',
+          admissionStatus: 'Under Treatment',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
+        },
+        {
+          id: 'ADM-302',
+          facilityId: 'st-jude',
+          facilityName: 'St. Jude Medical Center',
+          patientId: 'P-10601',
+          patientName: 'Olivia Wilson',
+          mrn: 'MRN-10601',
+          admissionType: 'Planned',
+          admissionDate: '2026-11-29',
+          admissionDateTime: '2026-11-29 10:15 AM',
+          reason: 'Post-thyroidectomy serum calcium & endocrine stabilization',
+          ward: 'Endocrinology & Metabolic Ward',
+          room: 'Room 310',
+          bedNumber: 'END-310-A',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '3 Days',
+          admissionStatus: 'Admitted',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
+        },
+        {
+          id: 'ADM-303',
+          facilityId: 'st-jude',
+          facilityName: 'St. Jude Medical Center',
+          patientId: 'P-10603',
+          patientName: 'Charlotte Reed',
+          mrn: 'MRN-10603',
+          admissionType: 'Emergency',
+          admissionDate: '2026-11-30',
+          admissionDateTime: '2026-11-30 02:20 PM',
+          reason: 'Intractable status migrainosus & acute rheumatoid flare IV infusion protocol',
+          ward: 'Neurology & Rheumatology Unit',
+          room: 'Room 214',
+          bedNumber: 'NRU-214-B',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '3 Days',
+          admissionStatus: 'Under Treatment',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
+        },
+        {
+          id: 'ADM-2025-014',
+          facilityId: 'st-jude',
+          facilityName: 'St. Jude Medical Center',
+          patientId: 'P-10294',
+          patientName: 'Marcus Vance',
+          mrn: 'MRN-10294',
+          admissionType: 'Emergency',
+          admissionDate: '2025-03-14',
+          admissionDateTime: '2025-03-14 07:10 PM',
+          reason: 'Hypertensive urgency with hyperglycemic dehydration',
+          ward: 'Medical Telemetry Unit',
+          room: 'Room 204',
+          bedNumber: 'MED-204-C',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '4 Days',
+          admissionStatus: 'Discharged',
+          transferStatus: 'None',
+          dischargeStatus: 'Discharged',
+          transferHistory: [],
+          dischargeSummary: {
+            id: 'DS-2025-014',
+            status: 'Discharged',
+            proposedDischargeDate: '2025-03-18',
+            finalDiagnosis: 'Hypertensive urgency resolved; Type 2 Diabetes Mellitus optimized',
+            reasonForAdmission: 'Hypertensive urgency with hyperglycemic dehydration',
+            treatmentSummary: 'IV hydration, antihypertensive titration, and glycemic stabilization over 4 inpatient days.',
+            proceduresPerformed: 'Continuous cardiac telemetry and serial metabolic monitoring',
+            conditionAtDischarge: 'Stable & Improved',
+            dischargeMedications: 'Metformin HCl 1000 mg BID, Lisinopril 20 mg Daily, Atorvastatin 40 mg QHS',
+            dischargeInstructions: 'Daily home BP & fasting glucose monitoring; low-sodium diabetic diet.',
+            followUpRequirements: 'Outpatient endocrinology & primary cardiology review',
+            followUpDate: '2025-03-25',
+            approvedBy: 'Dr. Sarah Bennett, MD',
+            approvedByMedoraId: 'MED-DOC-001',
+            approvedAt: '2025-03-18 11:20 AM'
+          }
+        }
+      ],
+      admissionRequests: [],
+      transferRequests: [],
+      dischargeSummaries: [],
       messages: [
         {
           id: 'MSG-1',
@@ -1179,9 +1779,9 @@ window.MedoraData = (function() {
     },
 
     // =========================================================================
-    // FACILITY 2: METRO GENERAL HOSPITAL
+    // FACILITY 2: MERCY GENERAL HOSPITAL (RPM DISABLED)
     // =========================================================================
-    'metro-gen': {
+    'mercy-gen': {
       patients: [
         {
           id: 'P-10382',
@@ -1199,6 +1799,13 @@ window.MedoraData = (function() {
           tags: ['Cardiology Inpatient Follow-up', 'High Risk', 'Dual Antiplatelet'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-01-20',
+          ghanaCardId: 'GHA-920184719-1',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Elena_Rostova.png',
+            fileType: 'image/png',
+            uploadedDate: '2026-01-20',
+            uploadedBy: 'Kofi Annan (REC-022)'
+          },
           vitals: { bp: '128/82 mmHg', hr: '64 bpm', temp: '98.6 °F', spo2: '98%', bmi: '26.4', bg: '105 mg/dL' },
           medications: [
             { name: 'Ticagrelor (Brilinta)', dosage: '90 mg', freq: 'BID', route: 'Oral' },
@@ -1223,6 +1830,13 @@ window.MedoraData = (function() {
           tags: ['Cardiac Rehab', 'RPM Blood Pressure'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-02-14',
+          ghanaCardId: 'GHA-701482910-4',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_James_Mitchell.pdf',
+            fileType: 'application/pdf',
+            uploadedDate: '2026-02-14',
+            uploadedBy: 'Kofi Annan (REC-022)'
+          },
           vitals: { bp: '134/84 mmHg', hr: '68 bpm', temp: '98.3 °F', spo2: '97%', bmi: '29.1', bg: '110 mg/dL' },
           medications: [
             { name: 'Clopidogrel', dosage: '75 mg', freq: 'Once Daily', route: 'Oral' },
@@ -1246,6 +1860,13 @@ window.MedoraData = (function() {
           tags: ['Behavioral Health Shared Care'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-03-05',
+          ghanaCardId: 'GHA-702918374-8',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Sophia_Carter.jpg',
+            fileType: 'image/jpeg',
+            uploadedDate: '2026-03-05',
+            uploadedBy: 'Kofi Annan (REC-022)'
+          },
           vitals: { bp: '116/74 mmHg', hr: '70 bpm', temp: '98.5 °F', spo2: '99%', bmi: '23.0', bg: '94 mg/dL' },
           medications: [
             { name: 'Sertraline', dosage: '100 mg', freq: 'Every morning', route: 'Oral' },
@@ -1268,6 +1889,13 @@ window.MedoraData = (function() {
           tags: ['Pulmonary Care Plan', 'Anticoagulated', 'Critical RPM SpO2'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2025-10-18',
+          ghanaCardId: 'GHA-703519284-2',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Daniel_Harris.pdf',
+            fileType: 'application/pdf',
+            uploadedDate: '2025-10-18',
+            uploadedBy: 'Kofi Annan (REC-022)'
+          },
           vitals: { bp: '142/88 mmHg', hr: '78 bpm irregular', temp: '98.4 °F', spo2: '93%', bmi: '25.6', bg: '102 mg/dL' },
           medications: [
             { name: 'Tiotropium (Spiriva Respimat)', dosage: '2.5 mcg', freq: '2 puffs Once Daily', route: 'Inhalation' },
@@ -1291,11 +1919,87 @@ window.MedoraData = (function() {
           tags: ['Autoimmune Registry', 'Renal Monitoring'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-01-25',
+          ghanaCardId: 'GHA-704829103-5',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Isabella_Morgan.png',
+            fileType: 'image/png',
+            uploadedDate: '2026-01-25',
+            uploadedBy: 'Kofi Annan (REC-022)'
+          },
           vitals: { bp: '122/78 mmHg', hr: '72 bpm', temp: '98.8 °F', spo2: '98%', bmi: '22.8', bg: '90 mg/dL' },
           medications: [
             { name: 'Hydroxychloroquine (Plaquenil)', dosage: '200 mg', freq: 'Once Daily', route: 'Oral' },
             { name: 'Prednisone', dosage: '5 mg', freq: 'Every morning', route: 'Oral' }
           ]
+        },
+        {
+          id: 'P-10708',
+          medoraId: 'MED-PAT-10294',
+          mrn: 'MRN-10708',
+          name: 'Marcus Vance',
+          age: 58,
+          gender: 'Male',
+          dob: '1968-04-12',
+          bloodGroup: 'O+',
+          phone: '+1 (312) 555-2194',
+          email: 'marcus.vance@example.com',
+          address: '428 Elmwood Ave, Chicago, IL',
+          emergencyContact: 'Eleanor Vance (Spouse) - +1 (312) 555-2195',
+          conditions: ['Authorized Local Care Intake'],
+          allergies: ['Penicillin (Anaphylaxis)', 'Sulfa Drugs (Hives)'],
+          tags: ['Cross-Facility Registered', 'Expired Clinical Access'],
+          consentStatus: 'Expired',
+          consentDate: '2026-08-15',
+          vitals: { bp: '—', hr: '—', temp: '—', spo2: '—', bmi: '—', bg: '—' },
+          medications: [],
+          permissions: {
+            demographics: 'Approved',
+            medications: 'Expired',
+            clinicalNotes: 'Expired',
+            notes: 'Expired',
+            consultations: 'Expired',
+            diagnoses: 'Expired',
+            laboratoryReports: 'Expired',
+            labs: 'Expired',
+            imagingReports: 'Expired',
+            treatmentPlans: 'Expired',
+            plans: 'Expired',
+            documents: 'Expired',
+            billing: 'Restricted'
+          },
+          crossFacilityRegistration: {
+            isCrossFacility: true,
+            isDemoSynthetic: true,
+            universalMedoraId: 'MED-PAT-10294',
+            localPatientId: 'P-10708',
+            currentFacilityId: 'mercy-gen',
+            currentFacilityName: 'Mercy General Hospital',
+            sourceFacilityId: 'st-jude',
+            sourceFacilityName: 'St. Jude Medical Center',
+            registrationStatus: 'Completed',
+            registrationConsentId: 'CSR-CF-REG-201',
+            registrationConsentStatus: 'Approved',
+            clinicalAccessConsentId: 'CSR-CF-CLN-202',
+            clinicalAccessConsentStatus: 'Expired',
+            approvedDataCategories: ['Demographics'],
+            consentPurpose: 'Cross-Facility Cardiology Second Opinion',
+            consentValidity: 'Expired on 2026-11-15',
+            consentExpiresAt: '2026-11-15',
+            approvalDate: '2026-08-15',
+            registeredBy: 'Kofi Annan (Mercy Reception Portal)'
+          },
+          externalRecords: {
+            sourceFacilityId: 'st-jude',
+            sourceFacilityName: 'St. Jude Medical Center',
+            diagnoses: [{ code: 'E11.9', description: 'Type 2 Diabetes Mellitus (St. Jude)', status: 'Active', recordedAt: 'St. Jude Medical Center' }],
+            clinicalNotes: [{ id: 'EXT-PN-SJ-1', date: '2026-11-15 10:30 AM', author: 'St. Jude Attending', condition: 'Glycemic Review', response: 'Stable on Metformin.', symptoms: 'None', observations: 'BP 138/86', attachments: [] }],
+            consultations: [{ id: 'EXT-CNS-SJ-1', date: '2026-11-15', time: '09:00 AM', type: 'Outpatient Endocrine (St. Jude)', chiefComplaint: 'Diabetes follow-up', status: 'Completed' }],
+            prescriptions: [{ id: 'EXT-RX-SJ-1', rxCode: 'RX-SJ-901', medication: 'Metformin HCl', dosage: '1000 mg BID', route: 'Oral', date: '2026-11-15', status: 'Active', physician: 'St. Jude Medical Center' }],
+            labOrders: [{ id: 'EXT-LAB-SJ-1', testName: 'HbA1c & Urine Microalbumin (St. Jude)', date: '2026-11-14', priority: 'Routine', status: 'Results Ready', summary: 'HbA1c 7.1%' }],
+            imagingReports: [],
+            treatmentPlans: [],
+            documents: []
+          }
         }
       ],
       appointments: [
@@ -1749,13 +2453,64 @@ window.MedoraData = (function() {
           patientId: 'P-10701',
           patientName: 'James Mitchell',
           role: 'Nurse',
-          assignee: 'Nurse Mark Olsen, RN',
+          assignee: 'Nurse Laura Gomez, RN',
           dueDate: '2026-11-18',
           dueTime: '02:00 PM',
-          priority: 'Low',
+          priority: 'Routine',
           status: 'Completed',
           description: 'Discharge records archived into patient electronic chart.'
+        },
+        {
+          id: 'TSK-N201',
+          taskId: 'TSK-N201',
+          isNursingTask: true,
+          isDemoSynthetic: true,
+          patientId: 'P-10701',
+          patientName: 'James Mitchell',
+          medoraId: 'MED-PAT-10701',
+          mrn: 'MRN-10701',
+          admissionId: 'ADM-MG-402',
+          wardBedSummary: 'Vascular Step-Down Unit · Room 308 · VSD-308-B',
+          surgeryId: 'SURG-MG-401',
+          facilityId: 'mercy-gen',
+          assignedByDoctorId: 'MED-DOC-001',
+          assignedByDoctorName: 'Dr. Sarah Bennett',
+          assignedToNurseId: 'NUR-202',
+          assignedToNurseName: 'Kevin Brooks, BSN, RN',
+          nurseDepartment: 'Vascular & Surgical Services',
+          nurseWard: 'Vascular Step-Down Unit',
+          role: 'Nurse',
+          assignee: 'Kevin Brooks, BSN, RN (NUR-202)',
+          taskType: 'Post-operative Monitoring',
+          taskTitle: 'Post-PCI Groin Access & Neurovascular Checks',
+          title: 'Post-PCI Groin Access & Neurovascular Checks',
+          surgeryDetails: {
+            procedureName: 'Femoral Vascular Sheath Removal & Access Care',
+            surgeryReference: 'SURG-MG-401',
+            scheduledDate: '2026-11-29',
+            scheduledTime: '11:00 AM',
+            operatingTheatre: 'Cath Lab 1',
+            assignedSurgeon: 'Dr. Arthur Campbell, MD'
+          },
+          instructions: 'Check right femoral puncture site for hematoma q1h and document dorsalis pedis pulses bilaterally.',
+          description: 'Check femoral puncture site and distal pedal pulses every hour.',
+          priority: 'High',
+          dueDate: '2026-12-05',
+          dueTime: '03:00 PM',
+          assignedAt: '2026-11-29 12:30 PM',
+          dueAt: '2026-12-05 03:00 PM',
+          status: 'Acknowledged',
+          nurseNotes: 'Access site flat, no bruit or hematoma.',
+          checklist: [],
+          activityHistory: [
+            { timestamp: '2026-11-29 12:30 PM', actor: 'Dr. Sarah Bennett (MED-DOC-001)', action: 'Assigned Nursing Task', note: 'Assigned to Kevin Brooks, BSN, RN.' }
+          ]
         }
+      ],
+      nurses: [
+        { id: 'NUR-201', name: 'Laura Gomez, RN', facilityId: 'mercy-gen', department: 'Cardiovascular & Telemetry', ward: 'Cardiology Telemetry Ward', availability: 'On Duty' },
+        { id: 'NUR-202', name: 'Kevin Brooks, BSN, RN', facilityId: 'mercy-gen', department: 'Vascular & Surgical Services', ward: 'Vascular Step-Down Unit', availability: 'Available' },
+        { id: 'NUR-203', name: 'Nadia Patel, RN', facilityId: 'mercy-gen', department: 'Pulmonary & Critical Care', ward: 'Pulmonary & Respiratory Care Unit', availability: 'On Duty' }
       ],
       referrals: [
         {
@@ -1764,7 +2519,7 @@ window.MedoraData = (function() {
           patientName: 'Daniel Harris',
           specialty: 'Pulmonology',
           specialist: 'Dr. Kenneth Vance, MD',
-          facility: 'Metro General Pulmonary Associates',
+          facility: 'Mercy General Pulmonary Associates',
           reason: 'Severe COPD persistent wheezing and baseline nocturnal desaturation.',
           date: '2026-11-14',
           priority: 'High',
@@ -1777,7 +2532,7 @@ window.MedoraData = (function() {
           patientName: 'Isabella Morgan',
           specialty: 'Ophthalmology',
           specialist: 'Dr. Rebecca Stern, MD',
-          facility: 'Metro Eye Care Specialists',
+          facility: 'Mercy Eye Care Specialists',
           reason: 'Annual screening for chloroquine/hydroxychloroquine retinopathy.',
           date: '2026-11-10',
           priority: 'Normal',
@@ -1790,7 +2545,7 @@ window.MedoraData = (function() {
           patientName: 'Elena Rostova',
           specialty: 'Cardiovascular Surgery',
           specialist: 'Dr. Anthony Silva, MD',
-          facility: 'Metro General Heart Center',
+          facility: 'Mercy General Heart Center',
           reason: 'Elective consultation for non-urgent coronary collateral assessment.',
           date: '2026-11-06',
           priority: 'Normal',
@@ -1849,64 +2604,75 @@ window.MedoraData = (function() {
           patientAvatar: 'assets/images/patient-elena-rostova.jpg'
         }
       ],
-      remoteMonitoring: [
+      remoteMonitoring: [],
+      admissions: [
         {
-          patientId: 'P-10703',
-          patientName: 'Daniel Harris',
-          condition: 'COPD & Nocturnal Hypoxemia',
-          device: 'Cellular Continuous Pulse Oximeter (Masimo MightySat)',
-          latestReading: '91% SpO2 (Baseline 94%)',
-          lastSync: '25 mins ago',
-          status: 'Active',
-          alertStatus: 'Abnormal Desaturation',
-          history: [
-            { date: '2026-11-20 09:30 AM', type: 'Oxygen Saturation', value: '91%', flag: 'Critical' },
-            { date: '2026-11-19 11:00 PM', type: 'Oxygen Saturation', value: '92%', flag: 'Warning' },
-            { date: '2026-11-19 08:00 AM', type: 'Oxygen Saturation', value: '94%', flag: 'Normal' }
-          ]
-        },
-        {
+          id: 'ADM-MG-401',
+          facilityId: 'mercy-gen',
+          facilityName: 'Mercy General Hospital',
           patientId: 'P-10382',
           patientName: 'Elena Rostova',
-          condition: 'Coronary Artery Disease & Heart Rate',
-          device: 'Cellular ECG & Blood Pressure Monitor (Withings BPM Core)',
-          latestReading: '128/82 mmHg, HR 64 Sinus Rhythm',
-          lastSync: '1 hour ago',
-          status: 'Active',
-          alertStatus: 'Normal Range',
-          history: [
-            { date: '2026-11-20 08:00 AM', type: 'Blood Pressure', value: '128/82 mmHg', flag: 'Normal' },
-            { date: '2026-11-19 08:30 AM', type: 'Blood Pressure', value: '130/84 mmHg', flag: 'Normal' }
-          ]
+          mrn: 'MRN-10382',
+          admissionType: 'Emergency',
+          admissionDate: '2026-11-28',
+          admissionDateTime: '2026-11-28 06:50 AM',
+          reason: 'Acute coronary syndrome observation and troponin surveillance',
+          ward: 'Cardiology Telemetry Ward',
+          room: 'Room 501',
+          bedNumber: 'CTW-501-A',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '4 Days',
+          admissionStatus: 'Under Treatment',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
         },
         {
+          id: 'ADM-MG-402',
+          facilityId: 'mercy-gen',
+          facilityName: 'Mercy General Hospital',
           patientId: 'P-10701',
           patientName: 'James Mitchell',
-          condition: 'Hypertension in Rehab',
-          device: 'Cellular Blood Pressure Monitor (Omron 7 Series)',
-          latestReading: '134/84 mmHg, HR 68',
-          lastSync: 'Today at 07:45 AM',
-          status: 'Active',
-          alertStatus: 'Target Range',
-          history: [
-            { date: '2026-11-20 07:45 AM', type: 'Blood Pressure', value: '134/84 mmHg', flag: 'Normal' },
-            { date: '2026-11-19 07:30 AM', type: 'Blood Pressure', value: '132/80 mmHg', flag: 'Normal' }
-          ]
+          mrn: 'MRN-10701',
+          admissionType: 'Planned',
+          admissionDate: '2026-11-29',
+          admissionDateTime: '2026-11-29 09:00 AM',
+          reason: 'Post-PCI vascular access & blood pressure titration monitoring',
+          ward: 'Vascular Step-Down Unit',
+          room: 'Room 308',
+          bedNumber: 'VSD-308-B',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '2 Days',
+          admissionStatus: 'Admitted',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
         },
         {
-          patientId: 'P-10704',
-          patientName: 'Isabella Morgan',
-          condition: 'Lupus Nephritis Home Blood Pressure',
-          device: 'Smart Bluetooth BP Cuff (iHealth Clear)',
-          latestReading: '122/78 mmHg, HR 72',
-          lastSync: 'Yesterday at 06:15 PM',
-          status: 'Active',
-          alertStatus: 'Normal Range',
-          history: [
-            { date: '2026-11-19 06:15 PM', type: 'Blood Pressure', value: '122/78 mmHg', flag: 'Normal' }
-          ]
+          id: 'ADM-MG-403',
+          facilityId: 'mercy-gen',
+          facilityName: 'Mercy General Hospital',
+          patientId: 'P-10703',
+          patientName: 'Daniel Harris',
+          mrn: 'MRN-10703',
+          admissionType: 'Emergency',
+          admissionDate: '2026-11-30',
+          admissionDateTime: '2026-11-30 11:30 AM',
+          reason: 'Acute COPD exacerbation with hypoxemia & rate-controlled AFib',
+          ward: 'Pulmonary & Respiratory Care Unit',
+          room: 'Room 219',
+          bedNumber: 'PRU-219-A',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '4 Days',
+          admissionStatus: 'Under Treatment',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
         }
       ],
+      admissionRequests: [],
+      transferRequests: [],
+      dischargeSummaries: [],
       messages: [
         {
           id: 'MSG-11',
@@ -2052,9 +2818,9 @@ window.MedoraData = (function() {
           user: 'Dr. Sarah Bennett',
           action: 'Facility Switched',
           module: 'Facility Management',
-          record: 'Metro General Hospital',
+          record: 'Mercy General Hospital',
           status: 'Success',
-          details: 'Doctor switched active workspace to Metro General Hospital.'
+          details: 'Doctor switched active workspace to Mercy General Hospital.'
         },
         {
           id: 'AUD-823',
@@ -2110,9 +2876,9 @@ window.MedoraData = (function() {
     },
 
     // =========================================================================
-    // FACILITY 3: MEDORA HIGHLAND CLINIC
+    // FACILITY 3: HOPE VALLEY CLINIC (RPM ENABLED)
     // =========================================================================
-    'highland': {
+    'hope-valley': {
       patients: [
         {
           id: 'P-10550',
@@ -2130,6 +2896,13 @@ window.MedoraData = (function() {
           tags: ['Diabetic Nephropathy', 'Ambulatory Special Care', 'RPM Connected'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-02-01',
+          ghanaCardId: 'GHA-382910482-0',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Amara_Okafor.png',
+            fileType: 'image/png',
+            uploadedDate: '2026-02-01',
+            uploadedBy: 'Adwoa Mensah (REC-031)'
+          },
           vitals: { bp: '136/82 mmHg', hr: '72 bpm', temp: '98.5 °F', spo2: '98%', bmi: '27.3', bg: '128 mg/dL' },
           medications: [
             { name: 'Empagliflozin (Jardiance)', dosage: '10 mg', freq: 'Once Daily in AM', route: 'Oral' },
@@ -2153,6 +2926,13 @@ window.MedoraData = (function() {
           tags: ['CPAP Compliance', 'Weight Management'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-02-15',
+          ghanaCardId: 'GHA-801928374-1',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Noah_Anderson.pdf',
+            fileType: 'application/pdf',
+            uploadedDate: '2026-02-15',
+            uploadedBy: 'Adwoa Mensah (REC-031)'
+          },
           vitals: { bp: '138/88 mmHg', hr: '78 bpm', temp: '98.6 °F', spo2: '96%', bmi: '33.5', bg: '112 mg/dL' },
           medications: [
             { name: 'Semaglutide (Wegovy)', dosage: '1.0 mg', freq: 'Once Weekly subcutaneous', route: 'SubQ' }
@@ -2174,6 +2954,13 @@ window.MedoraData = (function() {
           tags: ['Young Adult Clinic', 'Nutrition Follow-up'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-03-01',
+          ghanaCardId: 'GHA-802193847-3',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Mia_Thompson.jpg',
+            fileType: 'image/jpeg',
+            uploadedDate: '2026-03-01',
+            uploadedBy: 'Adwoa Mensah (REC-031)'
+          },
           vitals: { bp: '114/72 mmHg', hr: '82 bpm', temp: '98.4 °F', spo2: '99%', bmi: '20.8', bg: '86 mg/dL' },
           medications: [
             { name: 'Ferrous Sulfate', dosage: '325 mg (65mg elemental iron)', freq: 'Once Daily with orange juice', route: 'Oral' },
@@ -2196,6 +2983,13 @@ window.MedoraData = (function() {
           tags: ['Preventive Health', 'Physical Therapy'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2026-01-10',
+          ghanaCardId: 'GHA-803748291-6',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Liam_Walker.pdf',
+            fileType: 'application/pdf',
+            uploadedDate: '2026-01-10',
+            uploadedBy: 'Adwoa Mensah (REC-031)'
+          },
           vitals: { bp: '126/80 mmHg', hr: '70 bpm', temp: '98.3 °F', spo2: '98%', bmi: '27.9', bg: '106 mg/dL' },
           medications: [
             { name: 'Acetaminophen Extra Strength', dosage: '500 mg', freq: 'TID PRN joint pain', route: 'Oral' }
@@ -2217,6 +3011,13 @@ window.MedoraData = (function() {
           tags: ['Bone Health', 'Endocrine Monitoring'],
           consentStatus: 'Full Clinical Consent',
           consentDate: '2025-12-05',
+          ghanaCardId: 'GHA-804920183-9',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Ava_Robinson.png',
+            fileType: 'image/png',
+            uploadedDate: '2025-12-05',
+            uploadedBy: 'Adwoa Mensah (REC-031)'
+          },
           vitals: { bp: '124/76 mmHg', hr: '66 bpm', temp: '98.1 °F', spo2: '98%', bmi: '23.4', bg: '95 mg/dL' },
           medications: [
             { name: 'Alendronate Sodium (Fosamax)', dosage: '70 mg', freq: 'Once Weekly on Sunday AM', route: 'Oral' },
@@ -2570,7 +3371,7 @@ window.MedoraData = (function() {
           patientName: 'Amara Okafor',
           title: 'Diabetic Kidney Disease Protection & Blood Pressure Stabilization',
           condition: 'Diabetic Nephropathy & HTN',
-          careTeam: 'Dr. Sarah Bennett, Highland Nurse Emily Ross, Diabetes Educator Chloe Price',
+          careTeam: 'Dr. Sarah Bennett, Hope Valley Nurse Emily Ross, Diabetes Educator Chloe Price',
           progress: 70,
           startDate: '2026-02-01',
           nextFollowUp: '2026-12-10',
@@ -2637,7 +3438,7 @@ window.MedoraData = (function() {
           patientId: 'P-10801',
           patientName: 'Noah Anderson',
           role: 'Clinical Pharmacist',
-          assignee: 'Highland Specialty Pharmacist',
+          assignee: 'Hope Valley Specialty Pharmacist',
           dueDate: '2026-11-22',
           dueTime: '10:00 AM',
           priority: 'Normal',
@@ -2679,10 +3480,53 @@ window.MedoraData = (function() {
           assignee: 'Nurse Emily Ross, RN',
           dueDate: '2026-11-16',
           dueTime: '04:00 PM',
-          priority: 'Low',
+          priority: 'Routine',
           status: 'Completed',
           description: 'Imaging records attached to electronic chart.'
+        },
+        {
+          id: 'TSK-N301',
+          taskId: 'TSK-N301',
+          isNursingTask: true,
+          isDemoSynthetic: true,
+          patientId: 'P-10550',
+          patientName: 'Amara Okafor',
+          medoraId: 'MED-PAT-10550',
+          mrn: 'MRN-10550',
+          admissionId: 'ADM-HV-501',
+          wardBedSummary: 'Renal & Endocrine Observation Ward · Room 104 · HV-104-A',
+          surgeryId: null,
+          facilityId: 'hope-valley',
+          assignedByDoctorId: 'MED-DOC-001',
+          assignedByDoctorName: 'Dr. Sarah Bennett',
+          assignedToNurseId: 'NUR-301',
+          assignedToNurseName: 'Emily Ross, RN',
+          nurseDepartment: 'Clinical Nursing & Triage',
+          nurseWard: 'Renal & Endocrine Observation Ward',
+          role: 'Nurse',
+          assignee: 'Emily Ross, RN (NUR-301)',
+          taskType: 'Vital Signs Monitoring',
+          taskTitle: 'Orthostatic BP & Strict Intake/Output Charting',
+          title: 'Orthostatic BP & Strict Intake/Output Charting',
+          surgeryDetails: null,
+          instructions: 'Record supine and standing blood pressure twice per shift and maintain strict 24h urine output log.',
+          description: 'Orthostatic BP and 24-hour renal intake/output monitoring.',
+          priority: 'High',
+          dueDate: '2026-12-05',
+          dueTime: '05:00 PM',
+          assignedAt: '2026-11-30 08:50 AM',
+          dueAt: '2026-12-05 05:00 PM',
+          status: 'Pending',
+          nurseNotes: '',
+          checklist: [],
+          activityHistory: [
+            { timestamp: '2026-11-30 08:50 AM', actor: 'Dr. Sarah Bennett (MED-DOC-001)', action: 'Assigned Nursing Task', note: 'Assigned to Emily Ross, RN.' }
+          ]
         }
+      ],
+      nurses: [
+        { id: 'NUR-301', name: 'Emily Ross, RN', facilityId: 'hope-valley', department: 'Clinical Nursing & Triage', ward: 'Renal & Endocrine Observation Ward', availability: 'On Duty' },
+        { id: 'NUR-302', name: 'Grace Mensah, RN', facilityId: 'hope-valley', department: 'Outpatient Procedure & Sleep Suite', ward: 'Sleep & Metabolic Inpatient Suite', availability: 'Available' }
       ],
       referrals: [
         {
@@ -2704,7 +3548,7 @@ window.MedoraData = (function() {
           patientName: 'Noah Anderson',
           specialty: 'Sleep Medicine',
           specialist: 'Dr. Eric Walsh, MD',
-          facility: 'Highland Sleep Disorders Laboratory',
+          facility: 'Hope Valley Sleep Disorders Laboratory',
           reason: 'CPAP mask re-fit and pressure re-titration.',
           date: '2026-11-11',
           priority: 'Normal',
@@ -2717,7 +3561,7 @@ window.MedoraData = (function() {
           patientName: 'Liam Walker',
           specialty: 'Orthopedics',
           specialist: 'Dr. Gregory Sloan, MD',
-          facility: 'Highland Sports & Orthopedic Institute',
+          facility: 'Hope Valley Sports & Orthopedic Institute',
           reason: 'Assessment for hyaluronic acid or corticosteroid knee joint injection.',
           date: '2026-11-04',
           priority: 'Normal',
@@ -2782,6 +3626,8 @@ window.MedoraData = (function() {
           patientName: 'Amara Okafor',
           condition: 'Diabetic Nephropathy Blood Pressure',
           device: 'Cellular Blood Pressure Monitor (Welch Allyn Home)',
+          duration: '120-Day Renal BP Surveillance (Day 55/120)',
+          frequency: 'Twice Daily (Morning & Evening)',
           latestReading: '136/82 mmHg, HR 72',
           lastSync: '22 mins ago',
           status: 'Active',
@@ -2796,6 +3642,8 @@ window.MedoraData = (function() {
           patientName: 'Noah Anderson',
           condition: 'Severe OSA Nocturnal Compliance',
           device: 'Cellular CPAP Machine (ResMed AirSense 11)',
+          duration: '90-Day Sleep Apnea Adherence (Day 38/90)',
+          frequency: 'Nightly Automatic Cloud Sync',
           latestReading: '6.8 hrs/night, Residual AHI 2.4',
           lastSync: 'Today at 06:45 AM',
           status: 'Active',
@@ -2810,6 +3658,8 @@ window.MedoraData = (function() {
           patientName: 'Noah Anderson',
           condition: 'Chronic Weight Reduction Tracker',
           device: 'Connected Smart Body Scale (Withings Body+)',
+          duration: '180-Day Metabolic Weight Pathway',
+          frequency: 'Daily Morning Weigh-in',
           latestReading: '224.2 lbs (Lost 2.1 lbs this week)',
           lastSync: 'Today at 07:00 AM',
           status: 'Active',
@@ -2824,6 +3674,8 @@ window.MedoraData = (function() {
           patientName: 'Amara Okafor',
           condition: 'Type 2 Diabetes Home Glucose',
           device: 'Bluetooth Blood Glucose Meter (Contour Next One)',
+          duration: '90-Day Glycemic Self-Monitoring',
+          frequency: 'Daily Fasting Reading',
           latestReading: '128 mg/dL fasting',
           lastSync: 'Today at 07:30 AM',
           status: 'Active',
@@ -2834,6 +3686,74 @@ window.MedoraData = (function() {
           ]
         }
       ],
+      admissions: [
+        {
+          id: 'ADM-HV-501',
+          facilityId: 'hope-valley',
+          facilityName: 'Hope Valley Clinic',
+          patientId: 'P-10550',
+          patientName: 'Amara Okafor',
+          mrn: 'MRN-10550',
+          admissionType: 'Planned',
+          admissionDate: '2026-11-28',
+          admissionDateTime: '2026-11-28 09:45 AM',
+          reason: 'Diabetic nephropathy stabilization & renal dosing titration',
+          ward: 'Renal & Endocrine Observation Ward',
+          room: 'Room 104',
+          bedNumber: 'HV-104-A',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '3 Days',
+          admissionStatus: 'Under Treatment',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
+        },
+        {
+          id: 'ADM-HV-502',
+          facilityId: 'hope-valley',
+          facilityName: 'Hope Valley Clinic',
+          patientId: 'P-10801',
+          patientName: 'Noah Anderson',
+          mrn: 'MRN-10801',
+          admissionType: 'Planned',
+          admissionDate: '2026-11-29',
+          admissionDateTime: '2026-11-29 01:15 PM',
+          reason: 'Overnight sleep apnea cardiopulmonary CPAP titration study',
+          ward: 'Sleep & Metabolic Inpatient Suite',
+          room: 'Room 202',
+          bedNumber: 'HV-202-B',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '2 Days',
+          admissionStatus: 'Admitted',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
+        },
+        {
+          id: 'ADM-HV-503',
+          facilityId: 'hope-valley',
+          facilityName: 'Hope Valley Clinic',
+          patientId: 'P-10802',
+          patientName: 'Mia Thompson',
+          mrn: 'MRN-10802',
+          admissionType: 'Emergency',
+          admissionDate: '2026-11-30',
+          admissionDateTime: '2026-11-30 07:30 AM',
+          reason: 'Acute refractory asthma exacerbation requiring nebulized bronchodilators',
+          ward: 'Acute Respiratory Care Ward',
+          room: 'Room 109',
+          bedNumber: 'HV-109-A',
+          assignedDoctor: 'Dr. Sarah Bennett, MD (MED-DOC-001)',
+          expectedStayDuration: '2 Days',
+          admissionStatus: 'Under Treatment',
+          transferStatus: 'None',
+          dischargeStatus: 'Not Initiated',
+          transferHistory: []
+        }
+      ],
+      admissionRequests: [],
+      transferRequests: [],
+      dischargeSummaries: [],
       messages: [
         {
           id: 'MSG-21',
@@ -2842,10 +3762,10 @@ window.MedoraData = (function() {
           avatar: 'assets/images/patient-amara-okafor.jpg',
           type: 'patient',
           unread: false,
-          lastMessage: 'Good morning Dr. Bennett, I have arrived at Highland Clinic for my 08:30 visit.',
+          lastMessage: 'Good morning Dr. Bennett, I have arrived at Hope Valley Clinic for my 08:30 visit.',
           timestamp: '08:20 AM',
           history: [
-            { sender: 'recipient', text: 'Good morning Dr. Bennett, I have arrived at Highland Clinic for my 08:30 visit.', time: '08:20 AM' }
+            { sender: 'recipient', text: 'Good morning Dr. Bennett, I have arrived at Hope Valley Clinic for my 08:30 visit.', time: '08:20 AM' }
           ]
         },
         {
@@ -2960,7 +3880,7 @@ window.MedoraData = (function() {
           module: 'Consultations',
           record: 'CNS-401 (Amara Okafor)',
           status: 'Success',
-          details: 'Began diabetic nephropathy re-evaluation at Medora Highland Clinic.'
+          details: 'Began diabetic nephropathy re-evaluation at Hope Valley Clinic.'
         },
         {
           id: 'AUD-841',
@@ -2970,7 +3890,7 @@ window.MedoraData = (function() {
           module: 'Authentication',
           record: 'Session MD-684920-IL',
           status: 'Success',
-          details: 'Doctor signed in to Medora Highland Clinic ambulatory portal.'
+          details: 'Doctor signed in to Hope Valley Clinic ambulatory portal.'
         },
         {
           id: 'AUD-842',
@@ -3031,6 +3951,1024 @@ window.MedoraData = (function() {
           record: 'ALT-304 (Mia Thompson)',
           status: 'Success',
           details: 'Marked anemia resolution alert acknowledged and resolved.'
+        }
+      ]
+    },
+
+    // =========================================================================
+    // FACILITY 4: INDEPENDENT PRACTICE (PRIVATE PRACTICE — RPM DISABLED BY DEFAULT)
+    // =========================================================================
+    'independent-practice': {
+      patients: [
+        {
+          id: 'P-40101',
+          name: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          age: 49,
+          gender: 'Male',
+          dob: '1977-03-14',
+          bloodGroup: 'A+',
+          phone: '+1 (312) 555-4101',
+          email: 'julian.mercer@private-mail.com',
+          address: '1240 N Astor St, Apt 8A, Chicago, IL 60610',
+          emergencyContact: 'Claire Mercer (Spouse) - +1 (312) 555-4102',
+          conditions: ['Stage 1 Essential Hypertension', 'Mixed Hyperlipidemia'],
+          allergies: ['NKDA'],
+          tags: ['Private Care', 'Preventive Cardiology'],
+          consentStatus: 'Full Clinical Consent',
+          consentDate: '2026-02-04',
+          ghanaCardId: 'GHA-410293847-1',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Julian_Mercer.png',
+            fileType: 'image/png',
+            uploadedDate: '2026-02-04',
+            uploadedBy: 'Private Practice Front Desk'
+          },
+          vitals: { bp: '132/82 mmHg', hr: '70 bpm', temp: '98.4 °F', spo2: '98%', bmi: '26.1', bg: '96 mg/dL' },
+          medications: [
+            { name: 'Valsartan', dosage: '160 mg', freq: 'Once Daily', route: 'Oral' },
+            { name: 'Atorvastatin', dosage: '20 mg', freq: 'Once Daily at bedtime', route: 'Oral' }
+          ]
+        },
+        {
+          id: 'P-40102',
+          name: 'Nadia Boateng',
+          mrn: 'MRN-40102',
+          age: 35,
+          gender: 'Female',
+          dob: '1991-08-22',
+          bloodGroup: 'O+',
+          phone: '+1 (312) 555-4103',
+          email: 'nadia.boateng@private-mail.com',
+          address: '340 W Diversey Pkwy, Chicago, IL 60657',
+          emergencyContact: 'Samuel Boateng (Spouse) - +1 (312) 555-4104',
+          conditions: ['Subclinical Hypothyroidism', 'Iron Deficiency Anemia'],
+          allergies: ['Trimethoprim-Sulfamethoxazole (Rash)'],
+          tags: ['Private Care', 'Endocrine Follow-up'],
+          consentStatus: 'Full Clinical Consent',
+          consentDate: '2026-03-11',
+          ghanaCardId: 'GHA-410582914-7',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Nadia_Boateng.pdf',
+            fileType: 'application/pdf',
+            uploadedDate: '2026-03-11',
+            uploadedBy: 'Private Practice Front Desk'
+          },
+          vitals: { bp: '116/74 mmHg', hr: '74 bpm', temp: '98.5 °F', spo2: '99%', bmi: '22.4', bg: '88 mg/dL' },
+          medications: [
+            { name: 'Levothyroxine Sodium', dosage: '50 mcg', freq: 'Once Daily fasting', route: 'Oral' },
+            { name: 'Ferrous Bisglycinate', dosage: '25 mg', freq: 'Once Daily', route: 'Oral' }
+          ]
+        },
+        {
+          id: 'P-40103',
+          name: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          age: 56,
+          gender: 'Male',
+          dob: '1970-11-09',
+          bloodGroup: 'B+',
+          phone: '+1 (312) 555-4105',
+          email: 'kwabena.osei@private-mail.com',
+          address: '2150 N Lincoln Park W, Chicago, IL 60614',
+          emergencyContact: 'Efua Osei (Spouse) - +1 (312) 555-4106',
+          conditions: ['Type 2 Diabetes Mellitus', 'Hypertension'],
+          allergies: ['Penicillin (Urticaria)'],
+          tags: ['High Risk', 'Private Care', 'Metabolic Program'],
+          consentStatus: 'Full Clinical Consent',
+          consentDate: '2026-01-22',
+          ghanaCardId: 'GHA-410928371-4',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Kwabena_Osei.jpg',
+            fileType: 'image/jpeg',
+            uploadedDate: '2026-01-22',
+            uploadedBy: 'Private Practice Front Desk'
+          },
+          vitals: { bp: '140/88 mmHg', hr: '78 bpm', temp: '98.3 °F', spo2: '97%', bmi: '29.2', bg: '138 mg/dL' },
+          medications: [
+            { name: 'Metformin HCl', dosage: '850 mg', freq: 'BID with meals', route: 'Oral' },
+            { name: 'Losartan Potassium', dosage: '100 mg', freq: 'Once Daily', route: 'Oral' }
+          ]
+        },
+        {
+          id: 'P-40104',
+          name: 'Hannah Lindqvist',
+          mrn: 'MRN-40104',
+          age: 31,
+          gender: 'Female',
+          dob: '1995-05-19',
+          bloodGroup: 'O-',
+          phone: '+1 (312) 555-4107',
+          email: 'hannah.lindqvist@private-mail.com',
+          address: '845 W Barry Ave, Chicago, IL 60657',
+          emergencyContact: 'Erik Lindqvist (Brother) - +1 (312) 555-4108',
+          conditions: ['Episodic Tension Headache', 'Generalized Anxiety (Mild)'],
+          allergies: ['NKDA'],
+          tags: ['Private Care', 'Executive Wellness'],
+          consentStatus: 'Full Clinical Consent',
+          consentDate: '2026-04-02',
+          ghanaCardId: 'GHA-410739201-8',
+          ghanaCardDocument: {
+            fileName: 'Ghana_Card_Hannah_Lindqvist.png',
+            fileType: 'image/png',
+            uploadedDate: '2026-04-02',
+            uploadedBy: 'Private Practice Front Desk'
+          },
+          vitals: { bp: '112/72 mmHg', hr: '66 bpm', temp: '98.2 °F', spo2: '99%', bmi: '21.6', bg: '86 mg/dL' },
+          medications: [
+            { name: 'Magnesium Glycinate', dosage: '400 mg', freq: 'Nightly', route: 'Oral' }
+          ]
+        }
+      ],
+      appointments: [
+        {
+          id: 'APT-4001',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          time: '09:00 AM',
+          date: '2026-11-30',
+          type: 'In-Person Consultation',
+          reason: 'Quarterly Hypertension & Lipid Optimization',
+          checkInStatus: 'Checked-In',
+          consultationStatus: 'In Progress',
+          room: 'Private Suite A'
+        },
+        {
+          id: 'APT-4002',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          mrn: 'MRN-40102',
+          time: '10:30 AM',
+          date: '2026-11-30',
+          type: 'Video Teleconsultation',
+          reason: 'TSH & Ferritin Lab Results Discussion',
+          checkInStatus: 'Waiting Room',
+          consultationStatus: 'Scheduled',
+          room: 'Private Telehealth Room'
+        },
+        {
+          id: 'APT-4003',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          time: '01:30 PM',
+          date: '2026-11-30',
+          type: 'In-Person Consultation',
+          reason: 'Glycemic Control & Blood Pressure Medication Review',
+          checkInStatus: 'Scheduled',
+          consultationStatus: 'Scheduled',
+          room: 'Private Suite A'
+        },
+        {
+          id: 'APT-4004',
+          patientId: 'P-40104',
+          patientName: 'Hannah Lindqvist',
+          mrn: 'MRN-40104',
+          time: '03:00 PM',
+          date: '2026-11-30',
+          type: 'Video Teleconsultation',
+          reason: 'Stress Management & Preventive Wellness Check',
+          checkInStatus: 'Scheduled',
+          consultationStatus: 'Scheduled',
+          room: 'Private Telehealth Room'
+        }
+      ],
+      consultations: [
+        {
+          id: 'CNS-4001',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          date: '2026-11-30',
+          time: '09:00 AM',
+          type: 'In-Person Consultation',
+          chiefComplaint: 'Quarterly blood pressure and lipid follow-up.',
+          symptoms: 'No chest pain, dizziness, or exercise intolerance.',
+          history: 'Essential hypertension well managed on Valsartan 160mg daily.',
+          duration: 'Ongoing maintenance',
+          soap: {
+            subjective: 'Patient adheres strictly to daily Valsartan and Atorvastatin regimen with regular aerobic cycling.',
+            objective: 'BP 132/82 mmHg, HR 70 bpm. Heart sounds S1/S2 regular, lungs clear bilaterally.',
+            assessment: 'Controlled Stage 1 Hypertension and Mixed Hyperlipidemia.',
+            plan: 'Continue current therapy. Repeat fasting lipid panel in 4 months.'
+          },
+          status: 'In Progress'
+        },
+        {
+          id: 'CNS-4002',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          mrn: 'MRN-40102',
+          date: '2026-11-28',
+          time: '11:00 AM',
+          type: 'Video Teleconsultation',
+          chiefComplaint: 'Fatigue resolution and follow-up thyroid panel review.',
+          symptoms: 'Improved daytime energy following 8 weeks of Levothyroxine and iron therapy.',
+          history: 'Subclinical hypothyroidism and iron deficiency anemia.',
+          duration: '8 weeks',
+          soap: {
+            subjective: 'Reports improved energy and normal menstrual cycle regularity.',
+            objective: 'Alert, well-appearing via video. TSH normalized to 2.2 mIU/L; Ferritin improved to 36 ng/mL.',
+            assessment: 'Euthyroid on Levothyroxine 50mcg; resolving iron deficiency.',
+            plan: 'Maintain Levothyroxine 50mcg daily and continue Ferrous Bisglycinate for 60 days.'
+          },
+          status: 'Completed'
+        },
+        {
+          id: 'CNS-4003',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          date: '2026-11-24',
+          time: '02:00 PM',
+          type: 'In-Person Consultation',
+          chiefComplaint: 'Elevated morning home blood pressure readings and HbA1c review.',
+          symptoms: 'Occasional mild occipital headache in mornings.',
+          history: 'Type 2 Diabetes and Hypertension.',
+          duration: '2 weeks',
+          soap: {
+            subjective: 'Reports consistent Metformin adherence; occasional missed evening walk.',
+            objective: 'BP 140/88 mmHg, HR 78 bpm. HbA1c 7.3%, fasting glucose 138 mg/dL.',
+            assessment: 'Suboptimally controlled Hypertension; fair glycemic control.',
+            plan: 'Order CMP and repeat lipid profile; reinforce DASH diet and sodium restriction.'
+          },
+          status: 'Completed'
+        },
+        {
+          id: 'CNS-4004',
+          patientId: 'P-40104',
+          patientName: 'Hannah Lindqvist',
+          mrn: 'MRN-40104',
+          date: '2026-11-30',
+          time: '03:00 PM',
+          type: 'Video Teleconsultation',
+          chiefComplaint: 'Scheduled preventive wellness and headache frequency check.',
+          symptoms: 'Reduced tension headache frequency with magnesium supplementation.',
+          history: 'Episodic tension headache.',
+          duration: '1 month',
+          soap: {
+            subjective: 'Scheduled virtual check-in.',
+            objective: 'Awaiting virtual encounter.',
+            assessment: 'Awaiting physician evaluation.',
+            plan: 'Assess headache diary and sleep hygiene progress.'
+          },
+          status: 'Scheduled'
+        }
+      ],
+      telemedicine: [
+        {
+          id: 'TEL-4001',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          time: '10:30 AM',
+          date: '2026-11-30',
+          reason: 'TSH & Ferritin Lab Results Discussion',
+          waitingStatus: 'Patient Ready in Waiting Room',
+          status: 'Waiting Room',
+          duration: 'Scheduled 20 min'
+        },
+        {
+          id: 'TEL-4002',
+          patientId: 'P-40104',
+          patientName: 'Hannah Lindqvist',
+          time: '03:00 PM',
+          date: '2026-11-30',
+          reason: 'Stress Management & Preventive Wellness Check',
+          waitingStatus: 'Scheduled Telehealth',
+          status: 'Scheduled',
+          duration: 'Scheduled 20 min'
+        },
+        {
+          id: 'TEL-4003',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          time: '04:00 PM',
+          date: '2026-11-18',
+          reason: 'Home Blood Pressure Log Review',
+          waitingStatus: 'Encounter Completed',
+          status: 'Completed',
+          duration: '15 min 20 sec'
+        }
+      ],
+      prescriptions: [
+        {
+          id: 'RX-4001',
+          rxCode: 'RX-PRV-2026-4001',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          date: '2026-11-20',
+          medications: [
+            { name: 'Valsartan', strength: '160 mg', dosage: '1 tablet', freq: 'Once Daily', route: 'Oral', duration: '90 Days', qty: '90 Tablets', instructions: 'Take at the same time each morning.' },
+            { name: 'Atorvastatin Calcium', strength: '20 mg', dosage: '1 tablet', freq: 'Once Daily at bedtime', route: 'Oral', duration: '90 Days', qty: '90 Tablets', instructions: 'Avoid excessive grapefruit intake.' }
+          ],
+          safetyReview: 'Passed - No Drug Interactions',
+          status: 'Active',
+          physicianNotes: 'Private outpatient maintenance refill.'
+        },
+        {
+          id: 'RX-4002',
+          rxCode: 'RX-PRV-2026-4002',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          date: '2026-11-18',
+          medications: [
+            { name: 'Levothyroxine Sodium', strength: '50 mcg', dosage: '1 tablet', freq: 'Once Daily fasting', route: 'Oral', duration: '90 Days', qty: '90 Tablets', instructions: 'Take 30-60 minutes before breakfast; separate from iron by 4 hours.' }
+          ],
+          safetyReview: 'Passed - Timing Separation Noted',
+          status: 'Active',
+          physicianNotes: 'Counselled on separating iron supplement by 4 hours.'
+        },
+        {
+          id: 'RX-4003',
+          rxCode: 'RX-PRV-2026-4003',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          date: '2026-11-24',
+          medications: [
+            { name: 'Metformin HCl', strength: '850 mg', dosage: '1 tablet', freq: 'BID with meals', route: 'Oral', duration: '90 Days', qty: '180 Tablets', instructions: 'Take with breakfast and dinner.' },
+            { name: 'Losartan Potassium', strength: '100 mg', dosage: '1 tablet', freq: 'Once Daily', route: 'Oral', duration: '90 Days', qty: '90 Tablets', instructions: 'Monitor home blood pressure weekly.' }
+          ],
+          safetyReview: 'Passed - No Drug Interactions',
+          status: 'Active',
+          physicianNotes: 'Updated maintenance script.'
+        }
+      ],
+      prescriptionRequests: [
+        {
+          id: 'RX-REQ-401',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          requestedMedication: 'Valsartan 160 mg Oral Tablet',
+          prescriptionType: 'Refill Renewal',
+          requestDate: '2026-11-29',
+          reason: '90-day private pharmacy refill request.',
+          status: 'Pending Review',
+          declineReason: ''
+        },
+        {
+          id: 'RX-REQ-402',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          mrn: 'MRN-40102',
+          requestedMedication: 'Ferrous Bisglycinate 25 mg Capsule',
+          prescriptionType: 'Refill Renewal',
+          requestDate: '2026-11-28',
+          reason: 'Continuation of iron repletion protocol.',
+          status: 'Pending Review',
+          declineReason: ''
+        },
+        {
+          id: 'RX-REQ-403',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          requestedMedication: 'Metformin HCl 850 mg Oral Tablet',
+          prescriptionType: 'Refill Renewal',
+          requestDate: '2026-11-25',
+          reason: 'Routine diabetes refill.',
+          status: 'Approved',
+          declineReason: ''
+        }
+      ],
+      labOrders: [
+        {
+          id: 'LAB-4001',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          tests: ['Ultra-sensitive TSH', 'Serum Ferritin', 'Complete Blood Count'],
+          orderDate: '2026-11-22',
+          priority: 'Routine',
+          status: 'Results Ready',
+          results: [
+            { testName: 'TSH', value: '2.2', unit: 'mIU/L', range: '0.4 - 4.0', flag: 'Normal' },
+            { testName: 'Serum Ferritin', value: '36', unit: 'ng/mL', range: '15 - 150', flag: 'Normal' },
+            { testName: 'Hemoglobin', value: '12.4', unit: 'g/dL', range: '12.0 - 15.5', flag: 'Normal' }
+          ],
+          reviewed: true,
+          reportDate: '2026-11-26 10:15 AM'
+        },
+        {
+          id: 'LAB-4002',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          tests: ['Hemoglobin A1c', 'Comprehensive Metabolic Panel', 'Lipid Panel'],
+          orderDate: '2026-11-24',
+          priority: 'Urgent',
+          status: 'Results Ready',
+          results: [
+            { testName: 'Hemoglobin A1c', value: '7.3', unit: '%', range: '< 7.0 Target', flag: 'Abnormal' },
+            { testName: 'Serum Creatinine', value: '1.12', unit: 'mg/dL', range: '0.74 - 1.35', flag: 'Normal' },
+            { testName: 'LDL Cholesterol', value: '118', unit: 'mg/dL', range: '< 100', flag: 'Abnormal' }
+          ],
+          reviewed: false,
+          reportDate: '2026-11-28 03:20 PM'
+        },
+        {
+          id: 'LAB-4003',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          tests: ['Fasting Lipid Panel', 'Basic Metabolic Panel'],
+          orderDate: '2026-11-29',
+          priority: 'Routine',
+          status: 'In Progress',
+          results: [],
+          reviewed: false,
+          reportDate: 'Pending Processing'
+        }
+      ],
+      imagingReports: [
+        {
+          id: 'IMG-4001',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          modality: '12-Lead Resting ECG & Baseline Echocardiogram',
+          radiologist: 'Dr. Sarah Bennett, MD (External Reference Read)',
+          date: '2026-11-12',
+          findings: 'Normal sinus rhythm at 68 bpm. LVEF 62%, no regional wall motion abnormalities, trace mitral regurgitation.',
+          impression: 'Normal resting echocardiogram with preserved systolic function.',
+          status: 'Reviewed',
+          imageUrl: 'assets/images/ecg-sample.jpg'
+        },
+        {
+          id: 'IMG-4002',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          modality: 'Carotid Duplex Ultrasound (Screening)',
+          radiologist: 'Midwest Private Imaging Associates',
+          date: '2026-11-10',
+          findings: 'Mild intimal thickening in bilateral internal carotid arteries; < 25% luminal narrowing.',
+          impression: 'Mild non-obstructive carotid atherosclerosis; continue lipid-lowering and BP therapy.',
+          status: 'Reviewed',
+          imageUrl: 'assets/images/carotid-us-sample.jpg'
+        },
+        {
+          id: 'IMG-4003',
+          patientId: 'P-40104',
+          patientName: 'Hannah Lindqvist',
+          modality: 'Brain MRI without Contrast (Headache Workup)',
+          radiologist: 'Midwest Private Imaging Associates',
+          date: '2026-10-28',
+          findings: 'Normal brain parenchyma, no mass lesion, hemorrhage, or acute ischemia.',
+          impression: 'Unremarkable non-contrast MRI brain.',
+          status: 'Reviewed',
+          imageUrl: 'assets/images/mri-brain-sample.jpg'
+        }
+      ],
+      carePlans: [
+        {
+          id: 'CP-4001',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          age: 49,
+          gender: 'Male',
+          title: 'Private Preventive Cardiovascular Risk Reduction',
+          condition: 'Essential Hypertension & Mixed Hyperlipidemia',
+          description: 'Individualized private practice cardiovascular risk optimization plan targeting BP < 125/80 mmHg and LDL-C < 85 mg/dL.',
+          careTeam: 'Dr. Sarah Bennett, MD (Private Practice Lead)',
+          progress: 82,
+          startDate: '2026-02-04',
+          expectedEndDate: '2027-02-04',
+          nextFollowUp: '2026-12-20',
+          goals: 'Sustain home BP < 125/80 mmHg and 150 min/week aerobic exercise.',
+          treatmentPlan: 'Continue Valsartan 160mg daily and Atorvastatin 20mg nightly.',
+          status: 'Active'
+        },
+        {
+          id: 'CP-4002',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          age: 56,
+          gender: 'Male',
+          title: 'Metabolic Control & Glycemic Reduction Pathway',
+          condition: 'Type 2 Diabetes Mellitus & Hypertension',
+          description: 'Structured private clinic protocol for HbA1c < 7.0% and ambulatory blood pressure optimization.',
+          careTeam: 'Dr. Sarah Bennett, MD, Private Nutrition Consultant',
+          progress: 64,
+          startDate: '2026-01-22',
+          expectedEndDate: '2027-01-22',
+          nextFollowUp: '2026-12-10',
+          goals: 'Reduce HbA1c from 7.3% to < 6.8% within 12 weeks.',
+          treatmentPlan: 'Metformin 850mg BID, Losartan 100mg daily, low-glycemic meal plan.',
+          status: 'Active'
+        },
+        {
+          id: 'CP-4003',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          mrn: 'MRN-40102',
+          age: 35,
+          gender: 'Female',
+          title: 'Endocrine & Hematologic Restoration Plan',
+          condition: 'Subclinical Hypothyroidism & Iron Deficiency',
+          description: 'Targeted thyroid and ferritin restoration care plan.',
+          careTeam: 'Dr. Sarah Bennett, MD',
+          progress: 88,
+          startDate: '2026-03-11',
+          expectedEndDate: '2027-03-11',
+          nextFollowUp: '2027-01-15',
+          goals: 'Maintain TSH 1.5 - 2.5 mIU/L and ferritin > 40 ng/mL.',
+          treatmentPlan: 'Levothyroxine 50mcg fasting daily and oral iron repletion.',
+          status: 'Active'
+        }
+      ],
+      carePrograms: [
+        {
+          id: 'CP-PRV-01',
+          name: 'Private Preventive Cardiometabolic Wellness Program',
+          condition: 'Hypertension & Dyslipidemia',
+          duration: '12 Months',
+          owner: 'Dr. Sarah Bennett, MD',
+          clinicalLead: 'Dr. Sarah Bennett, MD',
+          description: 'Concierge-level preventive heart and metabolic risk optimization for private outpatient clinic patients.',
+          enrolledCount: 2,
+          onTrackCount: 1,
+          needsReviewCount: 1,
+          nextReviewDate: '2026-12-18',
+          status: 'Active',
+          enrolledPatientsData: [
+            { patientId: 'P-40101', patientName: 'Julian Mercer', mrn: 'MRN-40101', condition: 'Hypertension & Hyperlipidemia', progress: 82, status: 'On Track', nextReviewDate: '2026-12-20' },
+            { patientId: 'P-40103', patientName: 'Kwabena Osei', mrn: 'MRN-40103', condition: 'T2D & Hypertension', progress: 64, status: 'Needs Review', nextReviewDate: '2026-12-10' }
+          ],
+          timeline: [
+            { phase: 'Phase 1: Comprehensive Baseline Risk Profiling', timeframe: 'Month 1', status: 'Completed', details: 'Full lipid subfractions, ECG, and lifestyle evaluation.' },
+            { phase: 'Phase 2: Pharmacologic & Dietary Titration', timeframe: 'Months 2–6', status: 'In Progress', details: 'Quarterly clinic checks and home BP diary review.' },
+            { phase: 'Phase 3: Long-Term Maintenance', timeframe: 'Months 7–12', status: 'Upcoming', details: 'Semi-annual biomarker verification.' }
+          ],
+          outcomes: {
+            totalEnrolled: 2,
+            meetingGoals: 1,
+            requiringReview: 1,
+            goalAchievementRate: 50,
+            clinicalNotes: 'Private cohort maintains 100% follow-up adherence.'
+          }
+        },
+        {
+          id: 'CP-PRV-02',
+          name: 'Women’s Thyroid & Nutritional Vitality Pathway',
+          condition: 'Endocrine & Micronutrient Health',
+          duration: '6 Months',
+          owner: 'Dr. Sarah Bennett, MD',
+          clinicalLead: 'Dr. Sarah Bennett, MD',
+          description: 'Targeted outpatient thyroid hormone and iron-balance optimization.',
+          enrolledCount: 2,
+          onTrackCount: 2,
+          needsReviewCount: 0,
+          nextReviewDate: '2027-01-12',
+          status: 'Active',
+          enrolledPatientsData: [
+            { patientId: 'P-40102', patientName: 'Nadia Boateng', mrn: 'MRN-40102', condition: 'Subclinical Hypothyroidism', progress: 88, status: 'On Track', nextReviewDate: '2027-01-15' },
+            { patientId: 'P-40104', patientName: 'Hannah Lindqvist', mrn: 'MRN-40104', condition: 'Executive Preventive Care', progress: 90, status: 'On Track', nextReviewDate: '2027-01-20' }
+          ],
+          timeline: [
+            { phase: 'Phase 1: Baseline Endocrine & Iron Panel', timeframe: 'Month 1', status: 'Completed', details: 'TSH, Free T4, Ferritin, and CBC review.' },
+            { phase: 'Phase 2: Therapeutic Stabilization', timeframe: 'Months 2–6', status: 'In Progress', details: '8-week repeat labs and symptom tracking.' }
+          ],
+          outcomes: {
+            totalEnrolled: 2,
+            meetingGoals: 2,
+            requiringReview: 0,
+            goalAchievementRate: 100,
+            clinicalNotes: 'Both patients achieved target symptom improvement.'
+          }
+        }
+      ],
+      tasks: [
+        {
+          id: 'TSK-4001',
+          title: 'Review Kwabena Osei Repeat HbA1c & Lipid Results',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          role: 'Primary Physician',
+          assignee: 'Dr. Sarah Bennett, MD',
+          dueDate: '2026-11-30',
+          dueTime: '04:00 PM',
+          priority: 'High',
+          status: 'Pending',
+          description: 'Assess whether to add low-dose rosuvastatin given LDL 118 mg/dL.'
+        },
+        {
+          id: 'TSK-4002',
+          title: 'Confirm Nadia Boateng Virtual Appointment Link',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          role: 'Clinic Coordinator',
+          assignee: 'Private Practice Coordinator',
+          dueDate: '2026-11-30',
+          dueTime: '10:00 AM',
+          priority: 'Normal',
+          status: 'Completed',
+          description: 'Patient checked into virtual waiting room.'
+        },
+        {
+          id: 'TSK-4003',
+          title: 'Prepare Executive Wellness Summary for Hannah Lindqvist',
+          patientId: 'P-40104',
+          patientName: 'Hannah Lindqvist',
+          role: 'Primary Physician',
+          assignee: 'Dr. Sarah Bennett, MD',
+          dueDate: '2026-12-02',
+          dueTime: '12:00 PM',
+          priority: 'Low',
+          status: 'In Progress',
+          description: 'Compile annual preventive lab and MRI wellness summary.'
+        }
+      ],
+      referrals: [
+        {
+          id: 'REF-4001',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          specialty: 'Ophthalmology',
+          specialist: 'Dr. Miriam Kofi, MD',
+          facility: 'Michigan Ave Retina & Eye Associates',
+          reason: 'Annual dilated diabetic retinal screening.',
+          date: '2026-11-24',
+          priority: 'Normal',
+          status: 'Accepted',
+          type: 'External'
+        },
+        {
+          id: 'REF-4002',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          specialty: 'Preventive Nutrition',
+          specialist: 'Elena Brooks, MS, RDN',
+          facility: 'Lakeshore Nutrition Consultancy',
+          reason: 'Mediterranean & DASH dietary planning.',
+          date: '2026-11-15',
+          priority: 'Low',
+          status: 'Completed',
+          type: 'External'
+        },
+        {
+          id: 'REF-4003',
+          patientId: 'P-40104',
+          patientName: 'Hannah Lindqvist',
+          specialty: 'Physical Therapy',
+          specialist: 'Marcus Cole, DPT',
+          facility: 'River North Spine & Posture Clinic',
+          reason: 'Cervical posture rehabilitation for tension headaches.',
+          date: '2026-11-12',
+          priority: 'Normal',
+          status: 'Accepted',
+          type: 'External'
+        }
+      ],
+      followUps: [
+        {
+          id: 'FLP-4001',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          followUpDate: '2026-12-20',
+          followUpTime: '09:30 AM',
+          reason: 'Review Fasting Lipid Panel & Blood Pressure Log',
+          type: 'In-Person Consultation',
+          condition: 'Stable',
+          previousVitals: 'BP 134/84 mmHg',
+          currentVitals: 'BP 132/82 mmHg',
+          followUpNotes: 'Patient tolerating Valsartan & Atorvastatin cleanly.',
+          treatmentResponse: 'Good BP control.',
+          carePlanReview: 'Preventive CV Plan on track.',
+          medicationReview: 'Continue maintenance.',
+          nextFollowUpDate: '2027-03-20',
+          status: 'Scheduled'
+        },
+        {
+          id: 'FLP-4002',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          followUpDate: '2026-12-10',
+          followUpTime: '02:00 PM',
+          reason: 'HbA1c & Blood Pressure Titration Check',
+          type: 'In-Person Consultation',
+          condition: 'Needs Review',
+          previousVitals: 'BP 142/90 mmHg, BG 144 mg/dL',
+          currentVitals: 'BP 140/88 mmHg, BG 138 mg/dL',
+          followUpNotes: 'Evaluate home BP readings after DASH reinforcement.',
+          treatmentResponse: 'Gradual improvement.',
+          carePlanReview: 'Metabolic pathway active.',
+          medicationReview: 'Continue Metformin & Losartan.',
+          nextFollowUpDate: '2027-02-10',
+          status: 'Scheduled'
+        },
+        {
+          id: 'FLP-4003',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          mrn: 'MRN-40102',
+          followUpDate: '2027-01-15',
+          followUpTime: '11:00 AM',
+          reason: 'Endocrine & Ferritin Re-evaluation',
+          type: 'Video Teleconsultation',
+          condition: 'Stable',
+          previousVitals: 'BP 116/74 mmHg',
+          currentVitals: 'BP 116/74 mmHg',
+          followUpNotes: 'Repeat TSH and ferritin after 90 days.',
+          treatmentResponse: 'Fatigue resolved.',
+          carePlanReview: 'On track.',
+          medicationReview: 'Maintain Levothyroxine 50mcg.',
+          nextFollowUpDate: '2027-04-15',
+          status: 'Scheduled'
+        }
+      ],
+      consentRecords: [
+        { id: 'CNS-PRV-01', patientName: 'Julian Mercer', patientId: 'P-40101', mrn: 'MRN-40101', consentType: 'Private Practice Treatment & Records Consent', consentMethod: 'Digital Consent', consentChannel: 'Medora Patient Portal', requestedCategory: 'Demographics, Clinical Notes, Prescriptions, Labs', requestedBy: 'Dr. Sarah Bennett', requestDate: '2026-02-04', grantedDate: '2026-02-04', digitalAcceptedAt: '2026-02-04 09:12 AM', consentStatus: 'Approved' },
+        { id: 'CNS-PRV-02', patientName: 'Nadia Boateng', patientId: 'P-40102', mrn: 'MRN-40102', consentType: 'Private Telehealth & Lab Release', consentMethod: 'Digital Consent', consentChannel: 'Medora Patient Portal', requestedCategory: 'Demographics, Clinical Notes, Labs, Medications', requestedBy: 'Dr. Sarah Bennett', requestDate: '2026-03-11', grantedDate: '2026-03-11', digitalAcceptedAt: '2026-03-11 02:40 PM', consentStatus: 'Approved' },
+        { id: 'CNS-PRV-03', patientName: 'Kwabena Osei', patientId: 'P-40103', mrn: 'MRN-40103', consentType: 'Chronic Care & Referral Exchange', consentMethod: 'Digital Consent', consentChannel: 'Medora Patient Portal', requestedCategory: 'Demographics, Clinical Notes, Imaging, Referrals', requestedBy: 'Dr. Sarah Bennett', requestDate: '2026-01-22', grantedDate: '2026-01-22', digitalAcceptedAt: '2026-01-22 11:05 AM', consentStatus: 'Approved' },
+        { id: 'CNS-PRV-04', patientName: 'Hannah Lindqvist', patientId: 'P-40104', mrn: 'MRN-40104', consentType: 'Executive Wellness Electronic Consent', consentMethod: 'Digital Consent', consentChannel: 'Medora Patient Portal', requestedCategory: 'Demographics, Clinical Notes, Imaging', requestedBy: 'Dr. Sarah Bennett', requestDate: '2026-04-02', grantedDate: '2026-04-02', digitalAcceptedAt: '2026-04-02 08:30 AM', consentStatus: 'Approved' }
+      ],
+      consentRequests: [
+        {
+          id: 'CSR-PRV-01',
+          requestDate: '2026-11-29 09:00 AM',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          consultationType: 'In-Person Consultation',
+          consentType: 'External Referral Sharing',
+          requestedDataAccess: 'Ophthalmology Screening Report Sharing',
+          categories: ['Clinical Notes', 'Laboratory Reports'],
+          consentStatus: 'Approved',
+          requestedBy: 'Dr. Sarah Bennett, MD',
+          validity: '1 Year',
+          reason: 'Diabetic retinopathy specialist coordination.',
+          history: [{ time: '2026-11-29 09:00 AM', event: 'Signed Electronic Consent', note: 'Approved by patient for private clinic referral coordination.' }]
+        }
+      ],
+      remoteMonitoring: [
+        {
+          id: 'RPM-4001',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          device: 'Withings BPM Connect (Home BP Cuff)',
+          metric: 'Home Blood Pressure',
+          latestValue: '134/84 mmHg',
+          baseline: '< 130/80 mmHg',
+          lastSynced: '2026-11-29 08:15 AM',
+          status: 'Normal',
+          alertFlag: false,
+          notes: 'Optional private clinic home hypertension log preserved across RPM toggle.'
+        }
+      ],
+      invoices: [
+        {
+          id: 'INV-IND-2026101',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          mrn: 'MRN-40101',
+          appointmentId: 'APT-4001',
+          consultationId: 'CNS-4001',
+          consultationType: 'In-Person Consultation',
+          consultationDate: '2026-11-30',
+          issueDate: '2026-11-30',
+          currency: 'USD ($)',
+          amount: 140.00,
+          paidAmount: 140.00,
+          balanceAmount: 0.00,
+          status: 'Paid',
+          paymentDate: '2026-11-30',
+          collectedBy: 'Dr. Sarah Bennett',
+          receiptNumber: 'RCP-IND-4001',
+          notes: 'Paid in full at check-in (Card).'
+        },
+        {
+          id: 'INV-IND-2026102',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          mrn: 'MRN-40102',
+          appointmentId: null,
+          consultationId: 'CNS-4002',
+          consultationType: 'Video Teleconsultation',
+          consultationDate: '2026-11-28',
+          issueDate: '2026-11-28',
+          currency: 'USD ($)',
+          amount: 100.00,
+          paidAmount: 100.00,
+          balanceAmount: 0.00,
+          status: 'Paid',
+          paymentDate: '2026-11-28',
+          collectedBy: 'Dr. Sarah Bennett',
+          receiptNumber: 'RCP-IND-4002',
+          notes: 'Paid via direct online card authorization.'
+        },
+        {
+          id: 'INV-IND-2026103',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          mrn: 'MRN-40103',
+          appointmentId: null,
+          consultationId: 'CNS-4003',
+          consultationType: 'In-Person Consultation',
+          consultationDate: '2026-11-24',
+          issueDate: '2026-11-24',
+          currency: 'USD ($)',
+          amount: 140.00,
+          paidAmount: 70.00,
+          balanceAmount: 70.00,
+          status: 'Partially Paid',
+          paymentDate: '2026-11-24',
+          collectedBy: 'Dr. Sarah Bennett',
+          receiptNumber: 'RCP-IND-4003',
+          notes: 'Partial deposit received; remaining $70.00 due at next visit.'
+        },
+        {
+          id: 'INV-IND-2026104',
+          patientId: 'P-40104',
+          patientName: 'Hannah Lindqvist',
+          mrn: 'MRN-40104',
+          appointmentId: 'APT-4004',
+          consultationId: 'CNS-4004',
+          consultationType: 'Video Teleconsultation',
+          consultationDate: '2026-11-30',
+          issueDate: '2026-11-30',
+          currency: 'USD ($)',
+          amount: 100.00,
+          paidAmount: 0.00,
+          balanceAmount: 100.00,
+          status: 'Pending',
+          paymentDate: null,
+          collectedBy: null,
+          receiptNumber: null,
+          notes: 'Awaiting consultation payment settlement.'
+        }
+      ],
+      payments: [
+        {
+          id: 'PAY-4001',
+          receiptNumber: 'RCP-IND-4001',
+          invoiceId: 'INV-IND-2026101',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          consultationType: 'In-Person Consultation',
+          amount: 140.00,
+          method: 'Card',
+          paymentDate: '2026-11-30',
+          recordedBy: 'Dr. Sarah Bennett',
+          notes: 'Quarterly Hypertension & Lipid Optimization visit.'
+        },
+        {
+          id: 'PAY-4002',
+          receiptNumber: 'RCP-IND-4002',
+          invoiceId: 'INV-IND-2026102',
+          patientId: 'P-40102',
+          patientName: 'Nadia Boateng',
+          consultationType: 'Video Teleconsultation',
+          amount: 100.00,
+          method: 'Card',
+          paymentDate: '2026-11-28',
+          recordedBy: 'Dr. Sarah Bennett',
+          notes: 'Teleconsultation thyroid panel review.'
+        },
+        {
+          id: 'PAY-4003',
+          receiptNumber: 'RCP-IND-4003',
+          invoiceId: 'INV-IND-2026103',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          consultationType: 'In-Person Consultation',
+          amount: 70.00,
+          method: 'Cash',
+          paymentDate: '2026-11-24',
+          recordedBy: 'Dr. Sarah Bennett',
+          notes: 'Partial installment ($70 of $140).'
+        }
+      ],
+      admissions: [],
+      admissionRequests: [],
+      transferRequests: [],
+      dischargeSummaries: [],
+      additionalAccessRequests: [],
+      messages: [
+        {
+          id: 'MSG-4001',
+          recipientName: 'Julian Mercer',
+          recipientRole: 'Patient (P-40101 · Private Practice)',
+          category: 'Patients',
+          avatar: '',
+          type: 'patient',
+          unread: true,
+          lastMessage: 'Good morning Dr. Bennett, I brought my home blood pressure log for today’s appointment.',
+          timestamp: '08:45 AM',
+          history: [
+            { sender: 'recipient', text: 'Good morning Dr. Bennett, I brought my home blood pressure log for today’s appointment.', time: '08:45 AM' }
+          ]
+        },
+        {
+          id: 'MSG-4002',
+          recipientName: 'Nadia Boateng',
+          recipientRole: 'Patient (P-40102 · Private Practice)',
+          category: 'Patients',
+          avatar: '',
+          type: 'patient',
+          unread: true,
+          lastMessage: 'Hello Doctor, I am logged into the private telehealth room for 10:30 AM.',
+          timestamp: '10:15 AM',
+          history: [
+            { sender: 'recipient', text: 'Hello Doctor, I am logged into the private telehealth room for 10:30 AM.', time: '10:15 AM' }
+          ]
+        },
+        {
+          id: 'MSG-4003',
+          recipientName: 'Clara Hayes, MA',
+          recipientRole: 'Private Practice Medical Assistant',
+          category: 'Reception Staff',
+          avatar: '',
+          type: 'team',
+          unread: false,
+          lastMessage: 'Kwabena Osei lab results from Quest arrived and are ready for review.',
+          timestamp: 'Yesterday',
+          history: [
+            { sender: 'recipient', text: 'Kwabena Osei lab results from Quest arrived and are ready for review.', time: 'Yesterday 04:10 PM' }
+          ]
+        },
+        {
+          id: 'MSG-4004',
+          recipientName: 'Dr. Miriam Kofi, MD',
+          recipientRole: 'External Ophthalmology Consultant',
+          category: 'Doctors',
+          avatar: '',
+          type: 'team',
+          unread: false,
+          lastMessage: 'Thank you for referring Kwabena Osei; dilated retinal exam scheduled for Dec 8.',
+          timestamp: 'Nov 25',
+          history: [
+            { sender: 'recipient', text: 'Thank you for referring Kwabena Osei; dilated retinal exam scheduled for Dec 8.', time: 'Nov 25 02:30 PM' }
+          ]
+        }
+      ],
+      alerts: [
+        {
+          id: 'ALT-4001',
+          patientId: 'P-40103',
+          patientName: 'Kwabena Osei',
+          type: 'Elevated HbA1c & LDL Follow-up',
+          description: 'Private outpatient lab panel shows HbA1c 7.3% and LDL 118 mg/dL requiring medication & nutrition review.',
+          severity: 'Warning',
+          time: 'Today, 08:30 AM',
+          acknowledged: false,
+          resolved: false,
+          notes: ''
+        },
+        {
+          id: 'ALT-4002',
+          patientId: 'P-40101',
+          patientName: 'Julian Mercer',
+          type: 'Refill Request Pending',
+          description: '90-day maintenance refill for Valsartan 160 mg awaiting physician e-signature.',
+          severity: 'Warning',
+          time: 'Yesterday, 05:10 PM',
+          acknowledged: true,
+          resolved: false,
+          notes: 'Review during today’s 09:00 AM suite visit.'
+        }
+      ],
+      activities: [
+        {
+          id: 'AUD-4001',
+          time: 'Today 08:40 AM',
+          user: 'Dr. Sarah Bennett',
+          action: 'Opened Independent Practice Workspace',
+          module: 'Facility Management',
+          record: 'Independent Practice (MED-DOC-001)',
+          status: 'Success',
+          details: 'Accessed private outpatient clinic records using single Medora ID.'
+        },
+        {
+          id: 'AUD-4002',
+          time: 'Nov 28 11:25 AM',
+          user: 'Dr. Sarah Bennett',
+          action: 'Completed Virtual Consultation',
+          module: 'Consultations',
+          record: 'CNS-4002 (Nadia Boateng)',
+          status: 'Success',
+          details: 'Signed telehealth SOAP note for subclinical hypothyroidism follow-up.'
+        },
+        {
+          id: 'AUD-4003',
+          time: 'Nov 24 02:30 PM',
+          user: 'Dr. Sarah Bennett',
+          action: 'Issued Private e-Prescription',
+          module: 'Prescriptions',
+          record: 'RX-4003 (Kwabena Osei)',
+          status: 'Success',
+          details: 'Issued 90-day maintenance prescription for Metformin and Losartan.'
+        },
+        {
+          id: 'AUD-4004',
+          time: 'Nov 24 02:20 PM',
+          user: 'Dr. Sarah Bennett',
+          action: 'Dispatched External Referral',
+          module: 'Tasks & Referrals',
+          record: 'REF-4001 (Kwabena Osei)',
+          status: 'Success',
+          details: 'Sent diabetic retinopathy screening referral to Michigan Ave Retina & Eye Associates.'
         }
       ]
     }
@@ -3129,6 +5067,7 @@ window.MedoraData = (function() {
   };
 
   return {
+    FACILITY_THEMES,
     facilities,
     doctorProfile,
     facilityData,

@@ -1,0 +1,258 @@
+/* ==========================================================================
+   ELIGIBILITY.CSS — INS-P1-002 Eligibility Check Module
+   ========================================================================== */
+
+.elig-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.elig-kpi-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 14px 16px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  border-top: 3px solid #303030;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.elig-kpi-card:hover {
+  border-color: #9CA3AF;
+  box-shadow: var(--shadow-sm);
+}
+
+.elig-kpi-card.active {
+  border-color: #111827;
+  box-shadow: 0 0 0 1px #111827;
+}
+
+.elig-kpi-card.kpi-eligible { border-top-color: #16A34A; }
+.elig-kpi-card.kpi-not-eligible { border-top-color: #DC2626; }
+.elig-kpi-card.kpi-pending { border-top-color: #D97706; }
+
+/* Eligibility Status Badges */
+.elig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.elig-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.elig-eligible { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+.elig-partially-eligible { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+.elig-not-eligible { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+.elig-pending-verification { background: #F3F4F6; color: #374151; border-color: #D1D5DB; }
+.elig-emergency { background: #FEF2F2; color: #B91C1C; border-color: #FCA5A5; }
+
+/* Filter Grid for Eligibility Table */
+.elig-filter-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1.1fr 1fr 0.9fr 0.9fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Stepper */
+.elig-stepper {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.elig-step-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.elig-step-item.active {
+  border-color: #111827;
+  background: #F9FAFB;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.elig-step-item.done {
+  border-color: #BBF7D0;
+  background: #F0FDF4;
+  color: #166534;
+}
+
+.elig-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #E5E7EB;
+  color: #374151;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.elig-step-item.active .elig-step-num {
+  background: #111827;
+  color: #FFFFFF;
+}
+
+.elig-step-item.done .elig-step-num {
+  background: #16A34A;
+  color: #FFFFFF;
+}
+
+/* Workflow Form Sections */
+.elig-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.elig-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.elig-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.elig-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.elig-patient-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: #FFFFFF;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.elig-patient-card:hover {
+  border-color: #9CA3AF;
+  background: #F9FAFB;
+}
+
+.elig-patient-card.selected {
+  border-color: #111827;
+  box-shadow: 0 0 0 1px #111827;
+  background: #F9FAFB;
+}
+
+.elig-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 14px;
+  border: 1px solid transparent;
+}
+
+.elig-banner svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.elig-banner-info { background: #F0F9FF; color: #075985; border-color: #BAE6FD; }
+.elig-banner-warning { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+.elig-banner-danger { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+.elig-banner-success { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+
+.elig-checklist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+}
+
+.elig-checklist-row:last-child {
+  border-bottom: none;
+}
+
+.elig-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.elig-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1100px) {
+  .elig-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .elig-stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .elig-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .elig-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .elig-kpi-grid,
+  .elig-stepper,
+  .elig-grid-2,
+  .elig-grid-3,
+  .elig-grid-4,
+  .elig-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .sidebar, .top-header, .elig-no-print { display: none !important; }
+  .main-content { padding: 0 !important; }
+}

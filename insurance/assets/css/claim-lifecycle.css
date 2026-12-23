@@ -1,0 +1,68 @@
+/* ==========================================================================
+   CLAIM-LIFECYCLE.CSS — INS-P1-009 Submission & INS-P1-010 Tracking
+   ========================================================================== */
+
+.cl-kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.cl-kpi-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+/* Status Badges */
+.cl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.cl-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cl-ready-for-submission, .cl-approved { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+.cl-paid { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+.cl-submission-blocked, .cl-submission-failed, .cl-rejected { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+.cl-submitting, .cl-submitted { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+.cl-processing, .cl-partially-approved, .cl-acknowledgement-pending { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+.cl-pending-information { background: #FFF7ED; color: #C2410C; border-color: #FED7AA; }
+.cl-not-submitted { background: #F3F4F6; color: #374151; border-color: #D1D5DB; }
+
+.cl-payload-box {
+  background: #1F2937;
+  color: #E5E7EB;
+  padding: 14px;
+  border-radius: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-height: 280px;
+}
+
+@media (max-width: 1200px) {
+  .cl-kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cl-kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .cl-kpi-grid-6,
+  .cl-kpi-grid-4 { grid-template-columns: 1fr; }
+}

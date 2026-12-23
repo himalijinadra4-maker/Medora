@@ -608,57 +608,60 @@ window.MessagesPage = (function() {
   }
 
   function openNewConversationModal() {
-    const contactDir = (window.MedoraData && window.MedoraData.contactDirectory) || {
-      'Patients': [
-        { id: 'P-10294', name: 'Marcus Vance', role: 'Patient (P-10294 · MRN-10294)' },
-        { id: 'P-10419', name: 'David Kim', role: 'Patient (P-10419 · MRN-10419)' },
-        { id: 'P-10601', name: 'Olivia Wilson', role: 'Patient (P-10601 · MRN-10601)' },
-        { id: 'P-10602', name: 'Ethan Brooks', role: 'Patient (P-10602 · MRN-10602)' },
-        { id: 'P-10603', name: 'Charlotte Reed', role: 'Patient (P-10603 · MRN-10603)' }
-      ],
-      'Doctors': [
-        { id: 'DOC-1', name: 'Dr. Katherine Lee, MD', role: 'Rheumatology Consultant' },
-        { id: 'DOC-2', name: 'Dr. Gregory House, MD', role: 'Cardiology Specialist' },
-        { id: 'DOC-3', name: 'Dr. Eric Foreman, MD', role: 'Neurology Department' }
-      ],
-      'Nurses': [
-        { id: 'NUR-1', name: 'Brenda Moore, RN', role: 'Head Clinical Nurse - St. Jude' },
-        { id: 'NUR-2', name: 'Michael Chang, BSN, RN', role: 'Inpatient Floor 4 Lead' },
-        { id: 'NUR-3', name: 'Sarah Jenkins, RN', role: 'Cardiac Care Unit Nurse' }
-      ],
-      'Laboratory Staff': [
-        { id: 'LAB-1', name: 'Elena Gomez, MLS', role: 'Senior Clinical Pathologist / Lab Supervisor' },
-        { id: 'LAB-2', name: 'David Wu', role: 'Central Diagnostic Laboratory Technician' }
-      ],
-      'Radiology & Imaging': [
-        { id: 'RAD-1', name: 'Dr. Arthur Pendelton, MD', role: 'Lead Diagnostic Radiologist' },
-        { id: 'RAD-2', name: 'Jessica Hayes, RT', role: 'PACS & MRI Imaging Specialist' }
-      ],
-      'Pharmacy': [
-        { id: 'PHARM-1', name: 'Dr. Raymond Patel, PharmD', role: 'Clinical Pharmacist' },
-        { id: 'PHARM-2', name: 'Lisa Wong, RPh', role: 'Outpatient Formulary Specialist' }
-      ],
-      'Reception Staff': [
-        { id: 'REC-1', name: 'Maria Santos', role: 'Patient Registration & Front Desk Lead' },
-        { id: 'REC-2', name: 'Tyler Brooks', role: 'Central Clinical Intake Coordinator' }
-      ],
-      'Care Coordinators': [
-        { id: 'CC-1', name: 'Angela Martin, MSW', role: 'Complex Chronic Care Coordinator' },
-        { id: 'CC-2', name: 'Robert Vance, LCSW', role: 'Post-Discharge Navigator' }
-      ],
-      'Remote Patient Monitoring Team': [
-        { id: 'RPM-1', name: 'Derek Thorne', role: 'RPM Biotelemetry Surveillance Specialist' },
-        { id: 'RPM-2', name: 'Nurse Karen Diaz', role: 'Telemetry Alert Triage Nurse' }
-      ],
-      'Allied Health Professionals': [
-        { id: 'AHP-1', name: 'Dr. Jonathan Miller, DPT', role: 'Lead Physical Therapist' },
-        { id: 'AHP-2', name: 'Chloe Bennett, MS, RD', role: 'Clinical Dietitian & Nutritionist' }
-      ],
-      'Administration': [
-        { id: 'ADM-1', name: 'Eleanor Vance', role: 'Hospital Quality & Clinical Governance Director' },
-        { id: 'ADM-2', name: 'Marcus Campbell', role: 'Chief Medical Information Officer (CMIO)' }
-      ]
-    };
+    const activeFacility = MedoraStore.getActiveFacility();
+    const facilityPatients = MedoraStore.getPatients().map(p => ({
+      id: p.id,
+      name: p.name,
+      role: `Patient (${p.id} · ${p.mrn || ('MRN-' + p.id.replace('P-', ''))})`
+    }));
+    const contactDir = Object.assign(
+      {},
+      (window.MedoraData && window.MedoraData.contactDirectory) || {
+        'Doctors': [
+          { id: 'DOC-1', name: 'Dr. Katherine Lee, MD', role: 'Rheumatology Consultant' },
+          { id: 'DOC-2', name: 'Dr. Gregory House, MD', role: 'Cardiology Specialist' },
+          { id: 'DOC-3', name: 'Dr. Eric Foreman, MD', role: 'Neurology Department' }
+        ],
+        'Nurses': [
+          { id: 'NUR-1', name: 'Brenda Moore, RN', role: `Head Clinical Nurse - ${activeFacility.name}` },
+          { id: 'NUR-2', name: 'Michael Chang, BSN, RN', role: 'Inpatient Floor 4 Lead' },
+          { id: 'NUR-3', name: 'Sarah Jenkins, RN', role: 'Cardiac Care Unit Nurse' }
+        ],
+        'Laboratory Staff': [
+          { id: 'LAB-1', name: 'Elena Gomez, MLS', role: 'Senior Clinical Pathologist / Lab Supervisor' },
+          { id: 'LAB-2', name: 'David Wu', role: 'Central Diagnostic Laboratory Technician' }
+        ],
+        'Radiology & Imaging': [
+          { id: 'RAD-1', name: 'Dr. Arthur Pendelton, MD', role: 'Lead Diagnostic Radiologist' },
+          { id: 'RAD-2', name: 'Jessica Hayes, RT', role: 'PACS & MRI Imaging Specialist' }
+        ],
+        'Pharmacy': [
+          { id: 'PHARM-1', name: 'Dr. Raymond Patel, PharmD', role: 'Clinical Pharmacist' },
+          { id: 'PHARM-2', name: 'Lisa Wong, RPh', role: 'Outpatient Formulary Specialist' }
+        ],
+        'Reception Staff': [
+          { id: 'REC-1', name: 'Maria Santos', role: 'Patient Registration & Front Desk Lead' },
+          { id: 'REC-2', name: 'Tyler Brooks', role: 'Central Clinical Intake Coordinator' }
+        ],
+        'Care Coordinators': [
+          { id: 'CC-1', name: 'Angela Martin, MSW', role: 'Complex Chronic Care Coordinator' },
+          { id: 'CC-2', name: 'Robert Vance, LCSW', role: 'Post-Discharge Navigator' }
+        ],
+        'Remote Patient Monitoring Team': [
+          { id: 'RPM-1', name: 'Derek Thorne', role: 'RPM Biotelemetry Surveillance Specialist' },
+          { id: 'RPM-2', name: 'Nurse Karen Diaz', role: 'Telemetry Alert Triage Nurse' }
+        ],
+        'Allied Health Professionals': [
+          { id: 'AHP-1', name: 'Dr. Jonathan Miller, DPT', role: 'Lead Physical Therapist' },
+          { id: 'AHP-2', name: 'Chloe Bennett, MS, RD', role: 'Clinical Dietitian & Nutritionist' }
+        ],
+        'Administration': [
+          { id: 'ADM-1', name: 'Eleanor Vance', role: 'Quality & Clinical Governance Director' },
+          { id: 'ADM-2', name: 'Marcus Campbell', role: 'Chief Medical Information Officer (CMIO)' }
+        ]
+      },
+      { 'Patients': facilityPatients }
+    );
 
     const categories = Object.keys(contactDir);
     const initialCategory = (selectedCategory && selectedCategory !== 'All Recipients') ? selectedCategory : 'Patients';

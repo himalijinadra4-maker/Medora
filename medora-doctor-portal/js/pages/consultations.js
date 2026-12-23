@@ -6,14 +6,17 @@ window.ConsultationsPage = (function() {
   'use strict';
 
   let currentTab = 'all';
+  let hasUnsavedNotes = false;
 
   function render(container, params) {
     // If a specific consultation workspace is opened with id or patientId, render workspace
     if (params && (params.id || params.patientId)) {
+      hasUnsavedNotes = false;
       renderConsultationWorkspace(container, params);
       return;
     }
 
+    hasUnsavedNotes = false;
     renderConsultationsOverview(container);
   }
 
@@ -246,7 +249,16 @@ window.ConsultationsPage = (function() {
         <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('patients?patientId=${patient.id}')">
           ${MedoraComponents.getIcon('chevronLeft')} Back to Patient Profile
         </button>
-        <div style="display:flex; align-items:center; gap: 8px;">
+        <div style="display:flex; align-items:center; gap: 8px; flex-wrap:wrap;">
+          ${MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice() ? `
+            <button class="btn btn-secondary btn-sm" id="btn-cns-refer-hospital" onclick="PatientsPage.openReferToHospitalModal('${patient.id}')">
+              ${MedoraComponents.getIcon('send')} Refer to Hospital
+            </button>
+          ` : (!(MedoraStore.getPatientAdmission && MedoraStore.getPatientAdmission(patient.id)) ? `
+            <button class="btn btn-secondary btn-sm" id="btn-cns-recommend-adm" onclick="PatientsPage.openRecommendAdmissionModal('${patient.id}')">
+              ${MedoraComponents.getIcon('plus')} Recommend Admission
+            </button>
+          ` : '')}
           ${!isCompleted ? `
             <button class="btn btn-secondary btn-sm" id="btn-cns-save-draft">
               Save Draft
@@ -837,6 +849,7 @@ window.ConsultationsPage = (function() {
       }
 
       MedoraStore.updateConsultation(data) || MedoraStore.addConsultation(data);
+      hasUnsavedNotes = false;
       if (status === 'Completed') {
         const apts = MedoraStore.getAppointments().filter(a => a.patientId === patient.id && a.status !== 'Cancelled');
         if (apts.length > 0 && apts[0].status !== 'Completed') {
@@ -869,6 +882,13 @@ window.ConsultationsPage = (function() {
     }
     if (weightInput) weightInput.addEventListener('input', updateLiveBmi);
     if (heightInput) heightInput.addEventListener('input', updateLiveBmi);
+
+    container.querySelectorAll('input, textarea, select').forEach(el => {
+      if (el.id && el.id.startsWith('cns-')) {
+        el.addEventListener('input', () => { hasUnsavedNotes = true; });
+        el.addEventListener('change', () => { hasUnsavedNotes = true; });
+      }
+    });
 
     if (saveDraftTopBtn) saveDraftTopBtn.onclick = () => handleSave('Draft', false);
     if (saveDraftFooterBtn) saveDraftFooterBtn.onclick = () => handleSave('Draft', false);
@@ -974,6 +994,8 @@ window.ConsultationsPage = (function() {
   return {
     render,
     openPatientSelectModal,
-    acceptAiSuggestion
+    acceptAiSuggestion,
+    hasUnsavedChanges: () => hasUnsavedNotes,
+    clearDirtyState: () => { hasUnsavedNotes = false; }
   };
 })();

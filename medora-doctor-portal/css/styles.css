@@ -2,39 +2,51 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
+  /* Default MEDOREA Brand & Concept 03 Blue-Green Gradient Theme Properties */
+  --facility-primary: #1464C0;
+  --facility-secondary: #E8F1FB;
+  --facility-accent: #087F78;
+  --facility-accent-bg: #E6F4F3;
+  --facility-sidebar: #082B55;
+  --facility-active: #0E8A98;
+  --facility-hover: #0F52A0;
+  --facility-border: #062244;
+  --facility-focus-ring: rgba(20, 100, 192, 0.22);
+
   /* Brand & Core Palette */
-  --sidebar-bg: #272A28;
-  --sidebar-active-bg: #414542;
-  --sidebar-hover-bg: #333734;
-  --sidebar-border: #383D3A;
-  --primary-btn: #2D302E;
-  --primary-btn-hover: #1F2220;
-  --app-bg: #F3F5F4;
+  --sidebar-bg: linear-gradient(180deg, #082B55 0%, #075F83 50%, #087F78 100%);
+  --sidebar-active-bg: linear-gradient(90deg, rgba(20, 100, 192, 0.92) 0%, rgba(14, 138, 152, 0.95) 100%);
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.12);
+  --sidebar-border: #062244;
+  --primary-btn: var(--facility-primary);
+  --primary-btn-hover: var(--facility-hover);
+  --app-bg: #F0F6FC;
   --card-bg: #FFFFFF;
   --topbar-bg: #FFFFFF;
   
   /* Text Colors */
-  --text-primary: #17201D;
-  --text-secondary: #78817E;
-  --text-muted: #919A96;
-  --border-color: #DFE4E1;
-  --border-light: #ECEFEF;
+  --text-primary: #203247;
+  --text-secondary: #64748B;
+  --text-muted: #94A3B8;
+  --border-color: #D6E4F0;
+  --border-light: #E6EFF8;
 
-  /* Accent & Semantic Colors */
-  --mint-bg: #E1F0EA;
-  --mint-text: #215C49;
-  --mint-border: #C4E2D6;
+  /* Accent & Semantic Clinical Status Colors (Consistent across all facility themes) */
+  --mint-bg: #E6F4F3;
+  --mint-text: #087F78;
+  --mint-border: #B2DFDC;
+  --brand-green: #259D48;
   --success: #16A34A;
   --success-bg: #DCFCE7;
   --success-text: #15803D;
   --warning: #D97706;
-  --warning-bg: #F7F0E1;
+  --warning-bg: #FEF3C7;
   --warning-text: #B45309;
   --critical: #DC2626;
   --critical-bg: #FEE2E2;
   --critical-text: #B91C1C;
-  --info-bg: #EFF6FF;
-  --info-text: #1D4ED8;
+  --info-bg: #E8F1FB;
+  --info-text: #1464C0;
 
   /* Dimensions */
   --sidebar-width-expanded: 230px;

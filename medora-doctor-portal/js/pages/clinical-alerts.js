@@ -245,22 +245,31 @@ window.ClinicalAlertsPage = (function() {
   function openEscalationModal(alertId) {
     const alert = MedoraStore.getAlerts().find(a => a.id === alertId);
     if (!alert) return;
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
 
     MedoraComponents.openModal({
-      title: 'Escalate Clinical Alert',
+      title: isPrivate ? 'Escalate / Refer Clinical Alert' : 'Escalate Clinical Alert',
       bodyHtml: `
         <div style="background:#FEF2F2; border:1px solid #FECACA; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#991B1B;">
           <strong>Escalating Alert:</strong> ${alert.patientName} (${alert.patientId}) — ${alert.description}
         </div>
         <form id="escalation-form">
           <div class="form-group">
-            <label class="form-label">Escalate Recipient / Department <span class="required">*</span></label>
+            <label class="form-label">${isPrivate ? 'Authorized External Recipient / Escalation Pathway' : 'Escalate Recipient / Department'} <span class="required">*</span></label>
             <select class="form-control" id="esc-recipient" required>
-              <option value="Rapid Response Team (RRT)">Rapid Response Team (RRT - Floor 4)</option>
-              <option value="Inpatient Cardiology Fellow On-Call">Inpatient Cardiology Fellow On-Call</option>
-              <option value="ICU Attending Intensivist">ICU Attending Intensivist</option>
-              <option value="Charge Nurse / Triage Station">Charge Nurse / Triage Station</option>
-              <option value="Pathology Laboratory Medical Director">Pathology Laboratory Medical Director</option>
+              ${isPrivate ? `
+                <option value="">-- Select authorized hospital ED or specialist --</option>
+                <option value="St. Jude Medical Center Emergency Department">St. Jude Medical Center Emergency Department</option>
+                <option value="Mercy General Hospital Emergency Department">Mercy General Hospital Emergency Department</option>
+                <option value="External Specialist Consultation Desk">External Specialist Consultation Desk</option>
+                <option value="Primary Physician Immediate Direct Outreach">Primary Physician Immediate Direct Outreach</option>
+              ` : `
+                <option value="Rapid Response Team (RRT)">Rapid Response Team (RRT - Floor 4)</option>
+                <option value="Inpatient Cardiology Fellow On-Call">Inpatient Cardiology Fellow On-Call</option>
+                <option value="ICU Attending Intensivist">ICU Attending Intensivist</option>
+                <option value="Charge Nurse / Triage Station">Charge Nurse / Triage Station</option>
+                <option value="Pathology Laboratory Medical Director">Pathology Laboratory Medical Director</option>
+              `}
             </select>
           </div>
 
@@ -290,6 +299,10 @@ window.ClinicalAlertsPage = (function() {
           const priority = modalEl.querySelector('#esc-priority').value;
           const reason = modalEl.querySelector('#esc-reason').value.trim();
 
+          if (!recipient) {
+            MedoraComponents.showToast('Please choose an authorized recipient before confirming escalation.', 'error');
+            return;
+          }
           if (!reason) {
             MedoraComponents.showToast('Please provide an escalation reason.', 'error');
             return;

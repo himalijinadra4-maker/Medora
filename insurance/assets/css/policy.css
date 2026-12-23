@@ -1,0 +1,153 @@
+/* ==========================================================================
+   POLICY.CSS — INS-P1-003 Policy Details Module
+   ========================================================================== */
+
+.pol-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.pol-kpi-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 14px 16px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  border-top: 3px solid #303030;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pol-kpi-card:hover { border-color: #9CA3AF; box-shadow: var(--shadow-sm); }
+.pol-kpi-card.active { border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+.pol-kpi-card.kpi-active { border-top-color: #16A34A; }
+.pol-kpi-card.kpi-expiring { border-top-color: #D97706; }
+.pol-kpi-card.kpi-expired { border-top-color: #DC2626; }
+
+/* Policy & Coverage Status Badges */
+.pol-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.pol-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pol-active, .cov-covered { background: #F0FDF4; color: #166534; border-color: #BBF7D0; }
+.pol-expiring-soon, .cov-partially-covered, .cov-subject-to-conditions { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+.pol-expired, .pol-suspended, .cov-not-covered { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+.pol-inactive, .pol-unable-to-verify, .cov-unable-to-verify { background: #F3F4F6; color: #374151; border-color: #D1D5DB; }
+
+/* Filter Bar */
+.pol-filter-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 0.9fr 0.9fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Utilization Progress Bar */
+.pol-progress-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pol-progress-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.pol-progress-track {
+  width: 100%;
+  height: 8px;
+  background: #E5E7EB;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.pol-progress-fill {
+  height: 100%;
+  background: #303030;
+  border-radius: 9999px;
+  transition: width 0.25s ease;
+}
+
+/* Top Banner Card on View Policy */
+.pol-summary-header {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+.pol-multi-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #F9FAFB;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+
+.pol-switcher-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pol-switch-pill {
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid #D1D5DB;
+  background: #FFFFFF;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+}
+
+.pol-switch-pill.active {
+  background: #303030;
+  color: #FFFFFF;
+  border-color: #303030;
+}
+
+@media (max-width: 1100px) {
+  .pol-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pol-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pol-summary-header { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .pol-kpi-grid,
+  .pol-filter-grid,
+  .pol-summary-header { grid-template-columns: 1fr; }
+}

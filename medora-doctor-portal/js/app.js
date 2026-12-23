@@ -36,13 +36,27 @@ window.MedoraApp = (function() {
       renderAuth();
     }
 
-    // Subscribe to store updates for reactive critical banner & badges
+    // Subscribe to store updates for reactive critical banner, theme, sidebar & badges
     MedoraStore.subscribe((event, data) => {
-      if (event === 'facility-change' || event === 'alerts-updated' || event === 'appointments-updated' || event === 'escalations-updated') {
+      if (event === 'facility-change' || event === 'alerts-updated' || event === 'appointments-updated' || event === 'escalations-updated' || event === 'billing-updated' || event === 'settings-updated') {
         const topbarContainer = document.getElementById('topbar-container');
-        if (topbarContainer && MedoraStore.isAuthenticated()) {
-          MedoraComponents.renderTopBar(topbarContainer);
-          MedoraComponents.renderCriticalAlertBanner();
+        const sidebarContainer = document.getElementById('app-sidebar');
+        if (MedoraStore.isAuthenticated()) {
+          if (event === 'facility-change' || event === 'settings-updated' || event === 'billing-updated' || event === 'appointments-updated') {
+            if (event === 'facility-change') {
+              MedoraComponents.applyFacilityTheme(MedoraStore.getActiveFacility());
+            }
+            if (sidebarContainer) {
+              MedoraComponents.renderSidebar(sidebarContainer);
+              if (MedoraRouter.updateActiveSidebar && MedoraRouter.getCurrentRoute) {
+                MedoraRouter.updateActiveSidebar(MedoraRouter.getCurrentRoute() || 'dashboard');
+              }
+            }
+          }
+          if (topbarContainer) {
+            MedoraComponents.renderTopBar(topbarContainer);
+            MedoraComponents.renderCriticalAlertBanner();
+          }
         }
       }
     });
@@ -76,6 +90,8 @@ window.MedoraApp = (function() {
     MedoraRouter.register('clinical-alerts', (c, p) => ClinicalAlertsPage.render(c, p));
     MedoraRouter.register('consent-management', (c, p) => ConsentManagementPage.render(c, p));
     MedoraRouter.register('consent-management/permissions', (c, p) => ConsentManagementPage.render(c, p));
+    MedoraRouter.register('billing-payments', (c, p) => BillingPaymentsPage.render(c, p));
+    MedoraRouter.register('reports-analytics', (c, p) => ReportsAnalyticsPage.render(c, p));
     MedoraRouter.register('settings', (c, p) => SettingsPage.render(c, p));
     MedoraRouter.register('audit-activity', (c, p) => SettingsPage.render(c, Object.assign({}, p, { section: 'audit' })));
     MedoraRouter.register('help-support', (c, p) => SupportPage.render(c, p));
@@ -92,10 +108,10 @@ window.MedoraApp = (function() {
       <div id="auth-root" style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--app-bg); padding:24px;">
         <div class="auth-wrapper">
           <div class="auth-header">
-            <div class="auth-logo-badge">
-              ${MedoraComponents.getIcon('brand')}
+            <div class="auth-logo-wrap">
+              <img src="assets/images/medorea-logo-full.jpg" alt="MEDOREA" class="auth-logo-img" />
             </div>
-            <h1 class="auth-title">MEDORA Doctor Portal</h1>
+            <h1 class="auth-title">MEDOREA Doctor Portal</h1>
             <div class="auth-subtitle">Secure Physician Clinical Sign-In</div>
           </div>
 
@@ -278,8 +294,8 @@ window.MedoraApp = (function() {
       <div id="auth-root" style="min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--app-bg); padding:24px;">
         <div class="auth-wrapper" style="max-width:520px;">
           <div class="auth-header">
-            <div class="auth-logo-badge">
-              ${MedoraComponents.getIcon('brand')}
+            <div class="auth-logo-wrap">
+              <img src="assets/images/medorea-logo-full.jpg" alt="MEDOREA" class="auth-logo-img" />
             </div>
             <h1 class="auth-title">Doctor Registration</h1>
             <div class="auth-subtitle">Create a New Attending Physician Account</div>
@@ -407,8 +423,8 @@ window.MedoraApp = (function() {
       <div style="min-height:100vh; background:var(--app-bg); padding:24px 16px;">
         <div class="onboarding-wrapper">
           <div class="onboarding-header">
-            <div class="auth-logo-badge" style="width:40px; height:40px; margin-bottom:10px;">
-              ${MedoraComponents.getIcon('brand')}
+            <div class="auth-logo-wrap" style="margin-bottom:10px;">
+              <img src="assets/images/medorea-logo-full.jpg" alt="MEDOREA" class="auth-logo-img" style="height:40px;" />
             </div>
             <h1 style="font-size:20px; font-weight:700; color:var(--text-primary);">Doctor Registration & Onboarding</h1>
             <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">
@@ -935,7 +951,8 @@ window.MedoraApp = (function() {
       </div>
     `;
 
-    // Render Shell Components
+    // Apply Active Facility Branding & Render Shell Components
+    MedoraComponents.applyFacilityTheme(MedoraStore.getActiveFacility());
     MedoraComponents.renderSidebar(document.getElementById('app-sidebar'));
     MedoraComponents.renderTopBar(document.getElementById('topbar-container'));
     MedoraComponents.renderCriticalAlertBanner();

@@ -11,17 +11,47 @@ window.MedoraActions = (function() {
   // =========================================================================
   function openBookAppointmentModal(preselectedPatientId = null) {
     const patients = MedoraStore.getPatients();
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
     const today = new Date().toISOString().split('T')[0];
+
+    const buildTimeOptions = (dateVal) => {
+      if (isPrivate && MedoraStore.getPrivatePracticeSlotsForDate) {
+        const slots = MedoraStore.getPrivatePracticeSlotsForDate(dateVal);
+        if (slots.length === 0) {
+          return `<option value="">-- Practice closed on selected date --</option>`;
+        }
+        return slots.map(s => `
+          <option value="${s.time}" ${s.booked ? 'disabled' : ''}>
+            ${s.time}${s.booked ? ' (Booked)' : ''}
+          </option>
+        `).join('');
+      }
+      return `
+        <option value="09:00 AM">09:00 AM</option>
+        <option value="09:45 AM">09:45 AM</option>
+        <option value="10:30 AM">10:30 AM</option>
+        <option value="11:15 AM">11:15 AM</option>
+        <option value="01:30 PM">01:30 PM</option>
+        <option value="02:15 PM">02:15 PM</option>
+        <option value="03:00 PM">03:00 PM</option>
+        <option value="04:00 PM">04:00 PM</option>
+      `;
+    };
 
     const bodyHtml = `
       <form id="book-appointment-form">
         <div class="form-group">
-          <label class="form-label">Select Patient <span class="required">*</span></label>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label class="form-label" style="margin:0;">Select Patient <span class="required">*</span></label>
+            ${isPrivate && window.PatientsPage && PatientsPage.openRegisterPrivatePatientModal ? `
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-apt-quick-register" style="padding:2px 8px; font-size:11px;">+ Register New Patient</button>
+            ` : ''}
+          </div>
           <select class="form-control" id="apt-patient-id" required>
             <option value="">-- Choose Patient --</option>
             ${patients.map(p => `
               <option value="${p.id}" ${p.id === preselectedPatientId ? 'selected' : ''}>
-                ${p.name} (${p.id}) — ${p.conditions[0]}
+                ${p.name} (${p.id}) — ${(p.conditions && p.conditions[0]) || 'Outpatient Care'}
               </option>
             `).join('')}
           </select>
@@ -35,14 +65,7 @@ window.MedoraActions = (function() {
           <div class="form-group">
             <label class="form-label">Appointment Time <span class="required">*</span></label>
             <select class="form-control" id="apt-time" required>
-              <option value="09:00 AM">09:00 AM</option>
-              <option value="09:45 AM">09:45 AM</option>
-              <option value="10:30 AM">10:30 AM</option>
-              <option value="11:15 AM">11:15 AM</option>
-              <option value="01:30 PM">01:30 PM</option>
-              <option value="02:15 PM">02:15 PM</option>
-              <option value="03:00 PM">03:00 PM</option>
-              <option value="04:00 PM">04:00 PM</option>
+              ${buildTimeOptions(today)}
             </select>
           </div>
         </div>
@@ -51,7 +74,7 @@ window.MedoraActions = (function() {
           <label class="form-label">Consultation Type <span class="required">*</span></label>
           <select class="form-control" id="apt-type" required>
             <option value="In-Person Consultation">In-Person Consultation</option>
-            <option value="Video Consultation">Video Consultation (Telemedicine)</option>
+            ${(!isPrivate || !MedoraStore.isTelemedicineEnabled || MedoraStore.isTelemedicineEnabled()) ? `<option value="Video Teleconsultation">Video Consultation (Telemedicine)</option>` : ''}
             <option value="Follow-up Consultation">Follow-up Consultation</option>
           </select>
         </div>
@@ -69,7 +92,7 @@ window.MedoraActions = (function() {
     `;
 
     MedoraComponents.openModal({
-      title: 'Book Patient Consultation Appointment',
+      title: isPrivate ? 'Book Private Practice Appointment' : 'Book Patient Consultation Appointment',
       bodyHtml: bodyHtml,
       footerHtml: `
         <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
@@ -78,6 +101,22 @@ window.MedoraActions = (function() {
       onRender: (overlay) => {
         const form = overlay.querySelector('#book-appointment-form');
         const submitBtn = overlay.querySelector('#btn-submit-booking');
+        const dateEl = overlay.querySelector('#apt-date');
+        const timeEl = overlay.querySelector('#apt-time');
+
+        if (isPrivate) {
+          dateEl.onchange = () => {
+            timeEl.innerHTML = buildTimeOptions(dateEl.value);
+          };
+          const quickReg = overlay.querySelector('#btn-apt-quick-register');
+          if (quickReg) {
+            quickReg.onclick = () => {
+              PatientsPage.openRegisterPrivatePatientModal((newPat) => {
+                openBookAppointmentModal(newPat ? newPat.id : null);
+              });
+            };
+          }
+        }
 
         submitBtn.onclick = () => {
           if (!form.checkValidity()) {
@@ -87,18 +126,17 @@ window.MedoraActions = (function() {
 
           const patientId = overlay.querySelector('#apt-patient-id').value;
           const patient = MedoraStore.getPatientById(patientId);
-          const date = overlay.querySelector('#apt-date').value;
-          const time = overlay.querySelector('#apt-time').value;
+          const date = dateEl.value;
+          const time = timeEl.value;
           const type = overlay.querySelector('#apt-type').value;
           const reason = overlay.querySelector('#apt-reason').value;
 
-          // Conflict check demonstration
-          const existing = MedoraStore.getAppointments().find(a => a.date === date && a.time === time);
-          if (existing) {
-            MedoraComponents.showToast(`Warning: Time slot ${time} on ${date} conflicts with ${existing.patientName}. Slot booked as priority double-booked.`, 'warning');
+          if (!time) {
+            MedoraComponents.showToast('Please select an available clinic appointment slot.', 'warning');
+            return;
           }
 
-          MedoraStore.addAppointment({
+          const created = MedoraStore.addAppointment({
             patientId: patientId,
             patientName: patient ? patient.name : 'Patient',
             date: date,
@@ -106,11 +144,17 @@ window.MedoraActions = (function() {
             type: type,
             reason: reason,
             checkInStatus: 'Scheduled',
-            consultationStatus: 'Scheduled'
+            consultationStatus: 'Scheduled',
+            room: isPrivate ? 'Private Suite A' : 'Consult Room 2'
           });
 
+          if (created && created.error) {
+            MedoraComponents.showToast(created.error, 'error');
+            return;
+          }
+
           MedoraComponents.closeModal();
-          MedoraComponents.showToast(`Appointment successfully confirmed for ${patient.name}.`, 'success');
+          MedoraComponents.showToast(`Appointment successfully confirmed for ${patient ? patient.name : 'patient'}.`, 'success');
           MedoraRouter.handleRouteChange();
         };
       }
@@ -119,17 +163,23 @@ window.MedoraActions = (function() {
 
   function openAddWalkInModal() {
     const patients = MedoraStore.getPatients();
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
     const now = new Date();
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const bodyHtml = `
       <form id="walkin-form">
         <div class="form-group">
-          <label class="form-label">Select Patient <span class="required">*</span></label>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label class="form-label" style="margin:0;">Select Patient <span class="required">*</span></label>
+            ${isPrivate && window.PatientsPage && PatientsPage.openRegisterPrivatePatientModal ? `
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-walkin-quick-register" style="padding:2px 8px; font-size:11px;">+ Register Walk-in Patient</button>
+            ` : ''}
+          </div>
           <select class="form-control" id="walkin-patient-id" required>
             <option value="">-- Choose Walk-in Patient --</option>
             ${patients.map(p => `
-              <option value="${p.id}">${p.name} (${p.id}) — ${p.conditions[0]}</option>
+              <option value="${p.id}">${p.name} (${p.id}) — ${(p.conditions && p.conditions[0]) || 'Walk-in Care'}</option>
             `).join('')}
           </select>
         </div>
@@ -151,7 +201,7 @@ window.MedoraActions = (function() {
 
         <div class="form-group">
           <label class="form-label">Chief Complaint / Triage Presentation <span class="required">*</span></label>
-          <input type="text" class="form-control" id="walkin-reason" placeholder="e.g. Acute chest discomfort, acute wheezing, laceration" required />
+          <input type="text" class="form-control" id="walkin-reason" placeholder="e.g. Acute blood pressure elevation, headache, sore throat" required />
         </div>
       </form>
     `;
@@ -166,6 +216,12 @@ window.MedoraActions = (function() {
       onRender: (overlay) => {
         const form = overlay.querySelector('#walkin-form');
         const submitBtn = overlay.querySelector('#btn-submit-walkin');
+        const quickWalkin = overlay.querySelector('#btn-walkin-quick-register');
+        if (quickWalkin) {
+          quickWalkin.onclick = () => {
+            PatientsPage.openRegisterPrivatePatientModal(() => openAddWalkInModal());
+          };
+        }
 
         submitBtn.onclick = () => {
           if (!form.checkValidity()) {
@@ -176,6 +232,7 @@ window.MedoraActions = (function() {
           const patientId = overlay.querySelector('#walkin-patient-id').value;
           const patient = MedoraStore.getPatientById(patientId);
           const reason = overlay.querySelector('#walkin-reason').value;
+          const roomLabel = isPrivate ? 'Private Consultation Suite' : 'Triage Room 1';
 
           MedoraStore.addAppointment({
             patientId: patientId,
@@ -186,11 +243,11 @@ window.MedoraActions = (function() {
             reason: reason,
             checkInStatus: 'Checked-In',
             consultationStatus: 'Scheduled',
-            room: 'Triage Room 1'
+            room: roomLabel
           });
 
           MedoraComponents.closeModal();
-          MedoraComponents.showToast(`Walk-in registered. Patient checked into Triage Room 1.`, 'success');
+          MedoraComponents.showToast(`Walk-in registered. Patient checked into ${roomLabel}.`, 'success');
           MedoraRouter.handleRouteChange();
         };
       }
@@ -1070,13 +1127,15 @@ window.MedoraActions = (function() {
     });
   }
 
-  function openPrintPrescriptionModal(rxId) {
+  function openPrintPrescriptionModal(rxId, focusMedName = '') {
     const rx = MedoraStore.getPrescriptionById(rxId);
     if (!rx) return;
 
     const patient = MedoraStore.getPatientById(rx.patientId);
     const facility = MedoraStore.getActiveFacility();
     const doctor = MedoraData.doctorProfile;
+    const isActiveRx = rx.status === 'Active';
+    const safeMedArg = String(focusMedName || '').replace(/'/g, "\\'");
 
     const bodyHtml = `
       <div id="printable-area" class="rx-printable-sheet">
@@ -1158,14 +1217,28 @@ window.MedoraActions = (function() {
     `;
 
     MedoraComponents.openModal({
-      title: `Official e-Prescription — ${rx.rxCode}`,
+      title: `Prescription Details — ${rx.rxCode}`,
       size: 'lg',
       bodyHtml: bodyHtml,
       footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-        <button class="btn btn-primary" onclick="window.print()">
-          ${MedoraComponents.getIcon('printer')} Print Prescription
-        </button>
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            ${isActiveRx && window.PrescriptionsPage ? `
+              <button class="btn btn-outline-danger" onclick="MedoraComponents.closeModal(); PrescriptionsPage.openDiscontinueTherapyModal('${rx.id}', '${safeMedArg}')">
+                Discontinue
+              </button>
+              <button class="btn btn-secondary" onclick="MedoraComponents.closeModal(); PrescriptionsPage.cancelAndReissue('${rx.id}')">
+                Reissue
+              </button>
+            ` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
+            <button class="btn btn-primary" onclick="window.print()">
+              ${MedoraComponents.getIcon('printer')} Print
+            </button>
+          </div>
+        </div>
       `
     });
   }
@@ -1214,6 +1287,18 @@ window.MedoraActions = (function() {
             </select>
           </div>
         </div>
+
+        ${MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice() ? `
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label">External Diagnostic Provider / Referral Laboratory <span class="required">*</span></label>
+            <select class="form-control" id="diag-external-provider" required>
+              <option value="Quest Diagnostics Outpatient Reference Lab">Quest Diagnostics Outpatient Reference Lab</option>
+              <option value="LabCorp Clinical Diagnostics">LabCorp Clinical Diagnostics</option>
+              <option value="Independent Outpatient Radiology Associates">Independent Outpatient Radiology Associates</option>
+              <option value="Hospital Outpatient Diagnostic Referral Center">Hospital Outpatient Diagnostic Referral Center</option>
+            </select>
+          </div>
+        ` : ''}
 
         <!-- Section: Requested Tests / Studies with Individual Instructions -->
         <div class="form-group" id="diag-tests-container" style="background:#FAFCFB; border:1px solid var(--border-light); border-radius:8px; padding:12px; margin-bottom:14px;">
@@ -1359,6 +1444,9 @@ window.MedoraActions = (function() {
             return;
           }
 
+          const extProviderEl = overlay.querySelector('#diag-external-provider');
+          const externalProvider = extProviderEl ? extProviderEl.value : null;
+
           if (category === 'Imaging') {
             MedoraStore.addDiagnosticOrder({
               patientId: patientId,
@@ -1368,6 +1456,8 @@ window.MedoraActions = (function() {
               testName: testItems.map(t => t.name).join(' + '),
               clinicalReason: reason,
               specialInstructions: instructions,
+              externalProvider: externalProvider,
+              status: externalProvider ? 'External Request Sent' : 'Ordered',
               studies: testItems.map(item => ({
                 name: item.name,
                 modality: item.name.includes('X-ray') ? 'Radiography' : (item.name.includes('CT') ? 'Computed Tomography' : 'Diagnostic Imaging'),
@@ -1385,6 +1475,8 @@ window.MedoraActions = (function() {
               testName: testItems.map(t => t.name).join(' + '),
               clinicalReason: reason,
               specialInstructions: instructions,
+              externalProvider: externalProvider,
+              status: externalProvider ? 'External Request Sent' : 'Ordered',
               tests: testItems.map(item => ({
                 name: item.name,
                 type: 'Pathology / Clinical Chemistry',
@@ -1645,13 +1737,18 @@ window.MedoraActions = (function() {
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
           <div class="form-group">
-            <label class="form-label">Delegated Clinical Role <span class="required">*</span></label>
+            <label class="form-label">${(MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice()) ? 'Task Owner / Practice Role' : 'Delegated Clinical Role'} <span class="required">*</span></label>
             <select class="form-control" id="task-role" required>
-              <option value="Nurse">Nurse (RN)</option>
-              <option value="Clinical Pharmacist">Clinical Pharmacist</option>
-              <option value="Dietitian">Dietitian</option>
-              <option value="Laboratory Staff">Laboratory Staff</option>
-              <option value="Allied Health Professional">Allied Health Professional</option>
+              ${(MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice()) ? `
+                <option value="Primary Physician (Self-Task)">Primary Physician (Personal Clinical Task)</option>
+                <option value="Practice Coordinator / Front Desk">Practice Coordinator / Front Desk</option>
+              ` : `
+                <option value="Nurse">Nurse (RN)</option>
+                <option value="Clinical Pharmacist">Clinical Pharmacist</option>
+                <option value="Dietitian">Dietitian</option>
+                <option value="Laboratory Staff">Laboratory Staff</option>
+                <option value="Allied Health Professional">Allied Health Professional</option>
+              `}
             </select>
           </div>
           <div class="form-group">
@@ -1741,8 +1838,13 @@ window.MedoraActions = (function() {
           <div class="form-group">
             <label class="form-label">Referral Type <span class="required">*</span></label>
             <select class="form-control" id="ref-type" required>
-              <option value="Internal">Internal (Same Facility System)</option>
-              <option value="External">External Specialty Partner</option>
+              ${(MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice()) ? `
+                <option value="External">External Specialty Partner</option>
+                <option value="External Hospital Referral">External Hospital Referral</option>
+              ` : `
+                <option value="Internal">Internal (Same Facility System)</option>
+                <option value="External">External Specialty Partner</option>
+              `}
             </select>
           </div>
           <div class="form-group">
@@ -1899,6 +2001,10 @@ window.MedoraActions = (function() {
     const v = (patient && patient.vitals) || {};
     const soap = c.soap || {};
     const addenda = c.addenda || [];
+    const billing = (MedoraStore.getBillingInfoForConsultation)
+      ? MedoraStore.getBillingInfoForConsultation(c)
+      : { consultationType: c.type || 'In-Person Consultation', consultationFee: '$150.00', paymentStatus: 'Not Available', invoiceRef: null, paymentDate: null, collectedBy: null };
+    const facility = MedoraStore.getActiveFacility ? MedoraStore.getActiveFacility() : { name: 'St. Jude Medical Center' };
 
     const bodyHtml = `
       <div style="font-size: 13px;">
@@ -1924,6 +2030,42 @@ window.MedoraActions = (function() {
               ` : ''}
             </div>
           </div>
+        </div>
+
+        <!-- Outpatient Consultation Billing Information -->
+        <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:6px; padding:12px 14px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
+            <strong style="font-size:12.5px; text-transform:uppercase; color:var(--text-secondary);">${facility.isPrivatePractice ? 'Independent Practice Consultation Billing' : 'Consultation Billing Information (Read-Only)'}</strong>
+            ${MedoraComponents.renderBadge(billing.paymentStatus || 'Not Available')}
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px 12px; font-size:12px;">
+            <div><span class="text-sub">Consultation Type</span><br/><strong>${billing.consultationType || c.type || 'In-Person Consultation'}</strong></div>
+            <div><span class="text-sub">Consultation Fee</span><br/><strong>${billing.consultationFee || 'Not Available'}</strong></div>
+            <div><span class="text-sub">Payment Status</span><br/><strong>${billing.paymentStatus || 'Not Available'}</strong></div>
+            <div><span class="text-sub">Invoice Reference</span><br/><span style="font-family:monospace; font-weight:600;">${billing.invoiceRef || (facility.isPrivatePractice ? 'Not Invoiced Yet' : 'Not Available')}</span></div>
+            <div><span class="text-sub">Payment Date</span><br/><strong>${billing.paymentDate || '—'}</strong></div>
+            <div><span class="text-sub">Collected By</span><br/><strong>${billing.collectedBy || '—'}</strong></div>
+          </div>
+          ${facility.isPrivatePractice ? `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border-light); flex-wrap:wrap;">
+              <span class="text-sub" style="font-size:11.5px;">
+                ${billing.invoiceRef ? `Paid: $${Number(billing.paidAmount || 0).toFixed(2)} · Balance: $${Number(billing.balanceAmount || 0).toFixed(2)}` : 'No private practice invoice generated yet.'}
+              </span>
+              <div style="display:flex; gap:6px;">
+                ${!billing.invoiceRef ? `
+                  <button type="button" class="btn btn-primary btn-sm" onclick="MedoraComponents.closeModal(); BillingPaymentsPage.openGenerateInvoiceModal('${pId}', ${billing.linkedAppointmentId ? `'${billing.linkedAppointmentId}'` : 'null'}, '${c.id}', '${c.type || 'In-Person Consultation'}')">Generate Invoice</button>
+                ` : (Number(billing.balanceAmount || 0) > 0 ? `
+                  <button type="button" class="btn btn-primary btn-sm" onclick="MedoraComponents.closeModal(); BillingPaymentsPage.openRecordPaymentModal('${billing.invoiceId || billing.invoiceRef}')">Record Payment</button>
+                ` : `
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraComponents.closeModal(); BillingPaymentsPage.openReceiptModal('${billing.invoiceId || billing.invoiceRef}')">View Receipt</button>
+                `)}
+              </div>
+            </div>
+          ` : (billing.linkedAdmissionId ? `
+            <div class="text-sub" style="margin-top:8px; padding-top:6px; border-top:1px solid var(--border-light); font-size:11px;">
+              Associated with Inpatient Admission <strong style="font-family:monospace;">${billing.linkedAdmissionId}</strong> at ${facility.name}. Original outpatient consultation invoice is preserved without duplicate consultation billing.
+            </div>
+          ` : '')}
         </div>
 
         <!-- Recorded Vitals snapshot -->
@@ -2386,6 +2528,651 @@ window.MedoraActions = (function() {
     });
   }
 
+  // =========================================================================
+  // 8. HOSPITAL PATIENT SURGERY & NURSING TASK ASSIGNMENT WORKFLOW
+  // =========================================================================
+  const NURSING_TASK_TYPES = [
+    'Pre-operative Preparation',
+    'Post-operative Monitoring',
+    'Vital Signs Monitoring',
+    'Medication Administration',
+    'Wound Dressing',
+    'Patient Preparation for Procedure',
+    'Patient Education',
+    'Other Nursing Task'
+  ];
+
+  const SURGERY_PREP_CHECKLIST_ITEMS = [
+    'Verify patient identity',
+    'Verify surgery consent status',
+    'Record pre-operative vital signs',
+    'Review documented allergies',
+    'Verify prescribed fasting instructions',
+    'Verify ordered pre-operative investigations',
+    'Verify required clinical documentation',
+    'Prepare patient according to authorized surgical instructions',
+    'Coordinate patient transfer to the operating theatre'
+  ];
+
+  function openAssignNursingTaskModal(options = {}) {
+    const presetPatientId = typeof options === 'string' ? options : (options.patientId || null);
+    const onSaved = typeof options === 'object' && typeof options.onSaved === 'function' ? options.onSaved : null;
+
+    if (MedoraStore.isPrivatePractice && MedoraStore.isPrivatePractice()) {
+      MedoraComponents.showToast('Hospital surgical and inpatient nursing assignments are hidden in Independent Practice.', 'info');
+      openCreateTaskModal(presetPatientId);
+      return;
+    }
+
+    const facility = MedoraStore.getActiveFacility();
+    const doctor = MedoraStore.getDoctorProfile();
+    const patients = MedoraStore.getPatients();
+    const nurses = MedoraStore.getFacilityNurses ? MedoraStore.getFacilityNurses() : [];
+    const defaultPatient = (presetPatientId && MedoraStore.getPatientById(presetPatientId)) || patients[0] || null;
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const bodyHtml = `
+      <form id="assign-nursing-task-form" style="max-height: calc(85vh - 140px); overflow-y: auto; padding-right: 6px;" onsubmit="return false;" novalidate>
+        <div id="nt-error-box" style="display:none; background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B; padding:10px 12px; border-radius:6px; font-size:12.5px; margin-bottom:14px;"></div>
+
+        <!-- Patient Information -->
+        <div style="background:#FAFBFB; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin-bottom:10px;">
+            Patient Information · ${facility.name}
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:10px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-patient-id">Patient Name <span class="required">*</span></label>
+              <input type="text" class="form-control" id="nt-patient-search" placeholder="Search patient name, ID or MRN..." style="height:34px; margin-bottom:6px; font-size:12px;" />
+              <select class="form-control" id="nt-patient-id" style="height:38px;" required>
+                <option value="">-- Select patient --</option>
+                ${patients.map(p => `
+                  <option value="${p.id}" ${(defaultPatient && defaultPatient.id === p.id) ? 'selected' : ''}>
+                    ${p.name} (${p.id} · ${p.mrn || ('MRN-' + p.id.replace('P-', ''))})
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="form-group" style="margin:0;">
+                <label class="form-label" for="nt-patient-id-ro">Patient ID</label>
+                <input type="text" class="form-control" id="nt-patient-id-ro" readonly style="height:38px; background:#F3F4F6; font-family:monospace; font-weight:600;" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label" for="nt-admission-id-ro">Admission ID</label>
+                <input type="text" class="form-control" id="nt-admission-id-ro" readonly style="height:38px; background:#F3F4F6; font-family:monospace;" />
+              </div>
+            </div>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="nt-ward-bed-ro">Ward / Room / Bed</label>
+            <input type="text" class="form-control" id="nt-ward-bed-ro" readonly style="height:38px; background:#F3F4F6;" />
+          </div>
+        </div>
+
+        <!-- Task Type -->
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="nt-task-type">Task Type <span class="required">*</span></label>
+            <select class="form-control" id="nt-task-type" style="height:38px;" required>
+              ${NURSING_TASK_TYPES.map(tt => `<option value="${tt}">${tt}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Requesting Physician</label>
+            <input type="text" class="form-control" value="${doctor.name} (${doctor.medoraId || 'MED-DOC-001'})" readonly style="height:38px; background:#F3F4F6;" />
+          </div>
+        </div>
+
+        <!-- Conditional Authorized Medication Order (Medication Administration) -->
+        <div id="nt-med-order-section" style="display:none; background:#FAFBFB; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="nt-med-order-ref">Authorized Medication Order <span class="required">*</span></label>
+            <select class="form-control" id="nt-med-order-ref" style="height:38px;"></select>
+            <div class="text-sub" style="font-size:11px; margin-top:4px;">Medication administration tasks must link to an active authorized prescription or inpatient medication order.</div>
+          </div>
+        </div>
+
+        <!-- Conditional Surgery / Procedure Information (Pre-op / Post-op) -->
+        <div id="nt-surgery-section" style="background:#FAFBFB; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);">Surgery / Procedure Information</span>
+            <span class="text-sub" style="font-size:11px;">Task assignment does not schedule or confirm surgery.</span>
+          </div>
+          <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px; margin-bottom:10px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-surg-name">Surgery / Procedure Name <span class="required">*</span></label>
+              <input type="text" class="form-control" id="nt-surg-name" style="height:38px;" placeholder="e.g. Diagnostic Laparoscopy or ICD Generator Check" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-surg-ref">Surgery Reference</label>
+              <input type="text" class="form-control" id="nt-surg-ref" style="height:38px; font-family:monospace;" placeholder="e.g. SURG-301 (Optional)" />
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; margin-bottom:10px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-surg-date">Scheduled Surgery Date <span class="required">*</span></label>
+              <input type="date" class="form-control" id="nt-surg-date" style="height:38px;" value="${todayStr}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-surg-time">Scheduled Surgery Time</label>
+              <input type="text" class="form-control" id="nt-surg-time" style="height:38px;" placeholder="08:00 AM" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-surg-or">Operating Theatre</label>
+              <input type="text" class="form-control" id="nt-surg-or" style="height:38px;" placeholder="e.g. Main OR Suite 2" />
+            </div>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="nt-surg-surgeon">Assigned Surgeon</label>
+            <input type="text" class="form-control" id="nt-surg-surgeon" style="height:38px;" placeholder="e.g. Dr. Gregory House, MD" />
+          </div>
+        </div>
+
+        <!-- Optional Surgery Preparation Checklist (Pre-operative Preparation only) -->
+        <div id="nt-checklist-section" style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin-bottom:4px;">
+            Surgery Preparation Checklist (Optional)
+          </div>
+          <div class="text-sub" style="font-size:11.5px; margin-bottom:10px;">
+            Select nursing verification activities to include. Completion stays Pending for the assigned nurse and does not represent surgical consent approval or medical clearance.
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px 14px;">
+            ${SURGERY_PREP_CHECKLIST_ITEMS.map((item, idx) => `
+              <label style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; cursor:pointer; margin:0; padding:6px 8px; border:1px solid #ECEFEF; border-radius:6px; background:#FAFBFB;">
+                <input type="checkbox" name="nt-checklist-item" value="${item}" id="nt-chk-${idx}" style="margin-top:2px; accent-color:#30343B;" />
+                <span>${item}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Assign To -->
+        <div style="background:#FAFBFB; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin-bottom:10px;">
+            Assign To (${facility.name} Authorized Nursing Staff)
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:8px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-nurse-id">Assigned Nurse <span class="required">*</span></label>
+              <select class="form-control" id="nt-nurse-id" style="height:38px;" required>
+                <option value="">-- Select eligible hospital nurse --</option>
+                ${nurses.map(n => `
+                  <option value="${n.id}">${n.name} (${n.id}) — ${n.ward} [${n.availability}]</option>
+                `).join('')}
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-nurse-dept-ward">Nursing Department / Ward</label>
+              <input type="text" class="form-control" id="nt-nurse-dept-ward" readonly style="height:38px; background:#F3F4F6;" placeholder="Select nurse to populate" />
+            </div>
+          </div>
+          <div id="nt-nurse-summary" class="text-sub" style="font-size:11.5px;"></div>
+        </div>
+
+        <!-- Task Details -->
+        <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:14px;">
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); margin-bottom:10px;">
+            Task Details
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label" for="nt-title">Task Title <span class="required">*</span></label>
+            <input type="text" class="form-control" id="nt-title" style="height:38px;" placeholder="e.g. Pre-operative Preparation for Scheduled Surgery" required />
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-priority">Priority <span class="required">*</span></label>
+              <select class="form-control" id="nt-priority" style="height:38px;" required>
+                <option value="Routine">Routine</option>
+                <option value="High">High</option>
+                <option value="Urgent">Urgent</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-due-date">Due Date <span class="required">*</span></label>
+              <input type="date" class="form-control" id="nt-due-date" style="height:38px;" value="${todayStr}" required />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label" for="nt-due-time">Due Time <span class="required">*</span></label>
+              <input type="text" class="form-control" id="nt-due-time" style="height:38px;" value="08:00 AM" placeholder="e.g. 08:00 AM" required />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label" for="nt-instructions">Task Instructions <span class="required">*</span></label>
+            <textarea class="form-control" id="nt-instructions" rows="3" placeholder="Enter patient-specific clinical nursing instructions..." required></textarea>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" for="nt-notes">Additional Notes</label>
+            <textarea class="form-control" id="nt-notes" rows="2" placeholder="Optional handover context or family notification note..."></textarea>
+          </div>
+        </div>
+      </form>
+    `;
+
+    MedoraComponents.openModal({
+      title: 'Assign Nursing Task',
+      size: 'lg',
+      bodyHtml: bodyHtml,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-nursing-task">Assign Task</button>
+      `,
+      onRender: (modalEl) => {
+        const searchEl = modalEl.querySelector('#nt-patient-search');
+        const patSelect = modalEl.querySelector('#nt-patient-id');
+        const patIdRo = modalEl.querySelector('#nt-patient-id-ro');
+        const admIdRo = modalEl.querySelector('#nt-admission-id-ro');
+        const wardRo = modalEl.querySelector('#nt-ward-bed-ro');
+        const typeSelect = modalEl.querySelector('#nt-task-type');
+        const medSec = modalEl.querySelector('#nt-med-order-section');
+        const medSelect = modalEl.querySelector('#nt-med-order-ref');
+        const surgSec = modalEl.querySelector('#nt-surgery-section');
+        const chkSec = modalEl.querySelector('#nt-checklist-section');
+        const nurseSelect = modalEl.querySelector('#nt-nurse-id');
+        const nurseDeptWard = modalEl.querySelector('#nt-nurse-dept-ward');
+        const nurseSummary = modalEl.querySelector('#nt-nurse-summary');
+        const errBox = modalEl.querySelector('#nt-error-box');
+
+        const populatePatientContext = (pid) => {
+          const pat = pid ? MedoraStore.getPatientById(pid) : null;
+          const adm = (pid && MedoraStore.getPatientAdmission) ? MedoraStore.getPatientAdmission(pid) : null;
+          patIdRo.value = pat ? pat.id : '—';
+          admIdRo.value = adm ? adm.id : 'Outpatient (No Active Admission)';
+          wardRo.value = adm ? `${adm.ward}${adm.room ? ' · ' + adm.room : ''}${adm.bedNumber ? ' · ' + adm.bedNumber : ''}` : 'Outpatient Clinic';
+
+          // Pre-fill existing surgery details where available (never auto-create a surgery)
+          const existingSurg = (pid && MedoraStore.getPatientSurgeryInfo) ? MedoraStore.getPatientSurgeryInfo(pid) : null;
+          modalEl.querySelector('#nt-surg-name').value = existingSurg ? (existingSurg.procedureName || '') : '';
+          modalEl.querySelector('#nt-surg-ref').value = existingSurg ? (existingSurg.surgeryReference || '') : '';
+          if (existingSurg && existingSurg.scheduledDate) modalEl.querySelector('#nt-surg-date').value = existingSurg.scheduledDate;
+          modalEl.querySelector('#nt-surg-time').value = existingSurg ? (existingSurg.scheduledTime || '') : '';
+          modalEl.querySelector('#nt-surg-or').value = existingSurg ? (existingSurg.operatingTheatre || '') : '';
+          modalEl.querySelector('#nt-surg-surgeon').value = existingSurg ? (existingSurg.assignedSurgeon || '') : '';
+
+          // Populate authorized medication orders
+          const medOrders = (pid && MedoraStore.getAuthorizedMedicationOrders) ? MedoraStore.getAuthorizedMedicationOrders(pid) : [];
+          if (medOrders.length === 0) {
+            medSelect.innerHTML = `<option value="">-- No authorized active medication orders found --</option>`;
+          } else {
+            medSelect.innerHTML = `<option value="">-- Select authorized medication order --</option>` +
+              medOrders.map(m => `<option value="${m.ref}">${m.label}</option>`).join('');
+          }
+        };
+
+        const syncTaskTypeVisibility = () => {
+          const val = typeSelect.value;
+          const isPreOp = val === 'Pre-operative Preparation';
+          const isSurg = isPreOp || val === 'Post-operative Monitoring';
+          const isMed = val === 'Medication Administration';
+          surgSec.style.display = isSurg ? 'block' : 'none';
+          chkSec.style.display = isPreOp ? 'block' : 'none';
+          medSec.style.display = isMed ? 'block' : 'none';
+        };
+
+        const syncNurseDetails = () => {
+          const nid = nurseSelect.value;
+          const n = nurses.find(item => item.id === nid);
+          if (n) {
+            nurseDeptWard.value = `${n.department} · ${n.ward}`;
+            nurseSummary.innerHTML = `Nurse Name: <strong>${n.name}</strong> · ID: <strong style="font-family:monospace;">${n.id}</strong> · Department: <strong>${n.department}</strong> · Ward: <strong>${n.ward}</strong> · Availability: <strong>${n.availability}</strong>`;
+          } else {
+            nurseDeptWard.value = '';
+            nurseSummary.textContent = nurses.length === 0
+              ? `No authorized nurses configured for ${facility.name}.`
+              : `${nurses.length} authorized nurses available in ${facility.name}.`;
+          }
+        };
+
+        searchEl.oninput = () => {
+          const q = searchEl.value.toLowerCase().trim();
+          const currentVal = patSelect.value;
+          const filteredPats = patients.filter(p =>
+            !q ||
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.id || '').toLowerCase().includes(q) ||
+            (p.mrn || '').toLowerCase().includes(q)
+          );
+          patSelect.innerHTML = `<option value="">-- Select patient --</option>` +
+            filteredPats.map(p => `<option value="${p.id}" ${p.id === currentVal ? 'selected' : ''}>${p.name} (${p.id} · ${p.mrn || ('MRN-' + p.id.replace('P-', ''))})</option>`).join('');
+          if (filteredPats.length === 1 && q) {
+            patSelect.value = filteredPats[0].id;
+            populatePatientContext(filteredPats[0].id);
+          }
+        };
+
+        patSelect.onchange = () => populatePatientContext(patSelect.value);
+        typeSelect.onchange = syncTaskTypeVisibility;
+        nurseSelect.onchange = syncNurseDetails;
+
+        populatePatientContext(patSelect.value);
+        syncTaskTypeVisibility();
+        syncNurseDetails();
+
+        modalEl.querySelector('#btn-submit-nursing-task').onclick = () => {
+          errBox.style.display = 'none';
+          const selectedChecklist = Array.from(modalEl.querySelectorAll('input[name="nt-checklist-item"]:checked')).map(cb => cb.value);
+
+          const res = MedoraStore.assignNursingTask({
+            patientId: patSelect.value,
+            taskType: typeSelect.value,
+            medicationOrderRef: medSelect.value,
+            assignedToNurseId: nurseSelect.value,
+            taskTitle: modalEl.querySelector('#nt-title').value.trim(),
+            instructions: modalEl.querySelector('#nt-instructions').value.trim(),
+            priority: modalEl.querySelector('#nt-priority').value,
+            dueDate: modalEl.querySelector('#nt-due-date').value,
+            dueTime: modalEl.querySelector('#nt-due-time').value.trim(),
+            additionalNotes: modalEl.querySelector('#nt-notes').value.trim(),
+            surgeryDetails: {
+              procedureName: modalEl.querySelector('#nt-surg-name').value.trim(),
+              surgeryReference: modalEl.querySelector('#nt-surg-ref').value.trim(),
+              scheduledDate: modalEl.querySelector('#nt-surg-date').value,
+              scheduledTime: modalEl.querySelector('#nt-surg-time').value.trim(),
+              operatingTheatre: modalEl.querySelector('#nt-surg-or').value.trim(),
+              assignedSurgeon: modalEl.querySelector('#nt-surg-surgeon').value.trim()
+            },
+            checklist: selectedChecklist
+          });
+
+          if (res && res.error) {
+            errBox.textContent = res.error;
+            errBox.style.display = 'block';
+            return;
+          }
+
+          MedoraComponents.closeModal();
+          MedoraComponents.showToast(`Nursing task ${res.id} assigned to ${res.assignedToNurseName}.`, 'success');
+          if (onSaved) {
+            onSaved(res);
+          } else {
+            MedoraRouter.handleRouteChange();
+          }
+        };
+      }
+    });
+  }
+
+  function openNursingTaskDetailsModal(taskId) {
+    const task = MedoraStore.getTaskById ? MedoraStore.getTaskById(taskId) : MedoraStore.getTasks().find(t => t.id === taskId);
+    if (!task) {
+      MedoraComponents.showToast('Task record not found.', 'error');
+      return;
+    }
+
+    const overdue = MedoraStore.isTaskOverdue ? MedoraStore.isTaskOverdue(task) : false;
+    const isClosed = task.status === 'Completed' || task.status === 'Cancelled';
+    const isNursing = Boolean(task.isNursingTask || task.role === 'Nurse');
+    const checklist = Array.isArray(task.checklist) ? task.checklist : [];
+    const doneChkCount = checklist.filter(c => c.completedByNurse).length;
+    const history = Array.isArray(task.activityHistory) ? task.activityHistory : [];
+
+    const bodyHtml = `
+      <div style="max-height: calc(85vh - 150px); overflow-y: auto; padding-right: 4px; display:flex; flex-direction:column; gap:14px; font-size:12.5px;">
+        <!-- Header Summary -->
+        <div style="background:#FAFBFB; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div>
+              <div style="font-size:15px; font-weight:700; color:var(--text-primary);">${task.taskTitle || task.title}</div>
+              <div class="text-sub" style="margin-top:2px;">
+                Task ID: <strong style="font-family:monospace;">${task.taskId || task.id}</strong> · Type: <span class="tag-chip">${task.taskType || task.role}</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              ${MedoraComponents.renderBadge(task.priority)}
+              ${MedoraComponents.renderBadge(task.status)}
+              ${overdue ? `<span class="badge badge-critical">Overdue</span>` : ''}
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px 14px;">
+            <div><strong>Patient:</strong> ${task.patientName} (${task.patientId} · ${task.medoraId || ''})</div>
+            <div><strong>Admission ID:</strong> ${task.admissionId || 'Outpatient / N/A'}</div>
+            <div><strong>Ward / Room / Bed:</strong> ${task.wardBedSummary || task.nurseWard || 'Clinic'}</div>
+            <div><strong>Assigning Doctor:</strong> ${task.assignedByDoctorName || 'Dr. Sarah Bennett'} (${task.assignedByDoctorId || 'MED-DOC-001'})</div>
+            <div><strong>Assigned Nurse:</strong> ${task.assignedToNurseName || task.assignee}${task.assignedToNurseId ? ` (${task.assignedToNurseId})` : ''}</div>
+            <div><strong>Nursing Dept / Ward:</strong> ${task.nurseDepartment || 'General Nursing'}${task.nurseWard ? ` · ${task.nurseWard}` : ''}</div>
+            <div><strong>Assigned Date &amp; Time:</strong> ${task.assignedAt || task.createdDate || '—'}</div>
+            <div><strong>Due Date &amp; Time:</strong> ${task.dueDate} ${task.dueTime || ''}</div>
+          </div>
+          ${task.medicationOrderRef ? `<div style="margin-top:6px;"><strong>Linked Medication Order:</strong> <span style="font-family:monospace; font-weight:600;">${task.medicationOrderRef}</span></div>` : ''}
+        </div>
+
+        ${task.surgeryDetails ? `
+          <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+            <strong style="font-size:12px; text-transform:uppercase; color:var(--text-secondary); display:block; margin-bottom:8px;">Surgery / Procedure Information</strong>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px 14px;">
+              <div><strong>Procedure:</strong> ${task.surgeryDetails.procedureName}</div>
+              <div><strong>Surgery Ref:</strong> <span style="font-family:monospace;">${task.surgeryDetails.surgeryReference || task.surgeryId || '—'}</span></div>
+              <div><strong>Scheduled Date &amp; Time:</strong> ${task.surgeryDetails.scheduledDate || '—'} ${task.surgeryDetails.scheduledTime || ''}</div>
+              <div><strong>Operating Theatre:</strong> ${task.surgeryDetails.operatingTheatre || '—'}</div>
+              <div><strong>Assigned Surgeon:</strong> ${task.surgeryDetails.assignedSurgeon || '—'}</div>
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Task Instructions -->
+        <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+          <strong style="font-size:12px; text-transform:uppercase; color:var(--text-secondary); display:block; margin-bottom:6px;">Patient-Specific Clinical Instructions</strong>
+          <div style="line-height:1.5; color:var(--text-primary);">${task.instructions || task.description || '—'}</div>
+          ${task.additionalNotes ? `<div class="text-sub" style="margin-top:6px;"><strong>Additional Notes:</strong> ${task.additionalNotes}</div>` : ''}
+        </div>
+
+        ${checklist.length > 0 ? `
+          <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:12px; text-transform:uppercase; color:var(--text-secondary);">Surgery Preparation Checklist (Nurse Verification Status — Read-Only)</strong>
+              <span class="tag-chip">${doneChkCount} / ${checklist.length} Completed by Nurse</span>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px 12px;">
+              ${checklist.map(c => `
+                <div style="display:flex; align-items:center; gap:8px; padding:6px 8px; background:#FAFBFB; border:1px solid #ECEFEF; border-radius:6px;">
+                  <span style="font-weight:700;">${c.completedByNurse ? '✓' : '☐'}</span>
+                  <span>${c.label}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- Nurse Progress & Completion -->
+        <div style="background:#FAFBFB; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+          <strong style="font-size:12px; text-transform:uppercase; color:var(--text-secondary); display:block; margin-bottom:6px;">Nursing Progress &amp; Completion Documentation</strong>
+          <div><strong>Nurse Progress Notes:</strong> ${task.nurseNotes || 'No nursing progress notes recorded yet.'}</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:6px;" class="text-sub">
+            <div>Acknowledged: <strong>${task.acknowledgedAt || '—'}</strong></div>
+            <div>Started: <strong>${task.startedAt || '—'}</strong></div>
+            <div>Completed: <strong>${task.completedAt || '—'}</strong></div>
+          </div>
+          ${task.cancellationReason ? `<div style="margin-top:6px; color:#991B1B;"><strong>Cancellation Reason:</strong> ${task.cancellationReason}</div>` : ''}
+          ${task.reviewedByDoctorAt ? `<div style="margin-top:6px;"><strong>Physician Reviewed:</strong> ${task.reviewedByDoctorAt} (${task.reviewedByDoctorId}) — ${task.doctorReviewNotes}</div>` : ''}
+        </div>
+
+        <!-- Activity History -->
+        <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+          <strong style="font-size:12px; text-transform:uppercase; color:var(--text-secondary); display:block; margin-bottom:8px;">Task Activity History (${history.length})</strong>
+          ${history.map(h => `
+            <div style="padding:6px 0; border-bottom:1px solid var(--border-light); font-size:12px;">
+              <div style="display:flex; justify-content:space-between;">
+                <strong>${h.action}</strong>
+                <span class="text-sub">${h.timestamp}</span>
+              </div>
+              <div class="text-sub">${h.actor} · ${h.note || ''}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    let footerHtml = `<button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>`;
+    if (!isClosed) {
+      footerHtml += `
+        <button type="button" class="btn btn-secondary" id="btn-nt-edit">Edit Task</button>
+        ${isNursing && MedoraStore.getFacilityNurses && MedoraStore.getFacilityNurses().length > 0 ? `<button type="button" class="btn btn-secondary" id="btn-nt-reassign">Reassign Task</button>` : ''}
+        <button type="button" class="btn btn-secondary" id="btn-nt-cancel" style="color:var(--critical);">Cancel Task</button>
+      `;
+    } else if (task.status === 'Completed' && isNursing && !task.reviewedByDoctorAt) {
+      footerHtml += `<button type="button" class="btn btn-primary" id="btn-nt-review">Review Completed Task</button>`;
+    }
+
+    MedoraComponents.openModal({
+      title: `Nursing Task Details — ${task.taskId || task.id}`,
+      size: 'lg',
+      bodyHtml: bodyHtml,
+      footerHtml: footerHtml,
+      onRender: (modalEl) => {
+        const editBtn = modalEl.querySelector('#btn-nt-edit');
+        if (editBtn) editBtn.onclick = () => openEditNursingTaskModal(task.id);
+        const reassignBtn = modalEl.querySelector('#btn-nt-reassign');
+        if (reassignBtn) reassignBtn.onclick = () => openReassignNursingTaskModal(task.id);
+        const cancelBtn = modalEl.querySelector('#btn-nt-cancel');
+        if (cancelBtn) cancelBtn.onclick = () => openCancelNursingTaskModal(task.id);
+        const reviewBtn = modalEl.querySelector('#btn-nt-review');
+        if (reviewBtn) {
+          reviewBtn.onclick = () => {
+            MedoraStore.reviewCompletedNursingTask(task.id);
+            MedoraComponents.closeModal();
+            MedoraComponents.showToast(`Task ${task.id} marked as Reviewed by Physician.`, 'success');
+            MedoraRouter.handleRouteChange();
+          };
+        }
+      }
+    });
+  }
+
+  function openEditNursingTaskModal(taskId) {
+    const task = MedoraStore.getTaskById(taskId);
+    if (!task) return;
+    MedoraComponents.openModal({
+      title: `Edit Task — ${task.id}`,
+      bodyHtml: `
+        <form id="edit-nt-form" onsubmit="return false;">
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Task Title <span class="required">*</span></label>
+            <input type="text" class="form-control" id="ent-title" value="${task.taskTitle || task.title}" required />
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Priority</label>
+              <select class="form-control" id="ent-priority">
+                <option value="Routine" ${task.priority === 'Routine' ? 'selected' : ''}>Routine</option>
+                <option value="High" ${task.priority === 'High' ? 'selected' : ''}>High</option>
+                <option value="Urgent" ${task.priority === 'Urgent' ? 'selected' : ''}>Urgent</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Due Date</label>
+              <input type="date" class="form-control" id="ent-due-date" value="${task.dueDate || ''}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Due Time</label>
+              <input type="text" class="form-control" id="ent-due-time" value="${task.dueTime || '08:00 AM'}" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Task Instructions <span class="required">*</span></label>
+            <textarea class="form-control" id="ent-instructions" rows="3" required>${task.instructions || task.description || ''}</textarea>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Additional Notes</label>
+            <textarea class="form-control" id="ent-notes" rows="2">${task.additionalNotes || ''}</textarea>
+          </div>
+        </form>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraActions.openNursingTaskDetailsModal('${task.id}')">Back</button>
+        <button type="button" class="btn btn-primary" id="btn-save-nt-edit">Save Changes</button>
+      `,
+      onRender: (modalEl) => {
+        modalEl.querySelector('#btn-save-nt-edit').onclick = () => {
+          const title = modalEl.querySelector('#ent-title').value.trim();
+          const instructions = modalEl.querySelector('#ent-instructions').value.trim();
+          if (!title || !instructions) {
+            MedoraComponents.showToast('Task title and instructions are required.', 'warning');
+            return;
+          }
+          const res = MedoraStore.updateNursingTask(task.id, {
+            taskTitle: title,
+            instructions: instructions,
+            priority: modalEl.querySelector('#ent-priority').value,
+            dueDate: modalEl.querySelector('#ent-due-date').value,
+            dueTime: modalEl.querySelector('#ent-due-time').value.trim(),
+            additionalNotes: modalEl.querySelector('#ent-notes').value.trim()
+          });
+          if (res && res.error) { MedoraComponents.showToast(res.error, 'error'); return; }
+          MedoraComponents.showToast(`Task ${task.id} updated.`, 'success');
+          openNursingTaskDetailsModal(task.id);
+          MedoraRouter.handleRouteChange();
+        };
+      }
+    });
+  }
+
+  function openReassignNursingTaskModal(taskId) {
+    const task = MedoraStore.getTaskById(taskId);
+    if (!task) return;
+    const nurses = MedoraStore.getFacilityNurses(task.facilityId);
+    MedoraComponents.openModal({
+      title: `Reassign Nursing Task — ${task.id}`,
+      bodyHtml: `
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">New Assigned Nurse (${MedoraStore.getActiveFacility().name}) <span class="required">*</span></label>
+          <select class="form-control" id="rnt-nurse-id">
+            ${nurses.map(n => `<option value="${n.id}" ${n.id === task.assignedToNurseId ? 'selected' : ''}>${n.name} (${n.id}) — ${n.department} · ${n.ward} [${n.availability}]</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reassignment Reason</label>
+          <input type="text" class="form-control" id="rnt-reason" placeholder="e.g. Shift handover / ward transfer coverage" />
+        </div>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraActions.openNursingTaskDetailsModal('${task.id}')">Back</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-reassign">Confirm Reassignment</button>
+      `,
+      onRender: (modalEl) => {
+        modalEl.querySelector('#btn-confirm-reassign').onclick = () => {
+          const res = MedoraStore.reassignNursingTask(
+            task.id,
+            modalEl.querySelector('#rnt-nurse-id').value,
+            modalEl.querySelector('#rnt-reason').value.trim()
+          );
+          if (res && res.error) { MedoraComponents.showToast(res.error, 'error'); return; }
+          MedoraComponents.showToast(`Task reassigned to ${res.assignedToNurseName}.`, 'success');
+          openNursingTaskDetailsModal(task.id);
+          MedoraRouter.handleRouteChange();
+        };
+      }
+    });
+  }
+
+  function openCancelNursingTaskModal(taskId) {
+    const task = MedoraStore.getTaskById(taskId);
+    if (!task) return;
+    MedoraComponents.openModal({
+      title: `Cancel Nursing Task — ${task.id}`,
+      bodyHtml: `
+        <div class="form-group">
+          <label class="form-label">Cancellation Reason <span class="required">*</span></label>
+          <textarea class="form-control" id="cnt-reason" rows="3" placeholder="Document why this nursing task is being cancelled..." required></textarea>
+        </div>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraActions.openNursingTaskDetailsModal('${task.id}')">Back</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-cancel-nt" style="background:var(--critical); border-color:var(--critical);">Confirm Cancellation</button>
+      `,
+      onRender: (modalEl) => {
+        modalEl.querySelector('#btn-confirm-cancel-nt').onclick = () => {
+          const reason = modalEl.querySelector('#cnt-reason').value.trim();
+          if (!reason) { MedoraComponents.showToast('Cancellation reason is required.', 'warning'); return; }
+          const res = MedoraStore.cancelNursingTask(task.id, reason);
+          if (res && res.error) { MedoraComponents.showToast(res.error, 'error'); return; }
+          MedoraComponents.closeModal();
+          MedoraComponents.showToast(`Task ${task.id} cancelled and logged in activity history.`, 'info');
+          MedoraRouter.handleRouteChange();
+        };
+      }
+    });
+  }
+
   return {
     openBookAppointmentModal,
     openAddWalkInModal,
@@ -2407,6 +3194,9 @@ window.MedoraActions = (function() {
     openCreateCarePlanModal,
     openCreateCareProgramModal: () => window.CareManagementPage && window.CareManagementPage.openCreateCareProgramModal && window.CareManagementPage.openCreateCareProgramModal(),
     openCreateTaskModal,
+    openAssignNursingTaskModal,
+    openAssignTaskModal: openAssignNursingTaskModal,
+    openNursingTaskDetailsModal,
     openCreateReferralModal,
     openResolveAlertModal,
     openEscalateModal: (pId) => window.PatientsPage && window.PatientsPage.openEscalateModal && window.PatientsPage.openEscalateModal(pId),

@@ -11,24 +11,32 @@ window.TasksReferralsPage = (function() {
 
   function render(container) {
     const facility = MedoraStore.getActiveFacility();
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
     const allTasks = MedoraStore.getTasks();
     const allReferrals = MedoraStore.getReferrals();
 
     container.innerHTML = `
       <!-- Header -->
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 22px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 22px; flex-wrap:wrap; gap:10px;">
         <div>
           <h1>Tasks & Referrals</h1>
           <div class="text-sub" style="margin-top: 4px;">
-            Coordinate clinical responsibilities and specialist referrals for <strong>${facility.name}</strong>.
+            Coordinate clinical responsibilities${isPrivate ? '' : ', surgical nursing assignments'} and specialist referrals for <strong>${facility.name}</strong>.
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap: 10px;">
-          ${currentMainTab === 'tasks' ? `
+        <div style="display:flex; align-items:center; gap: 10px; flex-wrap:wrap;">
+          ${currentMainTab === 'tasks' ? (isPrivate ? `
             <button class="btn btn-primary" onclick="MedoraActions.openCreateTaskModal()">
               ${MedoraComponents.getIcon('plus')} Create Clinical Task
             </button>
           ` : `
+            <button class="btn btn-secondary" onclick="MedoraActions.openCreateTaskModal()">
+              ${MedoraComponents.getIcon('plus')} Delegate General Task
+            </button>
+            <button class="btn btn-primary" id="btn-assign-nursing-task" onclick="MedoraActions.openAssignNursingTaskModal()">
+              ${MedoraComponents.getIcon('plus')} Assign Task
+            </button>
+          `) : `
             <button class="btn btn-primary" onclick="MedoraActions.openCreateReferralModal()">
               ${MedoraComponents.getIcon('plus')} Create Specialist Referral
             </button>
@@ -59,13 +67,21 @@ window.TasksReferralsPage = (function() {
   // 1. CLINICAL TASKS SUB-TAB
   // =========================================================================
   function renderTasksTab(allTasks) {
-    const pendingCount = allTasks.filter(t => t.status === 'Pending').length;
-    const inProgressCount = allTasks.filter(t => t.status === 'In Progress').length;
-    const completedCount = allTasks.filter(t => t.status === 'Completed').length;
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
+    const doctorId = MedoraStore.getDoctorMedoraId ? MedoraStore.getDoctorMedoraId() : 'MED-DOC-001';
+    const baseTasks = isPrivate
+      ? allTasks.filter(t => !['Pre-operative Preparation', 'Post-operative Monitoring'].includes(t.taskType))
+      : allTasks;
 
-    let filtered = allTasks;
-    if (taskStatusFilter !== 'all') {
-      filtered = allTasks.filter(t => t.status.toLowerCase() === taskStatusFilter.toLowerCase());
+    let filtered = baseTasks;
+    if (taskStatusFilter === 'my-tasks') {
+      filtered = baseTasks.filter(t => t.assignedByDoctorId === doctorId || (t.role && t.role.includes('Primary Physician')));
+    } else if (taskStatusFilter === 'nursing') {
+      filtered = baseTasks.filter(t => t.isNursingTask || t.role === 'Nurse');
+    } else if (taskStatusFilter === 'Overdue') {
+      filtered = baseTasks.filter(t => MedoraStore.isTaskOverdue && MedoraStore.isTaskOverdue(t));
+    } else if (taskStatusFilter !== 'all') {
+      filtered = baseTasks.filter(t => String(t.status || '').toLowerCase() === taskStatusFilter.toLowerCase());
     }
 
     return `
@@ -73,11 +89,13 @@ window.TasksReferralsPage = (function() {
       <div class="filter-bar">
         <div class="filter-left">
           <select class="select-filter" id="task-filter-select">
-            <option value="all" ${taskStatusFilter === 'all' ? 'selected' : ''}>All Task Statuses</option>
-            <option value="Escalated" ${taskStatusFilter === 'Escalated' ? 'selected' : ''}>Escalated</option>
+            <option value="all" ${taskStatusFilter === 'all' ? 'selected' : ''}>All Tasks (${baseTasks.length})</option>
+            <option value="my-tasks" ${taskStatusFilter === 'my-tasks' ? 'selected' : ''}>My Tasks</option>
+            ${!isPrivate ? `<option value="nursing" ${taskStatusFilter === 'nursing' ? 'selected' : ''}>Assigned Nursing Tasks (${baseTasks.filter(t => t.isNursingTask || t.role === 'Nurse').length})</option>` : ''}
             <option value="Pending" ${taskStatusFilter === 'Pending' ? 'selected' : ''}>Pending</option>
             <option value="In Progress" ${taskStatusFilter === 'In Progress' ? 'selected' : ''}>In Progress</option>
             <option value="Completed" ${taskStatusFilter === 'Completed' ? 'selected' : ''}>Completed</option>
+            <option value="Overdue" ${taskStatusFilter === 'Overdue' ? 'selected' : ''}>Overdue (${baseTasks.filter(t => MedoraStore.isTaskOverdue && MedoraStore.isTaskOverdue(t)).length})</option>
           </select>
         </div>
       </div>
@@ -89,47 +107,53 @@ window.TasksReferralsPage = (function() {
             <thead>
               <tr>
                 <th>Task ID</th>
-                <th>Task Description</th>
-                <th>Patient Details</th>
-                <th>Delegated Role</th>
-                <th>Assignee</th>
-                <th>Due Date & Time</th>
+                <th>Task Title</th>
+                <th>Patient</th>
+                <th>Task Type</th>
+                <th>Assigned To</th>
                 <th>Priority</th>
+                <th>Due Date &amp; Time</th>
                 <th>Status</th>
                 <th style="text-align:right;">Actions</th>
               </tr>
             </thead>
             <tbody>
-              ${filtered.map(t => {
-                const patientName = t.patientName === 'Clinical Pharmacist' ? 'Charlotte Reed' : (t.patientName || 'Charlotte Reed');
-                const patientId = t.patientId || (patientName === 'Charlotte Reed' ? 'P-10603' : 'P-10294');
-                const role = (t.role && t.role !== 'undefined') ? t.role : (patientName === 'Charlotte Reed' ? 'Clinical Pharmacist' : 'Clinical Staff');
-                const assignee = (t.assignee && t.assignee !== 'undefined') ? t.assignee : (patientName === 'Charlotte Reed' ? 'Dr. Raymond Patel, PharmD' : 'Attending Clinician');
+              ${filtered.length === 0 ? `
+                <tr><td colspan="9" style="text-align:center; padding:32px; color:var(--text-secondary);">No tasks match the active filter.</td></tr>
+              ` : filtered.map(t => {
+                const patientName = t.patientName === 'Clinical Pharmacist' ? 'Charlotte Reed' : (t.patientName || 'Patient');
+                const patientId = t.patientId || 'P-10294';
+                const taskType = t.taskType || (t.role === 'Nurse' ? 'General Nursing Task' : (t.role || 'Clinical Delegation'));
+                const assignee = t.assignedToNurseName ? `${t.assignedToNurseName}${t.nurseWard ? ' · ' + t.nurseWard : ''}` : ((t.assignee && t.assignee !== 'undefined') ? t.assignee : 'Assigned Clinician');
+                const overdue = MedoraStore.isTaskOverdue && MedoraStore.isTaskOverdue(t);
                 return `
                 <tr>
-                  <td><strong class="text-mono">${t.id}</strong></td>
+                  <td><strong class="text-mono">${t.taskId || t.id}</strong></td>
                   <td style="max-width:240px;">
-                    <div class="semibold">${t.title}</div>
-                    <div class="text-sub truncate" title="${t.description}">${t.description}</div>
+                    <div class="semibold">${t.taskTitle || t.title}</div>
+                    <div class="text-sub truncate" title="${t.instructions || t.description || ''}">${t.instructions || t.description || ''}</div>
                   </td>
                   <td>
-                    <div class="semibold" style="cursor:pointer;" onclick="MedoraRouter.navigate('patients?patientId=${patientId}')">${patientName}</div>
+                    <div class="semibold hover-link" style="cursor:pointer;" onclick="MedoraRouter.navigate('patients?patientId=${patientId}')">${patientName}</div>
                     <div class="text-sub">${patientId}</div>
                   </td>
-                  <td><span class="tag-chip">${role}</span></td>
-                  <td>${assignee}</td>
+                  <td><span class="tag-chip">${taskType}</span></td>
+                  <td style="font-size:12px;">${assignee}</td>
+                  <td>${MedoraComponents.renderBadge(t.priority)}</td>
                   <td>
-                    <div class="semibold">${t.dueDate}</div>
+                    <div class="semibold">${t.dueDate || '—'}</div>
                     <div class="text-sub">${t.dueTime || 'Immediate / STAT'}</div>
                   </td>
-                  <td>${MedoraComponents.renderBadge(t.priority)}</td>
-                  <td>${MedoraComponents.renderBadge(t.status)}</td>
-                  <td style="text-align:right;">
-                    ${t.status !== 'Completed' ? `
-                      <button class="btn btn-mint btn-sm" onclick="TasksReferralsPage.markTaskComplete('${t.id}')">
-                        ${MedoraComponents.getIcon('check')} Complete
-                      </button>
-                    ` : `<span style="font-size:11px; color:var(--mint-text); font-weight:600;">✓ Done</span>`}
+                  <td>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+                      ${MedoraComponents.renderBadge(t.status)}
+                      ${overdue ? `<span class="badge badge-critical" style="font-size:10px;">Overdue</span>` : ''}
+                    </div>
+                  </td>
+                  <td style="text-align:right; white-space:nowrap;">
+                    <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openNursingTaskDetailsModal('${t.id}')">
+                      ${MedoraComponents.getIcon('eye')} View Details
+                    </button>
                   </td>
                 </tr>
               `;}).join('')}

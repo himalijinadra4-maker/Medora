@@ -8,6 +8,7 @@ window.DashboardPage = (function() {
 
   function render(container) {
     const facility = MedoraStore.getActiveFacility();
+    const rpmEnabled = MedoraStore.isRpmEnabled();
     const metrics = MedoraStore.getSummaryMetrics();
     const appointments = MedoraStore.getAppointments().slice(0, 5);
     const alerts = MedoraStore.getAlerts().filter(a => !a.resolved).slice(0, 4);
@@ -16,30 +17,48 @@ window.DashboardPage = (function() {
     const labs = MedoraStore.getLabOrders().slice(0, 4);
     const carePlans = MedoraStore.getCarePlans().slice(0, 3);
 
+    const isPrivate = MedoraStore.isPrivatePractice ? MedoraStore.isPrivatePractice() : false;
+
     container.innerHTML = `
       <!-- Page Header (Top-right Patient Directory & Start Consultation buttons removed per specification) -->
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 22px;">
         <div>
-          <h1>Clinical Overview</h1>
+          <h1 class="clinical-overview-heading">${isPrivate ? 'Private Practice Overview' : 'Clinical Overview'}</h1>
           <div class="text-sub" style="margin-top: 4px;">
-            Active Facility: <strong>${facility.name}</strong> · ${metrics.todayAppointments} Today's Consultations · ${metrics.criticalAlerts} Unresolved Critical Alerts
+            Active Workspace: <strong>${facility.name}</strong>${facility.isPrivatePractice ? ' <span class="badge badge-neutral" style="margin-left:4px;">Private Practice</span>' : ''} · ${metrics.todayAppointments} Today's Consultations · ${metrics.criticalAlerts} Unresolved Critical Alerts
           </div>
         </div>
       </div>
 
-      <!-- 10 Interactive Clickable Summary Cards (Balanced 5x2 Grid Architecture) -->
-      <div class="dashboard-stats-grid">
-        ${MedoraComponents.renderSummaryCard('appointments', "Today's Appointments", metrics.todayAppointments, 'Scheduled clinic encounters', '', 'appointments')}
-        ${MedoraComponents.renderSummaryCard('clinical-alerts', 'Critical Alerts', metrics.criticalAlerts, 'Immediate physician attention', metrics.criticalAlerts > 0 ? 'alert-stat' : '', 'clinical-alerts')}
-        ${MedoraComponents.renderSummaryCard('diagnostic-orders', 'Diagnostic Reports', metrics.readyDiagnostics, 'Ready for clinical review', '', 'diagnostic-orders')}
-        ${MedoraComponents.renderSummaryCard('tasks-referrals', 'Pending Tasks', metrics.pendingTasks, 'Multidisciplinary actions', 'mint-stat', 'tasks-referrals')}
-        ${MedoraComponents.renderSummaryCard('care-management', 'Care Programs', metrics.carePrograms, 'Active disease pathways', '', 'care-management')}
-        ${MedoraComponents.renderSummaryCard('clock', 'Upcoming Follow-ups', metrics.upcomingFollowUps, 'Due patient follow-ups', '', 'patients')}
-        ${MedoraComponents.renderSummaryCard('patients', 'Recent Patients', metrics.recentPatients, 'Encountered this week', '', 'patients')}
-        ${MedoraComponents.renderSummaryCard('remote-patient-monitoring', 'RPM Alerts', metrics.rpmAlerts, 'Biometric threshold flags', metrics.rpmAlerts > 0 ? 'alert-stat' : '', 'remote-patient-monitoring')}
-        ${MedoraComponents.renderSummaryCard('tasks-referrals', 'Escalated Tasks', metrics.escalatedTasks, 'High urgency escalations', metrics.escalatedTasks > 0 ? 'alert-stat' : '', 'tasks-referrals')}
-        ${MedoraComponents.renderSummaryCard('appointments', 'Pending Consultations', metrics.pendingConsultationRequests, 'Awaiting physician review', 'mint-stat', 'appointments')}
-      </div>
+      <!-- Interactive Clickable Summary Cards -->
+      ${isPrivate ? `
+        <div class="dashboard-stats-grid">
+          ${MedoraComponents.renderSummaryCard('appointments', "Today's Appointments", metrics.todayAppointments, 'Private clinic visits today', '', 'appointments')}
+          ${MedoraComponents.renderSummaryCard('patients', 'Total Patients', metrics.totalPatients || 0, 'Registered private practice patients', '', 'patients')}
+          ${MedoraComponents.renderSummaryCard('clock', 'Pending Consultations', metrics.pendingConsultations || 0, 'Scheduled or waiting review', 'mint-stat', 'appointments')}
+          ${MedoraComponents.renderSummaryCard('check', 'Completed Consultations', metrics.completedConsultations || 0, 'Finalized clinic encounters', '', 'patients?tab=consultations')}
+          ${MedoraComponents.renderSummaryCard('billing-payments', "Today's Earnings", `$${Number(metrics.todayEarnings || 0).toFixed(2)}`, 'Direct payments collected today', 'mint-stat', 'billing-payments')}
+          ${MedoraComponents.renderSummaryCard('fileText', 'Pending Payments', `$${Number(metrics.pendingPaymentsAmount || 0).toFixed(2)}`, `${metrics.pendingInvoicesCount || 0} open / partial invoice(s)`, (metrics.pendingInvoicesCount || 0) > 0 ? 'alert-stat' : '', 'billing-payments?tab=pending')}
+          ${MedoraComponents.renderSummaryCard('clock', 'Upcoming Follow-ups', metrics.upcomingFollowUps, 'Due patient follow-ups', '', 'patients')}
+          ${MedoraComponents.renderSummaryCard('clinical-alerts', 'Critical Alerts', metrics.criticalAlerts, 'Immediate physician attention', metrics.criticalAlerts > 0 ? 'alert-stat' : '', 'clinical-alerts')}
+          ${MedoraComponents.renderSummaryCard('diagnostic-orders', 'Diagnostic Reports', metrics.readyDiagnostics, 'External results & orders', '', 'diagnostic-orders')}
+          ${MedoraComponents.renderSummaryCard('tasks-referrals', 'Pending Tasks', metrics.pendingTasks, 'Personal clinic actions', '', 'tasks-referrals')}
+          ${rpmEnabled ? MedoraComponents.renderSummaryCard('remote-patient-monitoring', 'RPM Alerts', metrics.rpmAlerts, 'Optional RPM biometrics', metrics.rpmAlerts > 0 ? 'alert-stat' : '', 'remote-patient-monitoring') : ''}
+        </div>
+      ` : `
+        <div class="dashboard-stats-grid">
+          ${MedoraComponents.renderSummaryCard('appointments', "Today's Appointments", metrics.todayAppointments, 'Scheduled clinic encounters', '', 'appointments')}
+          ${MedoraComponents.renderSummaryCard('clinical-alerts', 'Critical Alerts', metrics.criticalAlerts, 'Immediate physician attention', metrics.criticalAlerts > 0 ? 'alert-stat' : '', 'clinical-alerts')}
+          ${MedoraComponents.renderSummaryCard('diagnostic-orders', 'Diagnostic Reports', metrics.readyDiagnostics, 'Ready for clinical review', '', 'diagnostic-orders')}
+          ${MedoraComponents.renderSummaryCard('tasks-referrals', 'Pending Tasks', metrics.pendingTasks, 'Multidisciplinary actions', 'mint-stat', 'tasks-referrals')}
+          ${MedoraComponents.renderSummaryCard('care-management', 'Care Programs', metrics.carePrograms, 'Active disease pathways', '', 'care-management')}
+          ${MedoraComponents.renderSummaryCard('clock', 'Upcoming Follow-ups', metrics.upcomingFollowUps, 'Due patient follow-ups', '', 'patients')}
+          ${MedoraComponents.renderSummaryCard('patients', 'Recent Patients', metrics.recentPatients, 'Encountered this week', '', 'patients')}
+          ${rpmEnabled ? MedoraComponents.renderSummaryCard('remote-patient-monitoring', 'RPM Alerts', metrics.rpmAlerts, 'Biometric threshold flags', metrics.rpmAlerts > 0 ? 'alert-stat' : '', 'remote-patient-monitoring') : ''}
+          ${MedoraComponents.renderSummaryCard('tasks-referrals', 'Escalated Tasks', metrics.escalatedTasks, 'High urgency escalations', metrics.escalatedTasks > 0 ? 'alert-stat' : '', 'tasks-referrals')}
+          ${MedoraComponents.renderSummaryCard('appointments', 'Pending Consultations', metrics.pendingConsultationRequests, 'Awaiting physician review', 'mint-stat', 'appointments')}
+        </div>
+      `}
 
       <!-- Primary Grid: Consultations & Critical Alerts -->
       <div class="dashboard-grid" style="margin-bottom: 20px;">

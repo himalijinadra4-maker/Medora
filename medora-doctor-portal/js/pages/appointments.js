@@ -17,12 +17,13 @@ window.AppointmentsPage = (function() {
     const allConsentRequests = MedoraStore.getConsentRequests();
     const todayStr = new Date().toISOString().split('T')[0];
 
-    // Counts for tabs
-    const todayCount = allAppointments.filter(a => a.tabCategory === 'today' || a.date === todayStr || a.checkInStatus === 'Checked-In' || a.encounterStatus === 'In Progress').length;
-    const upcomingCount = allAppointments.filter(a => (a.tabCategory === 'upcoming' || a.date > todayStr) && !['Completed', 'Cancelled', 'Rejected'].includes(a.encounterStatus) && a.encounterStatus !== 'Pending').length;
-    const pendingReqCount = allAppointments.filter(a => a.tabCategory === 'pending-requests' || a.encounterStatus === 'Pending' || a.encounterStatus === 'Pending Review' || a.checkInStatus === 'Pending').length;
+    // Counts for tabs (completed, cancelled, rejected, or past dates are excluded from Upcoming)
+    const isFinished = (a) => ['Completed', 'Cancelled', 'Rejected'].includes(a.encounterStatus) || ['Completed', 'Cancelled', 'Rejected'].includes(a.consultationStatus);
+    const todayCount = allAppointments.filter(a => !isFinished(a) && (a.tabCategory === 'today' || a.date === todayStr || a.checkInStatus === 'Checked-In' || a.encounterStatus === 'In Progress')).length;
+    const upcomingCount = allAppointments.filter(a => !isFinished(a) && a.encounterStatus !== 'Pending' && ((a.date && a.date > todayStr) || (a.tabCategory === 'upcoming' && (!a.date || a.date >= todayStr)))).length;
+    const pendingReqCount = allAppointments.filter(a => !isFinished(a) && (a.tabCategory === 'pending-requests' || a.encounterStatus === 'Pending' || a.encounterStatus === 'Pending Review' || a.checkInStatus === 'Pending')).length;
     const pendingConsentCount = allConsentRequests.length;
-    const historyCount = allAppointments.filter(a => a.tabCategory === 'history' || a.encounterStatus === 'Completed' || a.encounterStatus === 'Cancelled' || a.encounterStatus === 'Rejected').length;
+    const historyCount = allAppointments.filter(a => a.tabCategory === 'history' || isFinished(a)).length;
 
     // Filter appointments or consent requests according to active tab
     const isConsentTab = currentTab === 'pending-consent';
@@ -65,13 +66,13 @@ window.AppointmentsPage = (function() {
     } else {
       filteredAppointments = allAppointments.filter(apt => {
         if (currentTab === 'today') {
-          return apt.tabCategory === 'today' || apt.date === todayStr || apt.checkInStatus === 'Checked-In' || apt.encounterStatus === 'In Progress';
+          return !isFinished(apt) && (apt.tabCategory === 'today' || apt.date === todayStr || apt.checkInStatus === 'Checked-In' || apt.encounterStatus === 'In Progress');
         } else if (currentTab === 'upcoming') {
-          return (apt.tabCategory === 'upcoming' || apt.date > todayStr) && !['Completed', 'Cancelled', 'Rejected'].includes(apt.encounterStatus) && apt.encounterStatus !== 'Pending';
+          return !isFinished(apt) && apt.encounterStatus !== 'Pending' && ((apt.date && apt.date > todayStr) || (apt.tabCategory === 'upcoming' && (!apt.date || apt.date >= todayStr)));
         } else if (currentTab === 'pending-requests') {
-          return apt.tabCategory === 'pending-requests' || apt.encounterStatus === 'Pending' || apt.encounterStatus === 'Pending Review' || apt.checkInStatus === 'Pending';
+          return !isFinished(apt) && (apt.tabCategory === 'pending-requests' || apt.encounterStatus === 'Pending' || apt.encounterStatus === 'Pending Review' || apt.checkInStatus === 'Pending');
         } else if (currentTab === 'history') {
-          return apt.tabCategory === 'history' || ['Completed', 'Cancelled', 'Rejected'].includes(apt.encounterStatus);
+          return apt.tabCategory === 'history' || isFinished(apt);
         }
         return true;
       });
@@ -444,6 +445,9 @@ window.AppointmentsPage = (function() {
                           Start
                         </button>
                       `}
+                      <button class="btn btn-secondary btn-sm" onclick="AppointmentsPage.openAppointmentDetailsModal('${apt.id}')" title="View Appointment & Consultation Billing Details">
+                        Details
+                      </button>
                       <button class="btn btn-secondary btn-sm" onclick="MedoraRouter.navigate('patients?patientId=${apt.patientId}')" title="View Patient Chart & Details">
                         ${MedoraComponents.getIcon('eye')}
                       </button>
@@ -863,130 +867,12 @@ window.AppointmentsPage = (function() {
    * Multi-category selection with reason and duration
    */
   function openRequestAdditionalAccessModal(presetPatientId = null, linkedConsentId = null) {
-    const patients = MedoraStore.getPatients();
-    const defaultPatientId = presetPatientId || (patients[0] ? patients[0].id : 'P-10294');
-
-    const categoriesList = [
-      { name: 'Demographics', desc: 'Patient identity, emergency contacts, primary care affiliation' },
-      { name: 'Medications', desc: 'Active medications, titration history, pharmacy dispensing logs' },
-      { name: 'Laboratory Reports', desc: 'Hematology, metabolic panels, pathology, external reference labs' },
-      { name: 'Imaging Reports', desc: 'Radiographs, CT scans, MRI studies, PACS cross-facility links' },
-      { name: 'Clinical Notes', desc: 'SOAP encounter notes, multidisciplinary progress notes' },
-      { name: 'Diagnoses', desc: 'Active & historical ICD-10 diagnostic condition lists' },
-      { name: 'Treatment Plans', desc: 'Multidisciplinary care protocols, physician clinical orders' },
-      { name: 'Billing', desc: 'Insurance claims, reimbursement ledgers, financial records' }
-    ];
-
-    MedoraComponents.openModal({
-      title: 'Request Additional Patient Data Access',
-      size: 'md',
-      bodyHtml: `
-        <form id="request-access-form" onsubmit="return false;">
-          <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
-            Submit an electronic patient data release requisition. The patient will receive a secure authorization notification through the patient portal to review and digitally sign.
-          </div>
-
-          <!-- Patient Selection -->
-          <div class="form-group" style="margin-bottom: 14px;">
-            <label class="form-label">Target Patient <span class="required">*</span></label>
-            <select class="form-control" id="req-patient-select" required style="height: 38px;">
-              ${patients.map(p => `
-                <option value="${p.id}" ${p.id === defaultPatientId ? 'selected' : ''}>
-                  ${p.name} (${p.id} · ${p.mrn || ('MRN-' + p.id.replace('P-', ''))})
-                </option>
-              `).join('')}
-            </select>
-          </div>
-
-          <!-- Consultation Type -->
-          <div class="form-group" style="margin-bottom: 14px;">
-            <label class="form-label">Associated Consultation Type <span class="required">*</span></label>
-            <select class="form-control" id="req-consultation-type" required style="height: 38px;">
-              <option value="In-Person Consultation" selected>In-Person Consultation</option>
-              <option value="Teleconsultation">Teleconsultation</option>
-              <option value="Comprehensive Specialty Review">Comprehensive Specialty Review</option>
-            </select>
-          </div>
-
-          <!-- Data Categories (Multi-select checkboxes) -->
-          <div class="form-group" style="margin-bottom: 16px;">
-            <label class="form-label">Select Requested Data Categories <span class="required">*</span></label>
-            <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px;">Select all clinical and administrative categories required for care delivery:</div>
-            
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #F8FAF9; border: 1px solid var(--border-color); border-radius: 6px; padding: 12px;">
-              ${categoriesList.map((cat, idx) => `
-                <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; cursor: pointer; margin: 0;">
-                  <input type="checkbox" name="req-category" value="${cat.name}" 
-                         ${idx === 2 || idx === 7 ? 'checked' : ''} 
-                         style="margin-top: 2px; accent-color: var(--primary-btn);" />
-                  <div>
-                    <strong style="color: var(--text-primary); font-size: 12px;">${cat.name}</strong>
-                    <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.2;">${cat.desc}</div>
-                  </div>
-                </label>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Validity Duration -->
-          <div class="form-group" style="margin-bottom: 14px;">
-            <label class="form-label">Requested Authorization Validity <span class="required">*</span></label>
-            <select class="form-control" id="req-validity" required style="height: 38px;">
-              <option value="Single Encounter">Single Encounter</option>
-              <option value="30 Days">30 Days</option>
-              <option value="90 Days" selected>90 Days</option>
-              <option value="1 Year">1 Year</option>
-            </select>
-          </div>
-
-          <!-- Clinical Reason -->
-          <div class="form-group" style="margin-bottom: 8px;">
-            <label class="form-label">Mandatory Clinical Reason & Justification <span class="required">*</span></label>
-            <textarea class="form-control" id="req-reason" rows="3" required
-                      placeholder="e.g., Required for comprehensive inpatient cardiology billing audit and outside laboratory panel aggregation prior to care transition..."></textarea>
-          </div>
-        </form>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-submit-additional-access">
-          ${MedoraComponents.getIcon('plus')} Submit Access Request
-        </button>
-      `,
-      onRender: (modalEl) => {
-        modalEl.querySelector('#btn-submit-additional-access').onclick = () => {
-          const patientId = modalEl.querySelector('#req-patient-select').value;
-          const consultationType = modalEl.querySelector('#req-consultation-type').value;
-          const validity = modalEl.querySelector('#req-validity').value;
-          const reason = modalEl.querySelector('#req-reason').value.trim();
-
-          const selectedCheckboxes = Array.from(modalEl.querySelectorAll('input[name="req-category"]:checked'));
-          const categories = selectedCheckboxes.map(cb => cb.value);
-
-          if (categories.length === 0) {
-            MedoraComponents.showToast('Please select at least one data category.', 'error');
-            return;
-          }
-
-          if (!reason) {
-            MedoraComponents.showToast('Clinical justification is required.', 'error');
-            return;
-          }
-
-          const newReq = MedoraStore.requestAdditionalConsentAccess({
-            patientId,
-            categories,
-            reason,
-            validity,
-            consultationType
-          });
-
-          MedoraComponents.closeModal();
-          MedoraComponents.showToast(`Additional access request (${newReq.id}) submitted to patient portal with Pending status.`, 'success');
-
-          const container = document.getElementById('page-content');
-          if (container) render(container);
-        };
+    MedoraComponents.openRequestAccessModal({
+      patientId: presetPatientId,
+      linkedConsentId: linkedConsentId,
+      onSubmitted: () => {
+        const container = document.getElementById('page-content');
+        if (container) render(container);
       }
     });
   }
@@ -1043,8 +929,110 @@ window.AppointmentsPage = (function() {
     openRequestAdditionalAccessModal(req.patientId, req.id);
   }
 
+  function openAppointmentDetailsModal(aptId) {
+    const apt = MedoraStore.getAppointmentById ? MedoraStore.getAppointmentById(aptId) : MedoraStore.getAppointments().find(a => a.id === aptId);
+    if (!apt) {
+      MedoraComponents.showToast('Appointment record not found.', 'error');
+      return;
+    }
+
+    const facility = MedoraStore.getActiveFacility();
+    const patient = MedoraStore.getPatientById(apt.patientId) || {};
+    const billing = MedoraStore.getAppointmentBillingInfo ? MedoraStore.getAppointmentBillingInfo(apt) : {
+      consultationType: apt.type || 'In-Person Consultation',
+      consultationFee: '$150.00',
+      paymentStatus: 'Not Available',
+      invoiceRef: null,
+      paymentDate: null,
+      collectedBy: null
+    };
+    const isTele = apt.type && (apt.type.includes('Video') || apt.type.includes('Tele'));
+
+    MedoraComponents.openModal({
+      title: `Appointment Details — ${apt.id}`,
+      size: 'md',
+      bodyHtml: `
+        <div style="display:flex; flex-direction:column; gap:14px; font-size:13px;">
+          <div style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:8px; padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <div style="font-size:15px; font-weight:700; color:var(--text-primary);">${apt.patientName}</div>
+                <div class="text-sub" style="font-size:12px;">
+                  ${apt.patientId} · <span style="font-family:monospace;">${apt.mrn || patient.mrn || ('MRN-' + apt.patientId.replace('P-', ''))}</span> · Facility: <strong>${facility.name}</strong>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${MedoraComponents.renderBadge(apt.checkInStatus || 'Scheduled')}
+                ${MedoraComponents.renderBadge(apt.encounterStatus || apt.consultationStatus || 'Scheduled')}
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px 12px; font-size:12.5px;">
+              <div><strong>Date &amp; Time:</strong> ${apt.date} at ${apt.time}</div>
+              <div><strong>Location / Room:</strong> ${apt.room || 'Clinic Room'}</div>
+              <div><strong>Consultation Type:</strong> ${apt.type || 'In-Person Consultation'}</div>
+              <div><strong>Consent Status:</strong> ${apt.consentStatus || 'Approved'}</div>
+            </div>
+            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border-light); font-size:12.5px;">
+              <strong>Reason / Chief Complaint:</strong> ${apt.reason || 'Outpatient consultation'}
+            </div>
+          </div>
+
+          <!-- Consultation Billing Information -->
+          <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:8px; padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+              <strong style="font-size:13px;">${facility.isPrivatePractice ? 'Independent Practice Consultation Billing' : 'Outpatient Consultation Billing Information (Read-Only)'}</strong>
+              ${MedoraComponents.renderBadge(billing.paymentStatus || 'Not Available')}
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px 14px; font-size:12.5px;">
+              <div><span class="text-sub">Consultation Type</span><br/><strong>${billing.consultationType || apt.type || 'In-Person Consultation'}</strong></div>
+              <div><span class="text-sub">Consultation Fee</span><br/><strong>${billing.consultationFee || 'Not Available'}</strong></div>
+              <div><span class="text-sub">Payment Status</span><br/><strong>${billing.paymentStatus || 'Not Available'}</strong></div>
+              <div><span class="text-sub">Invoice Reference</span><br/><span style="font-family:monospace; font-weight:600;">${billing.invoiceRef || (facility.isPrivatePractice ? 'Not Invoiced Yet' : 'Not Available')}</span></div>
+              <div><span class="text-sub">Payment Date</span><br/><strong>${billing.paymentDate || '—'}</strong></div>
+              <div><span class="text-sub">Payment Collected By</span><br/><strong>${billing.collectedBy || '—'}</strong></div>
+            </div>
+            ${facility.isPrivatePractice ? `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-light); flex-wrap:wrap;">
+                <span class="text-sub" style="font-size:11.5px;">
+                  ${billing.invoiceRef ? `Paid: $${Number(billing.paidAmount || 0).toFixed(2)} · Balance: $${Number(billing.balanceAmount || 0).toFixed(2)}` : 'No invoice issued for this visit yet.'}
+                </span>
+                <div style="display:flex; gap:6px;">
+                  ${!billing.invoiceRef ? `
+                    <button type="button" class="btn btn-primary btn-sm" onclick="MedoraComponents.closeModal(); BillingPaymentsPage.openGenerateInvoiceModal('${apt.patientId}', '${apt.id}', null, '${apt.type || 'In-Person Consultation'}')">
+                      Generate Invoice
+                    </button>
+                  ` : (Number(billing.balanceAmount || 0) > 0 ? `
+                    <button type="button" class="btn btn-primary btn-sm" onclick="MedoraComponents.closeModal(); BillingPaymentsPage.openRecordPaymentModal('${billing.invoiceId || billing.invoiceRef}')">
+                      Record Payment
+                    </button>
+                  ` : `
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraComponents.closeModal(); BillingPaymentsPage.openReceiptModal('${billing.invoiceId || billing.invoiceRef}')">
+                      View Receipt
+                    </button>
+                  `)}
+                </div>
+              </div>
+            ` : `
+              <div class="text-sub" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border-light); font-size:11px;">
+                Consultation fees are configured by Facility Administration; payments are collected by the Reception Portal. Pending payment does not block medically necessary consultations.
+              </div>
+            `}
+          </div>
+        </div>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
+        <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal(); MedoraRouter.navigate('patients?patientId=${apt.patientId}')">Open Patient Chart</button>
+        <button type="button" class="btn btn-primary" onclick="MedoraComponents.closeModal(); MedoraRouter.navigate('${isTele ? `patients?tab=telemedicine&patientId=${apt.patientId}` : `consultations?patientId=${apt.patientId}`}')">
+          ${isTele ? 'Join Teleconsultation' : 'Start Consultation'}
+        </button>
+      `
+    });
+  }
+
   return {
     render,
+    openAppointmentDetailsModal,
     acceptAppointment,
     openRejectModal,
     openConsentDetailsModal,

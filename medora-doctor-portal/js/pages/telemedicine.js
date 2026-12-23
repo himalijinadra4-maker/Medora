@@ -845,6 +845,7 @@ window.TelemedicinePage = (function() {
             hasUnsavedNotes = false;
             MedoraStore.updateTelemedicineStatus(tele.id, 'Completed');
             clearInterval(callTimerInterval);
+            callTimerInterval = null;
             MedoraComponents.showToast('Encounter and consultation saved.', 'success');
             MedoraRouter.navigate('patients?tab=telemedicine');
           }
@@ -858,6 +859,7 @@ window.TelemedicinePage = (function() {
         'Conclude Call',
         () => {
           clearInterval(callTimerInterval);
+          callTimerInterval = null;
           MedoraStore.updateTelemedicineStatus(tele.id, 'Completed');
           MedoraComponents.showToast('Telemedicine consultation successfully concluded.', 'success');
           MedoraRouter.navigate('patients?tab=telemedicine');
@@ -871,6 +873,7 @@ window.TelemedicinePage = (function() {
 
   function confirmExitCall(teleId) {
     clearInterval(callTimerInterval);
+    callTimerInterval = null;
     MedoraComponents.confirmDialog(
       'End Virtual Consultation',
       'Are you sure you want to conclude this telemedicine encounter? This will save the session duration and update the appointment status to Completed.',
@@ -886,6 +889,15 @@ window.TelemedicinePage = (function() {
   return {
     render,
     openPreCall,
-    confirmExitCall
+    confirmExitCall,
+    isCallActive: () => Boolean(callTimerInterval),
+    hasUnsavedChanges: () => hasUnsavedNotes,
+    clearActiveSession: () => {
+      if (callTimerInterval) {
+        clearInterval(callTimerInterval);
+        callTimerInterval = null;
+      }
+      hasUnsavedNotes = false;
+    }
   };
 })();

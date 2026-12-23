@@ -229,22 +229,13 @@ window.PrescriptionsPage = (function() {
                   <td style="font-size:12px;">${t.startDate}</td>
                   <td style="font-size:12px;">${t.endDate}</td>
                   <td>${MedoraComponents.renderBadge(t.status)}</td>
-                  <td style="text-align:right;">
-                    <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
-                      <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openPrintPrescriptionModal('${t.rxId}')" title="View Details">
+                  <td style="text-align:right; white-space:nowrap;">
+                    <div style="display:flex; justify-content:flex-end; align-items:center; gap:6px; flex-wrap:nowrap;">
+                      <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openPrintPrescriptionModal('${t.rxId}', '${t.medName}')" title="View Details, Print, Reissue or Discontinue">
                         ${MedoraComponents.getIcon('eye')} Details
                       </button>
                       <button class="btn btn-primary btn-sm" onclick="MedoraActions.openNewPrescriptionModal('${t.patientId}')" title="Create New Prescription">
                         ${MedoraComponents.getIcon('plus')} Create Rx
-                      </button>
-                      <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openPrintPrescriptionModal('${t.rxId}')" title="Print Prescription">
-                        ${MedoraComponents.getIcon('printer')} Print
-                      </button>
-                      <button class="btn btn-secondary btn-sm" onclick="PrescriptionsPage.cancelAndReissue('${t.rxId}')" title="Reissue">
-                        Reissue
-                      </button>
-                      <button class="btn btn-secondary btn-sm" style="color:var(--critical); border-color:#FCA5A5;" onclick="PrescriptionsPage.openDiscontinueTherapyModal('${t.rxId}', '${t.medName}')" title="Discontinue Therapy">
-                        Discontinue
                       </button>
                     </div>
                   </td>
@@ -322,25 +313,14 @@ window.PrescriptionsPage = (function() {
                   <td>
                     ${MedoraComponents.renderBadge(r.status)}
                   </td>
-                  <td style="text-align:right;">
-                    <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
-                      <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openPrintPrescriptionModal('${r.id}')" title="View Details">
+                  <td style="text-align:right; white-space:nowrap;">
+                    <div style="display:flex; justify-content:flex-end; align-items:center; gap:6px; flex-wrap:nowrap;">
+                      <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openPrintPrescriptionModal('${r.id}')" title="View Details, Print, Reissue or Discontinue">
                         ${MedoraComponents.getIcon('eye')} Details
                       </button>
                       <button class="btn btn-primary btn-sm" onclick="MedoraActions.openNewPrescriptionModal('${r.patientId}')" title="Create new prescription for ${r.patientName}">
-                        ${MedoraComponents.getIcon('plus')} Create Prescription
+                        ${MedoraComponents.getIcon('plus')} Create Rx
                       </button>
-                      <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openPrintPrescriptionModal('${r.id}')" title="Print official e-Prescription format">
-                        ${MedoraComponents.getIcon('printer')} Print
-                      </button>
-                      ${r.status === 'Active' ? `
-                        <button class="btn btn-secondary btn-sm" onclick="PrescriptionsPage.cancelAndReissue('${r.id}')" title="Reissue">
-                          Reissue
-                        </button>
-                        <button class="btn btn-secondary btn-sm" style="color:var(--critical); border-color:#FCA5A5;" onclick="PrescriptionsPage.openDiscontinueTherapyModal('${r.id}')" title="Discontinue Therapy">
-                          Discontinue
-                        </button>
-                      ` : ''}
                     </div>
                   </td>
                 </tr>
