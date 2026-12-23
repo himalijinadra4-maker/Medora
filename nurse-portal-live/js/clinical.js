@@ -987,6 +987,10 @@ const ClinicalModule = {
     sessionStorage.removeItem("medora_vitals_draft_" + patientId);
     DataStore.save(data);
     DataStore.logActivity("Vitals Recorded & Signed", `BP ${systolic}/${diastolic}, Pulse ${pulse}, SpO2 ${spo2}%${glucose !== null ? `, Glucose ${glucose}` : ""} recorded for ${p ? p.name : patientId}.`, "vitals");
+    if (window.MedoraBridge) {
+      window.MedoraBridge.upsert("vitals", Object.assign({}, newRecord, { patientName: p ? p.name : patientId }), "nurse");
+      window.MedoraBridge.notify({ title: `Vitals Updated: ${p ? p.name : patientId}`, targetPortal: "doctor", patientId, recordId: newRecord.id, sourcePortal: "nurse" });
+    }
 
     App.showToast("Vitals Recorded", `Observations verified for ${p ? p.name : patientId}. Status: ${status}`, evalRes.isAbnormal ? "warning" : "success");
 

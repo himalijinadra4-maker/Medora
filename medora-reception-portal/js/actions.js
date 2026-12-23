@@ -164,7 +164,7 @@ window.MedoraActions = (function() {
       <div class="a4-consent-sheet" id="a4-blank-consent-sheet">
         <!-- Hospital Header -->
         <div class="a4-consent-header">
-          <div class="a4-consent-brand"><img src="assets/logo/medorea-logo.png" alt="MEDOREA" style="height:28px; width:auto; object-fit:contain; display:inline-block; vertical-align:middle;" /></div>
+          <div class="a4-consent-brand">MEDORA</div>
           <div class="a4-consent-hospital">St. Jude Medical Center</div>
           <div class="a4-consent-title">General Outpatient Treatment &amp; Consultation Consent Form</div>
         </div>
@@ -565,13 +565,12 @@ window.MedoraActions = (function() {
   }
 
   // --- 1. PATIENT REGISTRATION MODAL ---
-  function openRegisterPatientModal(options = {}) {
+  function openRegisterPatientModal() {
     const store = window.MedoraStore;
     const activeFac = store.getActiveFacility();
     const tempSuffix = Math.floor(10000 + Math.random() * 90000);
-    const tempMrn = 'ST-' + tempSuffix;
+    const tempMrn = 'MRN-' + tempSuffix;
     const tempHealthId = 'MID-GH-' + Math.floor(100000 + Math.random() * 900000);
-    const returnToWalkin = !!(options && options.returnToWalkin);
 
     const bodyHtml = `
       <form id="modal-patient-reg-form">
@@ -676,37 +675,8 @@ window.MedoraActions = (function() {
           </div>
 
           <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
-              <label class="form-label" style="margin-bottom:0;">Age / Date of Birth <span class="required">*</span></label>
-              <div class="segmented-toggle" id="reg-age-dob-toggle" style="display:inline-flex; border:1px solid var(--border-color); border-radius:6px; overflow:hidden; background:var(--app-bg);">
-                <button type="button" class="btn-seg-age active" data-mode="dob" id="btn-mode-dob" style="padding:3px 10px; font-size:11px; font-weight:600; border:none; cursor:pointer; background:#007BBF; color:#FFFFFF;">Date of Birth</button>
-                <button type="button" class="btn-seg-age" data-mode="estimated" id="btn-mode-age" style="padding:3px 10px; font-size:11px; font-weight:600; border:none; border-left:1px solid var(--border-color); cursor:pointer; background:transparent; color:var(--heading-color);">Age</button>
-              </div>
-            </div>
-
-            <!-- Date of Birth Mode -->
-            <div id="reg-dob-wrapper">
-              <div style="display:flex; gap:8px; align-items:center;">
-                <input type="date" class="form-control" id="reg-dob" value="1988-06-15" required style="flex:1;" />
-                <span class="badge badge-success" id="reg-dob-calc-age" style="white-space:nowrap; font-size:11px; padding:6px 10px;">Age: 38 yrs</span>
-              </div>
-              <div class="form-hint">Verified Date of Birth — age is calculated automatically.</div>
-            </div>
-
-            <!-- Manual Age Mode -->
-            <div id="reg-manual-age-wrapper" style="display:none;">
-              <div style="display:flex; gap:8px; align-items:center;">
-                <input type="number" class="form-control" id="reg-age-value" min="0" max="130" placeholder="Enter age (e.g. 42)" style="flex:1;" />
-                <select class="form-control" id="reg-age-unit" style="width:115px;">
-                  <option value="Years">Years</option>
-                  <option value="Months">Months</option>
-                  <option value="Days">Days</option>
-                </select>
-              </div>
-              <div class="form-hint" style="color:#B45309;">
-                <strong>Estimated Age:</strong> Exact Date of Birth will NOT be fabricated or required.
-              </div>
-            </div>
+            <label class="form-label">Date of Birth <span class="required">*</span></label>
+            <input type="date" class="form-control" id="reg-dob" value="1988-06-15" required />
           </div>
 
           <div class="form-group">
@@ -972,49 +942,6 @@ window.MedoraActions = (function() {
       footerHtml,
       sizeClass: 'modal-xl'
     });
-
-    // Age vs Date of Birth Segmented Toggle
-    let ageInputMode = 'dob';
-    const btnModeDob = document.getElementById('btn-mode-dob');
-    const btnModeAge = document.getElementById('btn-mode-age');
-    const dobWrap = document.getElementById('reg-dob-wrapper');
-    const ageWrap = document.getElementById('reg-manual-age-wrapper');
-    const dobInputEl = document.getElementById('reg-dob');
-    const dobCalcBadge = document.getElementById('reg-dob-calc-age');
-    const ageValueEl = document.getElementById('reg-age-value');
-
-    function updateCalculatedAgeDisplay() {
-      if (!dobInputEl || !dobCalcBadge) return;
-      const calc = store.calculateAgeFromDob ? store.calculateAgeFromDob(dobInputEl.value) : null;
-      dobCalcBadge.textContent = calc ? `Age: ${calc.display}` : 'Select DOB';
-    }
-
-    function setAgeDobMode(mode) {
-      ageInputMode = mode === 'estimated' ? 'estimated' : 'dob';
-      const isDob = ageInputMode === 'dob';
-      if (dobWrap) dobWrap.style.display = isDob ? 'block' : 'none';
-      if (ageWrap) ageWrap.style.display = isDob ? 'none' : 'block';
-      if (dobInputEl) dobInputEl.required = isDob;
-      if (ageValueEl) ageValueEl.required = !isDob;
-      if (btnModeDob) {
-        btnModeDob.style.background = isDob ? '#007BBF' : 'transparent';
-        btnModeDob.style.color = isDob ? '#FFFFFF' : '#0A3858';
-        btnModeDob.classList.toggle('active', isDob);
-      }
-      if (btnModeAge) {
-        btnModeAge.style.background = !isDob ? '#007BBF' : 'transparent';
-        btnModeAge.style.color = !isDob ? '#FFFFFF' : '#0A3858';
-        btnModeAge.classList.toggle('active', !isDob);
-      }
-      if (isDob) updateCalculatedAgeDisplay();
-    }
-
-    if (btnModeDob) btnModeDob.onclick = () => setAgeDobMode('dob');
-    if (btnModeAge) btnModeAge.onclick = () => setAgeDobMode('estimated');
-    if (dobInputEl) {
-      dobInputEl.addEventListener('change', updateCalculatedAgeDisplay);
-      updateCalculatedAgeDisplay();
-    }
 
     // Dynamic Category Handling
     const regTypeRadios = document.querySelectorAll('input[name="regType"]');
@@ -1534,9 +1461,7 @@ window.MedoraActions = (function() {
       const phone = document.getElementById('reg-phone').value.trim();
       const ghanaCard = document.getElementById('reg-ghana-card').value.trim();
       const verifyGhanaCard = document.getElementById('reg-verify-ghana-check') ? document.getElementById('reg-verify-ghana-check').checked : false;
-      const dob = ageInputMode === 'dob' ? document.getElementById('reg-dob').value : null;
-      const ageValue = ageInputMode === 'estimated' && document.getElementById('reg-age-value') ? document.getElementById('reg-age-value').value : null;
-      const ageUnit = ageInputMode === 'estimated' && document.getElementById('reg-age-unit') ? document.getElementById('reg-age-unit').value : 'Years';
+      const dob = document.getElementById('reg-dob').value;
       const regTypeRadio = document.querySelector('input[name="regType"]:checked');
       const regType = regTypeRadio ? regTypeRadio.value : 'Standard';
 
@@ -1582,9 +1507,6 @@ window.MedoraActions = (function() {
         firstName,
         lastName,
         dob,
-        ageInputMode,
-        ageValue,
-        ageUnit,
         gender: document.getElementById('reg-gender').value,
         phone: (regType === 'No Phone' && !phone) ? 'No Phone Provided' : phone,
         email: document.getElementById('reg-email').value,
@@ -1632,688 +1554,17 @@ window.MedoraActions = (function() {
       }
 
       components.closeModal();
-      components.showToast(`Patient ${newPatient.name} successfully registered (Hospital ID: ${newPatient.hospitalPatientId || newPatient.mrn} · Medora ID: ${newPatient.medoraId})!`, 'success');
+      components.showToast(`Patient ${newPatient.name} successfully registered with MRN: ${newPatient.mrn}!`, 'success');
 
       // Refresh view to display new patient in table and dashboard statistics immediately
       if (window.MedoraRouter && window.MedoraRouter.refresh) {
         window.MedoraRouter.refresh();
       }
 
-      if (returnToWalkin) {
-        setTimeout(() => {
-          openRegisterWalkinModal(newPatient.id);
-        }, 200);
-        return;
-      }
-
       // Trigger automatic printable slip preview
       setTimeout(() => {
         printRegistrationSlip(newPatient.id);
       }, 350);
-    };
-  }
-
-  // --- 1A-2. EMERGENCY PATIENT REGISTRATION (TEMP-2026-xxx, Zero Mandatory Identity Fields) ---
-  function openEmergencyRegistrationModal() {
-    const store = window.MedoraStore;
-    const previewTempId = store.generateNextTempPatientId ? store.generateNextTempPatientId() : 'TEMP-2026-004';
-    const now = new Date();
-    const defaultArrival = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    const receptionist = store.getState().receptionist || { name: 'Olivia Carter', staffId: 'REC-014' };
-
-    const bodyHtml = `
-      <form id="modal-emergency-reg-form">
-        <div style="background:#FEF2F2; border:1px solid #FCA5A5; border-radius:6px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <div style="font-size:11px; text-transform:uppercase; color:#991B1B; font-weight:700;">Auto-Generated Temporary Patient ID</div>
-            <div class="text-mono" style="font-size:16px; font-weight:700; color:#111111; margin-top:2px;" id="emer-temp-id-preview">${previewTempId}</div>
-          </div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span class="badge badge-warning"><span class="badge-dot"></span>Identity: Pending Verification</span>
-          </div>
-        </div>
-
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px; margin-bottom:14px; font-size:12px; color:#333333;">
-          <strong>Unidentified / Emergency Intake Policy:</strong> No personal identity, phone, Ghana Card, DOB, address, guardian, or Medora ID fields are required. Emergency care proceeds immediately; identity can be updated or linked later under <em>Patient Identity</em>.
-        </div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Patient Name <span style="font-weight:400; color:var(--text-muted);">(Optional — leave blank if unknown)</span></label>
-            <input type="text" class="form-control" id="emer-reg-name" placeholder="Leave blank for 'Unknown Emergency Patient'" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Gender <span style="font-weight:400; color:var(--text-muted);">(Optional)</span></label>
-            <select class="form-control" id="emer-reg-gender">
-              <option value="Unknown">Unknown / Not Determined</option>
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Estimated Age <span style="font-weight:400; color:var(--text-muted);">(Optional)</span></label>
-            <div style="display:flex; gap:8px;">
-              <input type="number" class="form-control" id="emer-reg-age" min="0" max="130" placeholder="e.g. 35" style="flex:1;" />
-              <select class="form-control" id="emer-reg-age-unit" style="width:110px;">
-                <option value="Years">Years</option>
-                <option value="Months">Months</option>
-                <option value="Days">Days</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Emergency Arrival Date & Time</label>
-            <input type="text" class="form-control" id="emer-reg-arrival" value="${defaultArrival}" />
-          </div>
-
-          <div class="form-group" style="grid-column:1 / -1;">
-            <label class="form-label">Reason for Emergency Registration / Arrival</label>
-            <input type="text" class="form-control" id="emer-reg-reason" placeholder="e.g. Road traffic accident, unconscious arrival, acute chest pain..." />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Guardian Name <span style="font-weight:400; color:var(--text-muted);">(If available)</span></label>
-            <input type="text" class="form-control" id="emer-reg-guardian-name" placeholder="Optional" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Guardian Relationship <span style="font-weight:400; color:var(--text-muted);">(If available)</span></label>
-            <input type="text" class="form-control" id="emer-reg-guardian-rel" placeholder="e.g. Spouse, Parent, Bystander" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Guardian Contact Number <span style="font-weight:400; color:var(--text-muted);">(If available)</span></label>
-            <input type="text" class="form-control" id="emer-reg-guardian-phone" placeholder="Optional" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Emergency Contact Details <span style="font-weight:400; color:var(--text-muted);">(If available)</span></label>
-            <input type="text" class="form-control" id="emer-reg-contact" placeholder="Name / Phone (optional)" />
-          </div>
-
-          <div class="form-group" style="grid-column:1 / -1;">
-            <label class="form-label">Optional Intake Notes</label>
-            <textarea class="form-control" id="emer-reg-notes" rows="2" placeholder="Ambulance handover notes, identifying belongings, physical description (optional)..."></textarea>
-          </div>
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border-light); font-size:11.5px; color:var(--text-secondary);">
-          <span>Responsible Receptionist: <strong>${receptionist.name} (${receptionist.staffId})</strong></span>
-          <span>Facility: <strong>St. Jude Medical Center</strong></span>
-        </div>
-      </form>
-    `;
-
-    components.showModal({
-      title: 'Emergency Patient Registration (Temporary ID)',
-      bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-submit-emergency-reg">
-          ${icons.get('alertTriangle')} Register Emergency Patient
-        </button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    document.getElementById('btn-submit-emergency-reg').onclick = () => {
-      const emerPatient = store.registerEmergencyPatient({
-        name: document.getElementById('emer-reg-name').value,
-        gender: document.getElementById('emer-reg-gender').value,
-        estimatedAge: document.getElementById('emer-reg-age').value,
-        estimatedAgeUnit: document.getElementById('emer-reg-age-unit').value,
-        arrivalDateTime: document.getElementById('emer-reg-arrival').value,
-        reason: document.getElementById('emer-reg-reason').value,
-        guardianName: document.getElementById('emer-reg-guardian-name').value,
-        guardianRelationship: document.getElementById('emer-reg-guardian-rel').value,
-        guardianPhone: document.getElementById('emer-reg-guardian-phone').value,
-        emergencyContactPhone: document.getElementById('emer-reg-contact').value,
-        notes: document.getElementById('emer-reg-notes').value
-      });
-
-      components.showToast(`Emergency patient registered with Temporary ID ${emerPatient.tempPatientId}!`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-
-      // Show post-registration quick action confirmation dialog
-      components.showModal({
-        title: `Emergency Patient Registered — ${emerPatient.tempPatientId}`,
-        bodyHtml: `
-          <div style="display:flex; flex-direction:column; gap:14px;">
-            <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:14px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                <div>
-                  <div style="font-size:11px; color:var(--text-secondary); text-transform:uppercase; font-weight:600;">Generated Temporary Patient ID</div>
-                  <div class="text-mono" style="font-size:18px; font-weight:700; color:#111111;">${emerPatient.tempPatientId}</div>
-                </div>
-                <span class="badge badge-warning"><span class="badge-dot"></span>Pending Verification</span>
-              </div>
-              <div style="margin-top:10px; font-size:12.5px; color:#333333; line-height:1.6;">
-                <div><strong>Patient Label:</strong> ${escapeActionHtml(emerPatient.name)}</div>
-                <div><strong>Arrival:</strong> ${escapeActionHtml(emerPatient.arrivalDateTime)} · <strong>Registered By:</strong> ${escapeActionHtml(emerPatient.registeredBy)}</div>
-                <div><strong>Reason:</strong> ${escapeActionHtml(emerPatient.emergencyReason)}</div>
-              </div>
-            </div>
-            <div style="font-size:12px; color:var(--text-secondary);">
-              Proceed directly to the emergency queue or inpatient admission workflow without waiting for full identity verification or digital consent.
-            </div>
-          </div>
-        `,
-        footerHtml: `
-          <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-          <button class="btn btn-secondary" id="btn-emer-to-queue">Proceed to Emergency Queue</button>
-          <button class="btn btn-primary" id="btn-emer-to-admission">Proceed to Emergency Admission</button>
-        `
-      });
-
-      document.getElementById('btn-emer-to-queue').onclick = () => {
-        try {
-          const doc = store.suggestAvailableDoctor('General Medicine');
-          const tok = store.generateQueueToken({
-            patientId: emerPatient.id,
-            patientName: emerPatient.name,
-            mrn: emerPatient.tempPatientId,
-            doctorId: doc ? doc.id : 'DOC-101',
-            department: doc ? doc.department : 'General Medicine',
-            priority: 'Emergency',
-            reason: emerPatient.emergencyReason
-          });
-          components.closeModal();
-          components.showToast(`Emergency Queue Token ${tok.token} issued for ${emerPatient.tempPatientId}!`, 'success');
-          window.location.hash = '#queue';
-        } catch (err) {
-          components.showToast(err.message, 'error');
-        }
-      };
-
-      document.getElementById('btn-emer-to-admission').onclick = () => {
-        components.closeModal();
-        openCreateAdmissionModal(true, emerPatient.id);
-      };
-    };
-  }
-
-  // --- 1A-3. REGISTER EXISTING MEDORA PATIENT AT ST. JUDE MEDICAL CENTER ---
-  function openRegisterExistingMedoraModal() {
-    const store = window.MedoraStore;
-    let fetchedLookup = null;
-
-    const bodyHtml = `
-      <div style="display:flex; flex-direction:column; gap:14px;">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px; color:#333333;">
-          <strong>Cross-Facility Medora Registration (St. Jude Medical Center):</strong> Retrieve authorized master demographic details using a patient's Universal Medora ID and assign a local St. Jude Hospital Patient ID (<span class="text-mono">ST-xxxxx</span>). Medical records from other hospitals are <strong>never</strong> automatically exposed.
-        </div>
-
-        <div style="display:flex; gap:8px; align-items:flex-end;">
-          <div class="form-group" style="flex:1; margin-bottom:0;">
-            <label class="form-label">Step 1: Enter Existing Universal Medora ID <span class="required">*</span></label>
-            <input type="text" class="form-control text-mono" id="existing-medora-id-input" placeholder="e.g. MED-PAT-009 or MED-PAT-001" />
-          </div>
-          <button type="button" class="btn btn-primary" id="btn-fetch-medora-patient" style="height:38px;">
-            ${icons.get('search')} Fetch Patient
-          </button>
-        </div>
-
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:11.5px; color:var(--text-secondary);">
-          <span>Demo IDs:</span>
-          <button type="button" class="btn btn-secondary btn-sm medora-sample-chip" data-id="MED-PAT-009" style="padding:2px 8px; font-size:11px;">MED-PAT-009 (Mercy General)</button>
-          <button type="button" class="btn btn-secondary btn-sm medora-sample-chip" data-id="MED-PAT-010" style="padding:2px 8px; font-size:11px;">MED-PAT-010 (Korle-Bu)</button>
-          <button type="button" class="btn btn-secondary btn-sm medora-sample-chip" data-id="MED-PAT-001" style="padding:2px 8px; font-size:11px;">MED-PAT-001 (Already at St. Jude)</button>
-          <button type="button" class="btn btn-secondary btn-sm medora-sample-chip" data-id="MED-PAT-999" style="padding:2px 8px; font-size:11px;">MED-PAT-999 (Not Found)</button>
-        </div>
-
-        <div id="existing-medora-result-area"></div>
-      </div>
-    `;
-
-    components.showModal({
-      title: 'Register Existing Medora Patient at St. Jude Medical Center',
-      bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-        <button class="btn btn-primary" id="btn-confirm-existing-medora" disabled style="opacity:0.5;">
-          ${icons.get('check')} Register at St. Jude Medical Center
-        </button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    const inputEl = document.getElementById('existing-medora-id-input');
-    const fetchBtn = document.getElementById('btn-fetch-medora-patient');
-    const resultArea = document.getElementById('existing-medora-result-area');
-    const confirmBtn = document.getElementById('btn-confirm-existing-medora');
-
-    function setConfirmEnabled(enabled) {
-      if (!confirmBtn) return;
-      confirmBtn.disabled = !enabled;
-      confirmBtn.style.opacity = enabled ? '1' : '0.5';
-    }
-
-    function runLookup() {
-      const q = (inputEl ? inputEl.value : '').trim();
-      fetchedLookup = store.lookupUniversalMedoraPatient(q);
-      setConfirmEnabled(false);
-
-      if (!fetchedLookup.found) {
-        resultArea.innerHTML = `
-          <div style="background:#FEF2F2; border:1px solid #FCA5A5; border-radius:6px; padding:14px;">
-            <div style="font-weight:700; color:#991B1B; font-size:13px; margin-bottom:4px;">Medora ID Not Found</div>
-            <div style="font-size:12px; color:#7F1D1D; margin-bottom:10px;">
-              No patient record was found matching Universal Medora ID <strong class="text-mono">${escapeActionHtml(q || '(blank)')}</strong>. Please check the ID and retry, or register as a new patient.
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-medora-retry">Retry Lookup</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-medora-go-new">Proceed to New Patient Registration</button>
-            </div>
-          </div>
-        `;
-        document.getElementById('btn-medora-retry').onclick = () => {
-          inputEl.focus();
-          inputEl.select();
-        };
-        document.getElementById('btn-medora-go-new').onclick = () => {
-          components.closeModal();
-          openRegisterPatientModal();
-        };
-        return;
-      }
-
-      const rec = fetchedLookup.record;
-      const assocHtml = (rec.facilityAssociations || []).map(f =>
-        `<span class="badge badge-neutral" style="margin-right:4px;">${escapeActionHtml(f.facilityName)} (${escapeActionHtml(f.facilityPatientId)})</span>`
-      ).join('') || 'None Listed';
-
-      if (fetchedLookup.alreadyRegisteredLocally) {
-        const localP = fetchedLookup.localPatient;
-        resultArea.innerHTML = `
-          <div style="background:#FEF3C7; border:1px solid #FCD34D; border-radius:6px; padding:14px;">
-            <div style="font-weight:700; color:#92400E; font-size:13px; margin-bottom:4px;">Patient Already Registered at St. Jude Medical Center</div>
-            <div style="font-size:12px; color:#78350F; margin-bottom:10px;">
-              <strong>${escapeActionHtml(localP.name)}</strong> (<span class="text-mono">${escapeActionHtml(rec.medoraId)}</span>) already has an active record at this hospital with Hospital Patient ID <strong class="text-mono">${escapeActionHtml(localP.hospitalPatientId || localP.mrn)}</strong>. Duplicate local registration is prevented.
-            </div>
-            <div style="font-size:11.5px; color:#555; margin-bottom:10px;">
-              <strong>Known Facility Associations:</strong> ${assocHtml}
-            </div>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-open-existing-local-record">
-              ${icons.get('eye')} Open Existing Patient Record
-            </button>
-          </div>
-        `;
-        document.getElementById('btn-open-existing-local-record').onclick = () => {
-          components.closeModal();
-          window.location.hash = `#patient-profile?id=${localP.id}`;
-        };
-        return;
-      }
-
-      // Eligible to register at St. Jude Medical Center
-      resultArea.innerHTML = `
-        <div style="border:1px solid #DDDDDD; border-radius:6px; overflow:hidden;">
-          <div style="background:#F5F5F5; padding:10px 14px; border-bottom:1px solid #DDDDDD; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:700; font-size:13px;">Retrieved Authorized Patient Identity</span>
-            <span class="badge badge-success"><span class="badge-dot"></span>${escapeActionHtml(rec.identityStatus || 'Verified')}</span>
-          </div>
-          <div style="padding:14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:12.5px;">
-            <div><span style="color:var(--text-secondary); font-size:11px; display:block;">Patient Name</span><strong>${escapeActionHtml(rec.name)}</strong></div>
-            <div><span style="color:var(--text-secondary); font-size:11px; display:block;">Universal Medora ID (Unchanged)</span><strong class="text-mono">${escapeActionHtml(rec.medoraId)}</strong></div>
-            <div><span style="color:var(--text-secondary); font-size:11px; display:block;">Date of Birth / Age</span><strong>${rec.dob ? `${escapeActionHtml(rec.dob)} (${rec.age} yrs)` : `${escapeActionHtml(rec.ageDisplay || (rec.age + ' yrs (Estimated)'))}`}</strong></div>
-            <div><span style="color:var(--text-secondary); font-size:11px; display:block;">Gender</span><strong>${escapeActionHtml(rec.gender)}</strong></div>
-            <div><span style="color:var(--text-secondary); font-size:11px; display:block;">Permitted Contact Details</span><strong>${escapeActionHtml(rec.phone || 'Restricted')}</strong></div>
-            <div><span style="color:var(--text-secondary); font-size:11px; display:block;">Permitted Facility Associations</span>${assocHtml}</div>
-          </div>
-          <div style="padding:10px 14px; background:#EFF6FF; border-top:1px solid #BFDBFE; font-size:11.5px; color:#1E40AF;">
-            <strong>Privacy Guard:</strong> Clinical diagnoses, notes, labs, and prescriptions from other hospitals are strictly isolated and NOT exposed here. Registering will assign a new local St. Jude Medical Center Patient ID (<span class="text-mono">ST-xxxxx</span>).
-          </div>
-          <div style="padding:10px 14px; background:#FAFAFA; border-top:1px solid #EEEEEE;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:600;">
-              <input type="checkbox" id="chk-verify-existing-medora" />
-              <span>I have verified the patient's identity in person and confirmed the details above.</span>
-            </label>
-          </div>
-        </div>
-      `;
-
-      const verifyChk = document.getElementById('chk-verify-existing-medora');
-      if (verifyChk) {
-        verifyChk.onchange = () => setConfirmEnabled(verifyChk.checked);
-      }
-    }
-
-    if (fetchBtn) fetchBtn.onclick = runLookup;
-    if (inputEl) {
-      inputEl.onkeydown = (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          runLookup();
-        }
-      };
-    }
-
-    document.querySelectorAll('.medora-sample-chip').forEach(btn => {
-      btn.onclick = () => {
-        if (inputEl) inputEl.value = btn.getAttribute('data-id');
-        runLookup();
-      };
-    });
-
-    if (confirmBtn) {
-      confirmBtn.onclick = () => {
-        if (!fetchedLookup || !fetchedLookup.found || fetchedLookup.alreadyRegisteredLocally) return;
-        const res = store.registerExistingMedoraPatient(fetchedLookup.record.medoraId);
-        if (res.error) {
-          components.showToast(res.error, 'error');
-          return;
-        }
-        if (res.duplicate) {
-          components.showToast('Patient is already registered at St. Jude Medical Center.', 'warning');
-          return;
-        }
-        const p = res.patient;
-        components.closeModal();
-        components.showToast(`${p.name} registered at St. Jude Medical Center! Hospital ID: ${p.hospitalPatientId} · Universal Medora ID: ${p.medoraId}`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      };
-    }
-  }
-
-  // --- 1A-4. UPDATE TEMPORARY PATIENT DETAILS (No Existing Medora Account Confirmed) ---
-  function openUpdateTemporaryPatientModal(patientId) {
-    const store = window.MedoraStore;
-    const p = store.getFacilityPatients().find(x => x.id === patientId || x.tempPatientId === patientId || x.mrn === patientId);
-    if (!p) {
-      components.showToast('Temporary patient record not found.', 'error');
-      return;
-    }
-
-    const bodyHtml = `
-      <form id="modal-update-temp-form">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; margin-bottom:14px;">
-          <div style="font-weight:700; font-size:13px;">Updating Temporary Record: <span class="text-mono">${escapeActionHtml(p.tempPatientId || p.mrn)}</span></div>
-          <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
-            Current Label: ${escapeActionHtml(p.name)} · Arrival: ${escapeActionHtml(p.arrivalDateTime || p.regDate)}. Temporary ID will be retained as a historical reference, and all emergency, admission, queue, and billing records will be preserved.
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Verified First Name <span class="required">*</span></label>
-            <input type="text" class="form-control" id="utp-first-name" placeholder="e.g. Kofi" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Verified Last Name <span class="required">*</span></label>
-            <input type="text" class="form-control" id="utp-last-name" placeholder="e.g. Mensah" required />
-          </div>
-
-          <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <label class="form-label" style="margin-bottom:0;">Date of Birth / Age</label>
-              <div style="display:inline-flex; border:1px solid var(--border-color); border-radius:6px; overflow:hidden;">
-                <button type="button" id="utp-mode-dob" style="padding:2px 8px; font-size:11px; font-weight:600; border:none; cursor:pointer; background:#007BBF; color:#FFF;">DOB</button>
-                <button type="button" id="utp-mode-age" style="padding:2px 8px; font-size:11px; font-weight:600; border:none; border-left:1px solid var(--border-color); cursor:pointer; background:var(--app-bg); color:var(--heading-color);">Age</button>
-              </div>
-            </div>
-            <div id="utp-dob-wrap">
-              <input type="date" class="form-control" id="utp-dob" value="1985-05-15" />
-            </div>
-            <div id="utp-age-wrap" style="display:none;">
-              <div style="display:flex; gap:6px;">
-                <input type="number" class="form-control" id="utp-age-val" min="0" max="130" value="${p.ageValue || ''}" placeholder="Estimated age" style="flex:1;" />
-                <select class="form-control" id="utp-age-unit" style="width:100px;">
-                  <option value="Years" ${p.ageUnit === 'Years' ? 'selected' : ''}>Years</option>
-                  <option value="Months" ${p.ageUnit === 'Months' ? 'selected' : ''}>Months</option>
-                  <option value="Days" ${p.ageUnit === 'Days' ? 'selected' : ''}>Days</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Gender</label>
-            <select class="form-control" id="utp-gender">
-              <option value="Male" ${p.gender === 'Male' ? 'selected' : ''}>Male</option>
-              <option value="Female" ${p.gender === 'Female' ? 'selected' : ''}>Female</option>
-              <option value="Other" ${p.gender === 'Other' ? 'selected' : ''}>Other</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Phone Number</label>
-            <input type="text" class="form-control" id="utp-phone" placeholder="+233 24 555 0199" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">National ID / Ghana Card</label>
-            <input type="text" class="form-control" id="utp-ghana-card" placeholder="e.g. GHA-719284019-2" />
-          </div>
-          <div class="form-group" style="grid-column:1 / -1;">
-            <label class="form-label">Residential Address</label>
-            <input type="text" class="form-control" id="utp-address" placeholder="Street address / city" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Emergency Contact Name</label>
-            <input type="text" class="form-control" id="utp-emer-name" placeholder="Next of kin name" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Emergency Contact Phone</label>
-            <input type="text" class="form-control" id="utp-emer-phone" placeholder="Next of kin phone" />
-          </div>
-        </div>
-      </form>
-    `;
-
-    components.showModal({
-      title: `Update Patient Details — ${p.tempPatientId || p.mrn}`,
-      bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-save-temp-details">
-          ${icons.get('check')} Save Verified Details
-        </button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    let utpMode = 'dob';
-    const bDob = document.getElementById('utp-mode-dob');
-    const bAge = document.getElementById('utp-mode-age');
-    const wDob = document.getElementById('utp-dob-wrap');
-    const wAge = document.getElementById('utp-age-wrap');
-    bDob.onclick = () => {
-      utpMode = 'dob';
-      wDob.style.display = 'block';
-      wAge.style.display = 'none';
-      bDob.style.background = '#007BBF'; bDob.style.color = '#FFF';
-      bAge.style.background = '#F4F7FA'; bAge.style.color = '#0A3858';
-    };
-    bAge.onclick = () => {
-      utpMode = 'estimated';
-      wDob.style.display = 'none';
-      wAge.style.display = 'block';
-      bAge.style.background = '#007BBF'; bAge.style.color = '#FFF';
-      bDob.style.background = '#F4F7FA'; bDob.style.color = '#0A3858';
-    };
-
-    document.getElementById('btn-save-temp-details').onclick = () => {
-      const form = document.getElementById('modal-update-temp-form');
-      if (!form.checkValidity()) { form.reportValidity(); return; }
-      const updated = store.updateTemporaryPatientDetails(p.id, {
-        firstName: document.getElementById('utp-first-name').value.trim(),
-        lastName: document.getElementById('utp-last-name').value.trim(),
-        ageInputMode: utpMode,
-        dob: utpMode === 'dob' ? document.getElementById('utp-dob').value : null,
-        ageValue: utpMode === 'estimated' ? document.getElementById('utp-age-val').value : null,
-        ageUnit: utpMode === 'estimated' ? document.getElementById('utp-age-unit').value : 'Years',
-        gender: document.getElementById('utp-gender').value,
-        phone: document.getElementById('utp-phone').value,
-        ghanaCardId: document.getElementById('utp-ghana-card').value,
-        address: document.getElementById('utp-address').value,
-        emergencyContactName: document.getElementById('utp-emer-name').value,
-        emergencyPhone: document.getElementById('utp-emer-phone').value
-      });
-      components.closeModal();
-      components.showToast(`Temporary patient updated to ${updated.name} (${updated.hospitalPatientId} / ${updated.medoraId}). Historical ID retained.`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-    };
-  }
-
-  // --- 1A-5. LINK TEMPORARY EMERGENCY PATIENT TO EXISTING MEDORA ID (Side-by-Side Verification) ---
-  function openLinkTemporaryToMedoraModal(tempPatientId) {
-    const store = window.MedoraStore;
-    const tempP = store.getFacilityPatients().find(x => x.id === tempPatientId || x.tempPatientId === tempPatientId || x.mrn === tempPatientId);
-    if (!tempP || !tempP.isTemporary) {
-      components.showToast('Temporary emergency patient record not found.', 'error');
-      return;
-    }
-
-    let retrieved = null;
-
-    const bodyHtml = `
-      <div style="display:flex; flex-direction:column; gap:14px;">
-        <div style="background:#FEF3C7; border:1px solid #FCD34D; border-radius:6px; padding:10px 14px; font-size:12px; color:#92400E;">
-          <strong>Identity Linking Safety Policy:</strong> Records are NEVER merged automatically based on name similarity alone. Fetch the exact existing Universal Medora ID, verify all demographic fields side-by-side, and explicitly confirm. All emergency, admission, queue, billing, and audit records will be preserved with <span class="text-mono">${escapeActionHtml(tempP.tempPatientId || tempP.mrn)}</span> retained as a historical reference.
-        </div>
-
-        <div style="display:flex; gap:8px; align-items:flex-end;">
-          <div class="form-group" style="flex:1; margin-bottom:0;">
-            <label class="form-label">Existing Universal Medora ID <span class="required">*</span></label>
-            <input type="text" class="form-control text-mono" id="link-medora-id-input" placeholder="e.g. MED-PAT-001 or MED-PAT-011" />
-          </div>
-          <button type="button" class="btn btn-primary" id="btn-fetch-link-medora" style="height:38px;">
-            ${icons.get('search')} Search / Fetch Patient
-          </button>
-        </div>
-
-        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:11.5px; color:var(--text-secondary);">
-          <span>Sample Medora IDs:</span>
-          <button type="button" class="btn btn-secondary btn-sm link-sample-chip" data-id="MED-PAT-011" style="padding:2px 8px; font-size:11px;">MED-PAT-011 (Ibrahim Sulemana)</button>
-          <button type="button" class="btn btn-secondary btn-sm link-sample-chip" data-id="MED-PAT-012" style="padding:2px 8px; font-size:11px;">MED-PAT-012 (Priscilla Mensah)</button>
-          <button type="button" class="btn btn-secondary btn-sm link-sample-chip" data-id="MED-PAT-001" style="padding:2px 8px; font-size:11px;">MED-PAT-001 (Marcus Vance)</button>
-        </div>
-
-        <div id="link-side-by-side-container">
-          <div style="padding:18px; text-align:center; border:1px dashed #CCCCCC; border-radius:6px; font-size:12px; color:var(--text-secondary);">
-            Enter an existing Medora ID and click <strong>Search / Fetch Patient</strong> to begin side-by-side identity verification.
-          </div>
-        </div>
-
-        <div style="font-size:11px; color:var(--text-muted);">
-          <em>Note: Final production cross-facility identity linking & reconciliation rules remain configurable pending client confirmation.</em>
-        </div>
-      </div>
-    `;
-
-    components.showModal({
-      title: `Link Temporary Patient (${tempP.tempPatientId || tempP.mrn}) to Existing Medora ID`,
-      bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-confirm-link-medora" disabled style="opacity:0.5;">
-          ${icons.get('check')} Confirm Identity Link
-        </button>
-      `,
-      sizeClass: 'modal-xl'
-    });
-
-    const idInput = document.getElementById('link-medora-id-input');
-    const fetchBtn = document.getElementById('btn-fetch-link-medora');
-    const containerEl = document.getElementById('link-side-by-side-container');
-    const confirmBtn = document.getElementById('btn-confirm-link-medora');
-
-    function setConfirm(ok) {
-      confirmBtn.disabled = !ok;
-      confirmBtn.style.opacity = ok ? '1' : '0.5';
-    }
-
-    function runFetch() {
-      const q = (idInput.value || '').trim();
-      const lookup = store.lookupUniversalMedoraPatient(q);
-      retrieved = null;
-      setConfirm(false);
-
-      if (!lookup.found) {
-        containerEl.innerHTML = `
-          <div style="background:#FEF2F2; border:1px solid #FCA5A5; border-radius:6px; padding:14px; font-size:12.5px; color:#991B1B;">
-            <strong>No Medora Patient Found:</strong> Could not find Universal Medora ID <span class="text-mono">${escapeActionHtml(q)}</span>. Verify the ID or use <em>Update Patient Details</em> instead.
-          </div>
-        `;
-        return;
-      }
-
-      retrieved = lookup.record;
-      const genderMismatch = tempP.gender && tempP.gender !== 'Unknown' && retrieved.gender && tempP.gender !== retrieved.gender;
-
-      containerEl.innerHTML = `
-        ${genderMismatch ? `
-          <div style="background:#FEF2F2; border:1px solid #DC2626; border-radius:6px; padding:10px 12px; margin-bottom:12px; font-size:12px; color:#991B1B;">
-            <strong>WARNING — Demographic Mismatch Detected:</strong> Recorded temporary gender (<strong>${escapeActionHtml(tempP.gender)}</strong>) differs from retrieved Medora patient gender (<strong>${escapeActionHtml(retrieved.gender)}</strong>). Verify carefully before linking!
-          </div>
-        ` : ''}
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:12px;">
-          <div style="border:1px solid #DDDDDD; border-radius:6px; padding:14px; background:#FAFAFA;">
-            <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:#B45309; margin-bottom:8px;">Temporary Emergency Record (Source)</div>
-            <div style="font-size:13px; font-weight:700; margin-bottom:6px;">${escapeActionHtml(tempP.name)}</div>
-            <div style="font-size:12px; line-height:1.7;">
-              <div><strong>Temp ID:</strong> <span class="text-mono">${escapeActionHtml(tempP.tempPatientId || tempP.mrn)}</span></div>
-              <div><strong>Estimated Age:</strong> ${escapeActionHtml(store.formatPatientAge(tempP))}</div>
-              <div><strong>Gender:</strong> ${escapeActionHtml(tempP.gender || 'Unknown')}</div>
-              <div><strong>Arrival:</strong> ${escapeActionHtml(tempP.arrivalDateTime || tempP.regDate)}</div>
-              <div><strong>Reason:</strong> ${escapeActionHtml(tempP.emergencyReason || 'Emergency Intake')}</div>
-              <div><strong>Status:</strong> <span class="badge badge-warning">${escapeActionHtml(tempP.identityStatus)}</span></div>
-            </div>
-          </div>
-
-          <div style="border:2px solid var(--primary-btn); border-radius:8px; padding:14px; background:#FFFFFF;">
-            <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:#15803D; margin-bottom:8px;">Retrieved Existing Medora Patient (Target)</div>
-            <div style="font-size:13px; font-weight:700; margin-bottom:6px;">${escapeActionHtml(retrieved.name)}</div>
-            <div style="font-size:12px; line-height:1.7;">
-              <div><strong>Universal Medora ID:</strong> <span class="text-mono">${escapeActionHtml(retrieved.medoraId)}</span></div>
-              <div><strong>DOB / Age:</strong> ${retrieved.dob ? `${escapeActionHtml(retrieved.dob)} (${retrieved.age} yrs)` : escapeActionHtml(retrieved.ageDisplay || 'Estimated')}</div>
-              <div><strong>Gender:</strong> ${escapeActionHtml(retrieved.gender)}</div>
-              <div><strong>Contact:</strong> ${escapeActionHtml(retrieved.phone || 'On File')}</div>
-              <div><strong>Ghana Card:</strong> <span class="text-mono">${escapeActionHtml(retrieved.ghanaCardId || 'On File')}</span></div>
-              <div><strong>Identity Status:</strong> <span class="badge badge-success">${escapeActionHtml(retrieved.identityStatus || 'Verified')}</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:10px;">
-          <label class="form-label">Identity Verification Notes <span class="required">*</span></label>
-          <input type="text" class="form-control" id="link-verification-notes" placeholder="e.g. Confirmed via family presentation of Ghana Card & matching medical history" />
-        </div>
-
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:600; padding:10px 12px; background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px;">
-          <input type="checkbox" id="chk-confirm-side-by-side" />
-          <span>I confirm I have verified this patient's identity side-by-side and approve linking <span class="text-mono">${escapeActionHtml(tempP.tempPatientId || tempP.mrn)}</span> to <span class="text-mono">${escapeActionHtml(retrieved.medoraId)}</span>.</span>
-        </label>
-      `;
-
-      const chk = document.getElementById('chk-confirm-side-by-side');
-      if (chk) chk.onchange = () => setConfirm(chk.checked);
-    }
-
-    fetchBtn.onclick = runFetch;
-    idInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); runFetch(); } };
-    document.querySelectorAll('.link-sample-chip').forEach(btn => {
-      btn.onclick = () => {
-        idInput.value = btn.getAttribute('data-id');
-        runFetch();
-      };
-    });
-
-    confirmBtn.onclick = () => {
-      if (!retrieved) return;
-      const notes = (document.getElementById('link-verification-notes') ? document.getElementById('link-verification-notes').value : '').trim();
-      const res = store.linkTemporaryToExistingMedora(tempP.id, retrieved.medoraId, notes);
-      if (res.error) {
-        components.showToast(res.error, 'error');
-        return;
-      }
-      components.closeModal();
-      components.showToast(`Linked ${res.historicalTempId} to ${res.targetPatient.name} (${res.targetPatient.medoraId}). All records preserved and historical Temp ID retained.`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
     };
   }
 
@@ -2493,7 +1744,7 @@ window.MedoraActions = (function() {
           </div>
           <div class="duplicate-diff-row" style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #DDDDDD; font-size:12px;">
             <span class="duplicate-diff-label" style="color:var(--text-secondary);">MEDORA Health ID:</span>
-            <span class="duplicate-diff-val text-mono" style="font-weight:600; color:var(--heading-color);">${patientA.healthId || 'MID-GH-829410'}</span>
+            <span class="duplicate-diff-val text-mono" style="font-weight:600; color:#303030;">${patientA.healthId || 'MID-GH-829410'}</span>
           </div>
           <div class="duplicate-diff-row" style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #DDDDDD; font-size:12px;">
             <span class="duplicate-diff-label" style="color:var(--text-secondary);">Date of Birth:</span>
@@ -2619,28 +1870,28 @@ window.MedoraActions = (function() {
       <form id="modal-book-appt-form">
         <!-- Patient Selector with MRN and Health ID -->
         <div class="form-group">
-          <label class="form-label">Select Existing Registered Patient <span class="required">*</span></label>
+          <label class="form-label">Select Patient <span class="required">*</span></label>
           <select class="form-control" id="book-patient-select" required>
             ${patients.map(p => `
               <option value="${p.id}" ${initialPatientId === p.id ? 'selected' : ''}>
-                ${p.name} (${p.hospitalPatientId || p.mrn}) — ${p.medoraId || p.healthId || 'Temporary'}
+                ${p.name} (${p.mrn}) — Health ID: ${p.healthId || 'MID-PENDING'}
               </option>
             `).join('')}
           </select>
-          <div class="form-hint">New patients must be registered through <strong>Patients &amp; Registration</strong> before booking an appointment.</div>
         </div>
 
-        <!-- Real-time Consent Status Check (Read-Only — receptionists cannot accept consent on behalf of patients) -->
-        <div id="book-consent-banner" style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:4px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <!-- Real-time Consent Status Check -->
+        <div id="book-consent-banner" style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:4px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <span style="font-size:12px; font-weight:600; color:#111111;">Patient Consent Status:</span>
+            <span style="font-size:12px; font-weight:600; color:#111111;">Patient Service Consent:</span>
             <span id="book-consent-status-badge" class="badge ${hasConsent ? 'badge-success' : 'badge-warning'}" style="margin-left:6px;">
-              ${hasConsent ? 'Consent Accepted / Active' : (initialPatient && initialPatient.consentStatus ? initialPatient.consentStatus : 'Pending Acceptance')}
+              ${hasConsent ? 'Valid Consent on File' : 'Missing Consent'}
             </span>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-book-send-consent" style="font-size:11px;">
-            ${icons.get('messages')} Send Digital Consent Link
-          </button>
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer; margin:0;">
+            <input type="checkbox" id="book-consent-checkbox" ${hasConsent ? 'checked' : ''} />
+            <span>Consent Received for this Service</span>
+          </label>
         </div>
 
         <!-- Consultation Type Selector -->
@@ -2782,8 +2033,8 @@ window.MedoraActions = (function() {
           </div>
 
           <div class="form-group" style="grid-column: 1 / -1;">
-            <label class="form-label">Appointment Reason / Intake Notes <span style="font-weight:400; color:var(--text-muted);">(Optional)</span></label>
-            <input type="text" class="form-control" id="book-reason-input" placeholder="Optional — e.g. Routine consultation, hypertension follow-up..." />
+            <label class="form-label">Reason for Consultation / Intake Notes <span class="required">*</span></label>
+            <input type="text" class="form-control" id="book-reason-input" placeholder="e.g. Routine consultation, chronic hypertension check, post-reduction follow-up" required />
           </div>
         </div>
       </form>
@@ -2874,51 +2125,44 @@ window.MedoraActions = (function() {
     const slotSelect = document.getElementById('book-slot-select');
     const slotHint = document.getElementById('slot-availability-hint');
 
-    const sendConsentBtn = document.getElementById('btn-book-send-consent');
-    if (sendConsentBtn) {
-      sendConsentBtn.onclick = () => {
-        const pid = patSelect ? patSelect.value : initialPatientId;
-        components.closeModal();
-        if (window.MedoraConsentManagementPage && window.MedoraConsentManagementPage.openSendConsentLinkModal) {
-          window.MedoraConsentManagementPage.openSendConsentLinkModal(pid);
-        }
-      };
-    }
-
     function updateSlotAvailability() {
       const dId = docSelect ? docSelect.value : null;
       const dateVal = dateInput ? dateInput.value : null;
-      if (!dId || !dateVal || !slotSelect) return;
+      if (!dId || !dateVal) return;
 
+      const appts = store.getFacilityAppointments();
+      const bookedOnDate = appts.filter(a => a.doctorId === dId && a.date === dateVal && a.status !== 'Cancelled').map(a => a.time);
       const doc = doctors.find(d => d.id === dId);
-      const slotObjects = store.getDoctorSlotsForDate ? store.getDoctorSlotsForDate(dId, dateVal) : [];
+      if (doc && doc.bookedSlots && dateVal === todayDate) {
+        doc.bookedSlots.forEach(s => {
+          if (!bookedOnDate.includes(s)) bookedOnDate.push(s);
+        });
+      }
 
-      slotSelect.innerHTML = slotObjects.map(s => {
-        if (s.status === 'Booked') {
-          return `<option value="${s.time}" disabled>${s.time} — Booked</option>`;
+      Array.from(slotSelect.options).forEach(opt => {
+        const isBooked = bookedOnDate.includes(opt.value);
+        if (isBooked) {
+          opt.disabled = true;
+          opt.text = `${opt.value} (Booked / Unavailable)`;
+        } else {
+          opt.disabled = false;
+          opt.text = opt.value;
         }
-        if (s.status === 'Unavailable') {
-          return `<option value="${s.time}" disabled>${s.time} — Unavailable (${s.reason || 'Blocked'})</option>`;
-        }
-        return `<option value="${s.time}">${s.time} (Available)</option>`;
-      }).join('');
+      });
 
-      if (preSlot && slotObjects.some(s => s.time === preSlot && s.status === 'Available')) {
-        slotSelect.value = preSlot;
-      } else {
-        const firstAvailable = slotObjects.find(s => s.status === 'Available');
-        if (firstAvailable) slotSelect.value = firstAvailable.time;
+      if (slotSelect.selectedOptions[0] && slotSelect.selectedOptions[0].disabled) {
+        const firstAvailable = Array.from(slotSelect.options).find(o => !o.disabled);
+        if (firstAvailable) slotSelect.value = firstAvailable.value;
       }
 
       if (slotHint) {
-        const availCount = slotObjects.filter(s => s.status === 'Available').length;
-        const bookedCount = slotObjects.filter(s => s.status === 'Booked').length;
-        const unavailCount = slotObjects.filter(s => s.status === 'Unavailable').length;
-        slotHint.textContent = `${availCount} available, ${bookedCount} booked, ${unavailCount} unavailable for ${doc ? doc.name : 'doctor'} on ${dateVal}.`;
+        const availableCount = Array.from(slotSelect.options).filter(o => !o.disabled).length;
+        slotHint.textContent = `${availableCount} slots available for ${doc ? doc.name : 'selected doctor'} on ${dateVal}.`;
       }
     }
 
     if (dateInput) dateInput.onchange = updateSlotAvailability;
+    if (preSlot && slotSelect) slotSelect.value = preSlot;
     updateSlotAvailability();
 
     // Confirm booking
@@ -2929,9 +2173,10 @@ window.MedoraActions = (function() {
       const time = document.getElementById('book-slot-select').value;
       const type = document.getElementById('book-type-select').value;
       const reason = document.getElementById('book-reason-input').value.trim();
+      const consentGiven = document.getElementById('book-consent-checkbox') ? document.getElementById('book-consent-checkbox').checked : false;
 
       if (!patientId || !doctorId || !date || !time) {
-        components.showToast('Please select patient, doctor, date, and an available slot.', 'error');
+        components.showToast('Please fill all mandatory fields.', 'error');
         return;
       }
 
@@ -2961,11 +2206,17 @@ window.MedoraActions = (function() {
           date,
           time,
           type,
-          notes: `${reason || 'Outpatient consultation'} ${extraNotes}`.trim()
+          notes: `${reason} ${extraNotes}`.trim(),
+          consentSigned: consentGiven
         });
 
+        // If consent was recorded, update patient record
+        if (consentGiven) {
+          store.updatePatient(patientId, { consentSigned: true, consentStatus: 'Verified' });
+        }
+
         components.closeModal();
-        components.showToast(`Appointment ${appt.id} confirmed for ${appt.patientName} on ${appt.date} at ${appt.time}!`, 'success');
+        components.showToast(`Appointment ${appt.id} confirmed for ${appt.patientName} at ${appt.time}!`, 'success');
         if (window.MedoraRouter && window.MedoraRouter.refresh) {
           window.MedoraRouter.refresh();
         }
@@ -2981,105 +2232,57 @@ window.MedoraActions = (function() {
     const appt = store.getState().appointments.find(a => a.id === apptId);
     if (!appt) return;
     const patient = store.getState().patients.find(p => p.id === appt.patientId) || {};
-    const billingInfo = store.getConsultationBillingInfo ? store.getConsultationBillingInfo(appt.id) : null;
-    const payStatus = billingInfo ? billingInfo.paymentStatus : 'Pending';
-    const payBadge = payStatus === 'Paid' ? 'badge-success' : (payStatus === 'Partially Paid' ? 'badge-warning' : 'badge-critical');
 
     components.showModal({
       title: `Appointment Details — ${appt.id}`,
       bodyHtml: `
         <div style="display:flex; justify-content:space-between; align-items:center; background:#F5F5F5; padding:12px 14px; border-radius:var(--border-radius); margin-bottom:14px; border:1px solid var(--border-color);">
           <div>
-            <div style="font-size:16px; font-weight:700;">${escapeActionHtml(appt.patientName)}</div>
+            <div style="font-size:16px; font-weight:700;">${appt.patientName}</div>
             <div class="text-mono" style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
-              Hospital ID: ${escapeActionHtml(patient.hospitalPatientId || appt.mrn || 'N/A')} • Medora ID: ${escapeActionHtml(patient.medoraId || 'Pending')} • Phone: ${escapeActionHtml(patient.phone || 'N/A')}
+              MRN: ${appt.mrn || patient.mrn || 'N/A'} • Health ID: ${patient.healthId || 'N/A'} • Phone: ${patient.phone || 'N/A'}
             </div>
           </div>
           <span class="badge ${appt.status === 'Checked-in' || appt.status === 'Confirmed' ? 'badge-success' : (appt.status === 'Cancelled' ? 'badge-critical' : 'badge-neutral')}">
-            ${escapeActionHtml(appt.status)}
+            ${appt.status}
           </span>
         </div>
 
         <div class="form-grid" style="font-size:13px; gap:12px; margin-bottom:14px;">
           <div>
             <span style="color:var(--text-secondary);">Consulting Doctor:</span>
-            <div style="font-weight:600;">${escapeActionHtml(appt.doctorName)}</div>
+            <div style="font-weight:600;">${appt.doctorName}</div>
           </div>
           <div>
             <span style="color:var(--text-secondary);">Department:</span>
-            <div style="font-weight:600;">${escapeActionHtml(appt.department)}</div>
+            <div style="font-weight:600;">${appt.department}</div>
           </div>
           <div>
             <span style="color:var(--text-secondary);">Appointment Date:</span>
-            <div style="font-weight:600;">${escapeActionHtml(appt.date)}</div>
+            <div style="font-weight:600;">${appt.date}</div>
           </div>
           <div>
             <span style="color:var(--text-secondary);">Time Slot:</span>
-            <div style="font-weight:600;">${escapeActionHtml(appt.time)}</div>
+            <div style="font-weight:600;">${appt.time}</div>
           </div>
           <div>
             <span style="color:var(--text-secondary);">Consultation Type:</span>
-            <div style="font-weight:600;">${escapeActionHtml(appt.type)}</div>
+            <div style="font-weight:600;">${appt.type}</div>
           </div>
           <div>
-            <span style="color:var(--text-secondary);">Encounter ID / Facility:</span>
-            <div style="font-weight:600;"><span class="text-mono">${escapeActionHtml(appt.encounterId || 'ENC-' + appt.id)}</span> · ${escapeActionHtml(store.getActiveFacility().name)}</div>
+            <span style="color:var(--text-secondary);">Healthcare Facility:</span>
+            <div style="font-weight:600;">${store.getActiveFacility().name}</div>
           </div>
         </div>
 
-        <!-- Compact Outpatient Consultation Billing & Payment Information -->
-        ${billingInfo ? `
-          <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:var(--border-radius); padding:12px 14px; margin-bottom:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-              <div style="font-size:11.5px; font-weight:700; color:#111111; text-transform:uppercase;">Outpatient Consultation Billing (OPD)</div>
-              <span class="badge ${payBadge}">${escapeActionHtml(payStatus)}</span>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px 12px; font-size:12px; margin-bottom:10px;">
-              <div>
-                <div style="color:var(--text-secondary); font-size:11px;">Consultation Fee</div>
-                <div class="text-mono" style="font-weight:700;">GHS ${billingInfo.consultationFee.toFixed(2)}</div>
-              </div>
-              <div>
-                <div style="color:var(--text-secondary); font-size:11px;">Invoice Reference</div>
-                <div class="text-mono" style="font-weight:600;">${billingInfo.invoiceId || 'Not Generated'}</div>
-              </div>
-              <div>
-                <div style="color:var(--text-secondary); font-size:11px;">Amount Paid / Balance</div>
-                <div class="text-mono" style="font-weight:600;">GHS ${billingInfo.paidAmount.toFixed(2)} / <strong style="color:${billingInfo.outstandingBalance > 0 ? '#B91C1C' : '#15803D'};">GHS ${billingInfo.outstandingBalance.toFixed(2)}</strong></div>
-              </div>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${!billingInfo.invoice ? `
-                <button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openGenerateConsultationBillModal('${appt.id}')">
-                  Generate Consultation Bill
-                </button>
-              ` : `
-                <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewBillModal('${billingInfo.invoice.id}')">
-                  View Bill
-                </button>
-                ${billingInfo.outstandingBalance > 0 ? `
-                  <button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openReceivePaymentModal('${billingInfo.invoice.id}')">
-                    Record Payment
-                  </button>
-                ` : ''}
-                ${billingInfo.paidAmount > 0 ? `
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewReceiptModal('${billingInfo.invoice.id}')">
-                    View Receipt
-                  </button>
-                ` : ''}
-              `}
-            </div>
-          </div>
-        ` : ''}
-
         <div style="background:#FFFFFF; border:1px solid var(--border-color); border-radius:var(--border-radius); padding:10px 12px; margin-bottom:14px;">
           <div style="font-size:11.5px; font-weight:600; color:var(--text-secondary); margin-bottom:4px; text-transform:uppercase;">Intake / Administrative Notes</div>
-          <div style="font-size:13px; color:var(--text-primary);">${escapeActionHtml(appt.notes || 'Routine consultation booked per patient access protocols.')}</div>
+          <div style="font-size:13px; color:var(--text-primary);">${appt.notes || 'Routine consultation booked per patient access protocols.'}</div>
         </div>
       `,
       footerHtml: `
         <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-        ${appt.status !== 'Checked-in' && appt.status !== 'Completed Visit' && appt.status !== 'Cancelled' ? `
+        ${appt.status !== 'Checked-in' && appt.status !== 'Completed Visit' ? `
           <button class="btn btn-primary" onclick="MedoraComponents.closeModal(); MedoraActions.openCheckinModal('${appt.id}');">
             Proceed to Check-in
           </button>
@@ -3335,32 +2538,24 @@ window.MedoraActions = (function() {
 
     const bodyHtml = `
       <div>
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; margin-bottom:14px;">
-          <div style="font-size:11px; text-transform:uppercase; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">Current Appointment Information</div>
-          <div style="font-size:13.5px; font-weight:700;">${escapeActionHtml(appt.patientName)} (<span class="text-mono">${appt.id}</span>)</div>
-          <div style="font-size:12px; color:#444444; margin-top:3px;">
-            Doctor: <strong>${escapeActionHtml(appt.doctorName)}</strong> (${escapeActionHtml(appt.department)}) · Type: ${escapeActionHtml(appt.type || 'Consultation')}
-          </div>
-          <div style="font-size:12px; color:#B45309; margin-top:3px;">
-            Currently Booked Slot: <strong>${appt.date} at ${appt.time}</strong> (will be released upon successful reschedule)
-          </div>
+        <div style="font-size:13px; margin-bottom:14px;">
+          Rescheduling consultation for <strong>${appt.patientName}</strong> (${appt.id}) with <strong>${appt.doctorName}</strong>.
         </div>
-
         <div class="form-grid">
           <div class="form-group">
-            <label class="form-label">New Appointment Date <span class="required">*</span></label>
+            <label class="form-label">New Appointment Date</label>
             <input type="date" class="form-control" id="resched-date" value="${appt.date}" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Select New Available Time Slot <span class="required">*</span></label>
-            <select class="form-control" id="resched-time"></select>
-            <div id="resched-slot-hint" class="form-hint"></div>
+            <label class="form-label">New Time Slot</label>
+            <select class="form-control" id="resched-time">
+              <option value="09:00 AM">09:00 AM</option>
+              <option value="10:00 AM">10:00 AM</option>
+              <option value="11:30 AM">11:30 AM</option>
+              <option value="01:30 PM">01:30 PM</option>
+              <option value="03:00 PM">03:00 PM</option>
+            </select>
           </div>
-        </div>
-
-        <div class="form-group" style="margin-top:8px;">
-          <label class="form-label">Reschedule Reason (Optional)</label>
-          <input type="text" class="form-control" id="resched-reason" placeholder="e.g. Patient requested later time" />
         </div>
       </div>
     `;
@@ -3375,58 +2570,15 @@ window.MedoraActions = (function() {
     components.showModal({
       title: 'Reschedule Appointment',
       bodyHtml,
-      footerHtml,
-      sizeClass: 'modal-lg'
+      footerHtml
     });
 
-    const dateInp = document.getElementById('resched-date');
-    const timeSel = document.getElementById('resched-time');
-    const hintEl = document.getElementById('resched-slot-hint');
-
-    function populateReschedSlots() {
-      const targetDate = dateInp.value;
-      const slots = store.getDoctorSlotsForDate ? store.getDoctorSlotsForDate(appt.doctorId, targetDate) : [];
-      timeSel.innerHTML = slots.map(s => {
-        const isCurrentSame = (targetDate === appt.date && s.time === appt.time);
-        if (isCurrentSame) {
-          return `<option value="${s.time}" disabled>${s.time} — Current Slot</option>`;
-        }
-        if (s.status === 'Booked') {
-          return `<option value="${s.time}" disabled>${s.time} — Booked</option>`;
-        }
-        if (s.status === 'Unavailable') {
-          return `<option value="${s.time}" disabled>${s.time} — Unavailable (${s.reason || 'Blocked'})</option>`;
-        }
-        return `<option value="${s.time}">${s.time} (Available)</option>`;
-      }).join('');
-
-      const firstAvail = Array.from(timeSel.options).find(o => !o.disabled);
-      if (firstAvail) timeSel.value = firstAvail.value;
-      if (hintEl) {
-        const availCount = Array.from(timeSel.options).filter(o => !o.disabled).length;
-        hintEl.textContent = `${availCount} available slots for ${appt.doctorName} on ${targetDate}.`;
-      }
-    }
-
-    dateInp.onchange = populateReschedSlots;
-    populateReschedSlots();
-
     document.getElementById('btn-confirm-resched').onclick = () => {
-      const newDate = dateInp.value;
-      const newTime = timeSel.value;
-      const reason = document.getElementById('resched-reason').value.trim();
-      if (!newDate || !newTime || (timeSel.selectedOptions[0] && timeSel.selectedOptions[0].disabled)) {
-        components.showToast('Please choose an available time slot.', 'error');
-        return;
-      }
-      try {
-        store.rescheduleAppointment(apptId, newDate, newTime, reason);
-        components.closeModal();
-        components.showToast(`Appointment rescheduled to ${newDate} at ${newTime}. Previous slot (${appt.date} ${appt.time}) released.`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
+      const newDate = document.getElementById('resched-date').value;
+      const newTime = document.getElementById('resched-time').value;
+      store.rescheduleAppointment(apptId, newDate, newTime);
+      components.closeModal();
+      components.showToast(`Appointment rescheduled to ${newDate} at ${newTime}`, 'success');
     };
   }
 
@@ -3540,33 +2692,20 @@ window.MedoraActions = (function() {
     };
   }
 
-  // --- 6. REGISTER WALK-IN MODAL (Search Registered Patient + Redirect if Unregistered) ---
-  function openRegisterWalkinModal(preselectedPatientId = null) {
+  // --- 6. REGISTER WALK-IN MODAL ---
+  function openRegisterWalkinModal() {
     const store = window.MedoraStore;
     const patients = store.getFacilityPatients();
     const doctors = store.getFacilityDoctors();
-    const currentTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const bodyHtml = `
       <form id="modal-walkin-form">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span style="font-size:12px; color:#333333;">Search an existing registered patient below. Unregistered walk-in?</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-walkin-register-first">
-            ${icons.get('plus')} Register Patient First &rarr;
-          </button>
-        </div>
-
         <div class="form-group">
-          <label class="form-label">Search Registered Patient</label>
-          <input type="text" class="form-control" id="walkin-patient-search" placeholder="Filter by Name, Hospital ID / MRN, Medora ID, Temp ID or Phone..." />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Select Registered Patient <span class="required">*</span></label>
+          <label class="form-label">Select Patient <span class="required">*</span></label>
           <select class="form-control" id="walkin-patient-select" required>
             ${patients.map(p => `
-              <option value="${p.id}" data-name="${p.name}" ${preselectedPatientId === p.id ? 'selected' : ''}>
-                ${p.name} (${p.hospitalPatientId || p.mrn}) — ${p.medoraId || p.tempPatientId || p.healthId}
+              <option value="${p.id}" data-name="${p.name}">
+                ${p.name} (${p.mrn}) — Health ID: ${p.healthId}
               </option>
             `).join('')}
           </select>
@@ -3581,224 +2720,103 @@ window.MedoraActions = (function() {
               <option value="Orthopedics">Orthopedics</option>
               <option value="Pediatrics">Pediatrics</option>
               <option value="Neurology">Neurology</option>
+              <option value="Gynecology & Obstetrics">Gynecology & Obstetrics</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Assigned Doctor <span class="required">*</span></label>
-            <select class="form-control" id="walkin-doc-select" required>
+            <label class="form-label">Assign Available Doctor</label>
+            <select class="form-control" id="walkin-doc-select">
               ${doctors.map(d => `
-                <option value="${d.id}" data-dept="${d.department}">${d.name} (${d.department})</option>
+                <option value="${d.id}">${d.name} (${d.department})</option>
               `).join('')}
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Arrival Time <span class="required">*</span></label>
-            <input type="text" class="form-control" id="walkin-arrival-time" value="${currentTimeStr}" required />
+            <label class="form-label">Front-Desk Triage Priority <span class="required">*</span></label>
+            <select class="form-control" id="walkin-prio-select">
+              <option value="Routine">Routine Walk-in</option>
+              <option value="Priority">Priority / Urgent Attention</option>
+              <option value="Emergency">Emergency (Immediate Room Placement)</option>
+            </select>
+            <div class="form-hint">Emergency priority reflects an administrative flag, not an automated clinical diagnosis.</div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">Administrative Queue Priority <span class="required">*</span></label>
-            <select class="form-control" id="walkin-prio-select">
-              <option value="Normal">Normal</option>
-              <option value="Priority">Priority</option>
-              <option value="Emergency">Emergency</option>
-            </select>
-            <div class="form-hint">Administrative queue priority only — not clinical triage.</div>
+          <div class="form-group" style="display:flex; flex-direction:column; justify-content:center;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:600;">
+              <input type="checkbox" id="walkin-care-program" />
+              <span>Care Program Walk-in Visit</span>
+            </label>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Visit Reason <span class="required">*</span></label>
-          <input type="text" class="form-control" id="walkin-reason" placeholder="e.g. Fever & fatigue, blood pressure follow-up, acute sprain..." required />
+          <label class="form-label">Administrative Reason for Visit <span class="required">*</span></label>
+          <input type="text" class="form-control" id="walkin-reason" placeholder="e.g. Acute migraine with visual aura, blood pressure spike..." required />
         </div>
-
-        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:500;">
-          <input type="checkbox" id="walkin-care-program" />
-          <span>Care Program Walk-in Visit</span>
-        </label>
       </form>
     `;
 
     const footerHtml = `
       <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
       <button class="btn btn-primary" id="btn-submit-walkin">
-        ${icons.get('check')} Generate Queue Token &amp; Add to Live Queue
+        ${icons.get('check')} Issue Token & Queue Patient
       </button>
     `;
 
     components.showModal({
-      title: 'Walk-in Patient Registration',
+      title: 'Register Front-Desk Walk-in Patient',
       bodyHtml,
       footerHtml,
       sizeClass: 'modal-lg'
     });
 
-    // Redirect unregistered walk-in to Patients & Registration without duplicating the form
-    const regFirstBtn = document.getElementById('btn-walkin-register-first');
-    if (regFirstBtn) {
-      regFirstBtn.onclick = () => {
-        components.closeModal();
-        window.location.hash = '#patients';
-        setTimeout(() => {
-          openRegisterPatientModal({ returnToWalkin: true });
-        }, 120);
-      };
-    }
-
-    // Live search filter on registered patients
-    const searchInp = document.getElementById('walkin-patient-search');
-    const patSel = document.getElementById('walkin-patient-select');
-    if (searchInp && patSel) {
-      searchInp.oninput = (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        const filtered = patients.filter(p =>
-          !q ||
-          (p.name || '').toLowerCase().includes(q) ||
-          (p.mrn || '').toLowerCase().includes(q) ||
-          (p.hospitalPatientId || '').toLowerCase().includes(q) ||
-          (p.medoraId || '').toLowerCase().includes(q) ||
-          (p.tempPatientId || '').toLowerCase().includes(q) ||
-          (p.phone || '').toLowerCase().includes(q)
-        );
-        patSel.innerHTML = filtered.length
-          ? filtered.map(p => `<option value="${p.id}" data-name="${p.name}">${p.name} (${p.hospitalPatientId || p.mrn}) — ${p.medoraId || p.tempPatientId || p.healthId}</option>`).join('')
-          : `<option value="">No matching registered patient — click 'Register Patient First'</option>`;
-      };
-    }
-
-    // Sync department -> matching doctor
-    const deptSel = document.getElementById('walkin-dept-select');
-    const docSel = document.getElementById('walkin-doc-select');
-    if (deptSel && docSel) {
-      deptSel.onchange = () => {
-        const match = doctors.find(d => d.department === deptSel.value);
-        if (match) docSel.value = match.id;
-      };
-    }
-
     document.getElementById('btn-submit-walkin').onclick = () => {
-      const patientId = patSel.value;
-      if (!patientId) {
-        components.showToast('Please select a registered patient or register them first.', 'error');
-        return;
-      }
-      const patientName = patSel.options[patSel.selectedIndex].getAttribute('data-name');
-      const department = deptSel.value;
-      const doctorId = docSel.value;
-      const arrivalTime = document.getElementById('walkin-arrival-time').value.trim();
+      const patientSelect = document.getElementById('walkin-patient-select');
+      const patientId = patientSelect.value;
+      const patientName = patientSelect.options[patientSelect.selectedIndex].getAttribute('data-name');
+      const department = document.getElementById('walkin-dept-select').value;
+      const doctorId = document.getElementById('walkin-doc-select').value;
       const priority = document.getElementById('walkin-prio-select').value;
       const reason = document.getElementById('walkin-reason').value.trim();
       const careProgramWalkin = document.getElementById('walkin-care-program').checked;
 
       if (!reason) {
-        components.showToast('Please enter the visit reason.', 'error');
+        components.showToast('Please state administrative reason for visit.', 'error');
         return;
       }
 
-      try {
-        const walkin = store.registerWalkin({
-          patientId,
-          patientName,
-          department,
-          doctorId,
-          arrivalTime,
-          priority,
-          reason,
-          careProgramWalkin
-        });
+      const walkin = store.registerWalkin({
+        patientId,
+        patientName,
+        department,
+        doctorId,
+        priority,
+        reason,
+        careProgramWalkin
+      });
 
-        components.closeModal();
-        components.showToast(`Queue Token ${walkin.token} generated for ${walkin.patientName} (${walkin.doctorName})!`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-        setTimeout(() => printQueueSlip(walkin.token), 300);
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
+      components.closeModal();
+      components.showToast(`Token ${walkin.token} issued to ${walkin.patientName}!`, 'success');
+
+      // Print queue token slip
+      setTimeout(() => {
+        printQueueSlip(walkin.token);
+      }, 300);
     };
   }
 
-  // --- 6B. GENERATE QUEUE TOKEN MODAL ---
-  function openGenerateTokenModal() {
+  // --- 7. CALL NEXT PATIENT ACTION ---
+  function handleCallNextPatient() {
     const store = window.MedoraStore;
-    const patients = store.getFacilityPatients();
-    const doctors = store.getFacilityDoctors();
-
-    components.showModal({
-      title: 'Generate Queue Token',
-      bodyHtml: `
-        <form id="modal-gen-token-form">
-          <div class="form-group">
-            <label class="form-label">Select Patient <span class="required">*</span></label>
-            <select class="form-control" id="gt-patient-select" required>
-              ${patients.map(p => `<option value="${p.id}">${p.name} (${p.hospitalPatientId || p.mrn})</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Assigned Doctor <span class="required">*</span></label>
-              <select class="form-control" id="gt-doctor-select" required>
-                ${doctors.map(d => `<option value="${d.id}" data-dept="${d.department}">${d.name} (${d.department})</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Administrative Queue Priority</label>
-              <select class="form-control" id="gt-priority-select">
-                <option value="Normal">Normal</option>
-                <option value="Priority">Priority</option>
-                <option value="Emergency">Emergency</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Visit Reason (Optional)</label>
-            <input type="text" class="form-control" id="gt-reason-input" placeholder="e.g. Scheduled check-in, follow-up review..." />
-          </div>
-        </form>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-confirm-gen-token">Generate Unique Token</button>
-      `
-    });
-
-    document.getElementById('btn-confirm-gen-token').onclick = () => {
-      const pId = document.getElementById('gt-patient-select').value;
-      const dSel = document.getElementById('gt-doctor-select');
-      const docId = dSel.value;
-      const dept = dSel.options[dSel.selectedIndex].getAttribute('data-dept');
-      const prio = document.getElementById('gt-priority-select').value;
-      const reason = document.getElementById('gt-reason-input').value.trim();
-
-      try {
-        const entry = store.generateQueueToken({
-          patientId: pId,
-          doctorId: docId,
-          department: dept,
-          priority: prio,
-          reason
-        });
-        components.closeModal();
-        components.showToast(`Unique Queue Token ${entry.token} generated for ${entry.patientName} (${entry.doctorName})!`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
-    };
-  }
-
-  // --- 7. CALL NEXT PATIENT & CALL SPECIFIC PATIENT (Enforces 1 Active Consultation Per Doctor) ---
-  function handleCallNextPatient(doctorId = null) {
-    const store = window.MedoraStore;
-    const res = store.callNextPatient(doctorId);
-    if (!res || !res.called) {
-      components.showToast((res && res.reason) || 'No eligible waiting patients in queue.', 'warning');
+    const next = store.callNextPatient();
+    if (!next) {
+      components.showToast('No eligible waiting patients in queue.', 'warning');
       return;
     }
-    const next = res.called;
-    const room = next.room || 'Consulting Room';
-    components.showToast(`Now Calling: Token ${next.token} (${next.patientName}) to ${room} with ${next.doctorName}!`, 'info');
+    const room = next.room || 'Consulting Room 1';
+    components.showToast(`Now Calling: Token ${next.token} (${next.patientName}) to ${room} with ${next.doctorName || 'Doctor'}!`, 'info');
     if (window.MedoraRouter && window.MedoraRouter.refresh) {
       window.MedoraRouter.refresh();
     }
@@ -3807,263 +2825,255 @@ window.MedoraActions = (function() {
   function callSpecificPatient(token) {
     const store = window.MedoraStore;
     const qItem = store.getState().queue.find(q => q.token === token);
-    const res = store.updateQueueStatus(token, 'Called');
-    if (res && res.blocked) {
-      components.showToast(res.error, 'warning');
-      return;
-    }
     const docName = qItem ? qItem.doctorName : 'Attending Physician';
-    const room = (qItem && qItem.room) ? qItem.room : 'Consulting Room';
+    const room = (qItem && qItem.room) ? qItem.room : 'Consulting Room 1';
+    store.updateQueueStatus(token, 'Serving');
     components.showToast(`Now Calling: Token ${token} (${qItem ? qItem.patientName : 'Patient'}) to ${room} with ${docName}!`, 'info');
     if (window.MedoraRouter && window.MedoraRouter.refresh) {
       window.MedoraRouter.refresh();
     }
   }
 
-  // --- 8. ADMISSIONS, BED ALLOCATION, TRANSFER & DISCHARGE MODALS ---
-  function updateBedStatusAction(wardName, bedNumber, newStatus) {
-    const store = window.MedoraStore;
-    try {
-      store.updateBedStatus(wardName, bedNumber, newStatus);
-      components.showToast(`Bed ${bedNumber} (${wardName}) status updated to ${newStatus}.`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-    } catch (err) {
-      components.showToast(err.message, 'error');
-    }
-  }
-
-  function openCreateAdmissionModal(isEmergency = false, prePatientId = null, preBedValue = null) {
+  // --- 8. ADMISSIONS MODAL ---
+  function openCreateAdmissionModal(isEmergency = false) {
     const store = window.MedoraStore;
     const patients = store.getFacilityPatients();
     const doctors = store.getFacilityDoctors();
-    const wards = store.getFacilityWardsData ? store.getFacilityWardsData() : [];
-    const now = new Date();
-    const defaultDateTime = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    const departments = store.getFacilityDepartments ? store.getFacilityDepartments() : [];
+    const wards = store.getState().wardsData || [];
 
-    const availableBeds = [];
+    let availableBedsHtml = '';
     wards.forEach(w => {
       const wName = w.wardName || w.name;
-      (w.beds || []).forEach(b => {
+      const beds = w.beds || [];
+      beds.forEach(b => {
         if (b.status === 'Available') {
-          availableBeds.push({
-            value: `${wName}|${b.room || 'Room 1'}|${b.bed}`,
-            ward: wName,
-            category: b.category || w.category || 'General Ward',
-            room: b.room || 'Room 1',
-            bed: b.bed,
-            dailyRate: parseFloat(b.dailyRate) || parseFloat(w.dailyRate) || 180.00
-          });
+          availableBedsHtml += `<option value="${wName}|${b.room || 'Room 1'}|${b.bed}">${wName} — ${b.room || 'Room 1'} (${b.bed})</option>`;
         }
       });
     });
 
+    if (!availableBedsHtml) {
+      availableBedsHtml = `
+        <option value="Ward A — Male Medical/Surgical|Room 1|Bed 5">Ward A — Male Medical/Surgical — Room 1 (Bed 5)</option>
+        <option value="Ward B — Female Medical/Surgical|Room 2|Bed 3">Ward B — Female Medical/Surgical — Room 2 (Bed 3)</option>
+        <option value="Ward C — Acute Observation|Room 1|Bed 2">Ward C — Acute Observation — Room 1 (Bed 2)</option>
+      `;
+    }
+
     const bodyHtml = `
       <form id="modal-admission-form">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; color:#333333;">
-          <strong>Administrative Admission Record:</strong> Record admission details based on the authorized clinical admission decision. Only <strong>Available</strong> beds are selectable to prevent double allocation.
-        </div>
-
-        <div class="form-grid" style="margin-bottom:12px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Admission Type <span class="required">*</span></label>
-            <select class="form-control" id="adm-type-select" required>
-              <option value="Planned" ${!isEmergency ? 'selected' : ''}>Planned Admission</option>
-              <option value="Emergency" ${isEmergency ? 'selected' : ''}>Emergency Admission</option>
-            </select>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Admission Date &amp; Time <span class="required">*</span></label>
-            <input type="text" class="form-control" id="adm-datetime-input" value="${defaultDateTime}" required />
-          </div>
-        </div>
-
-        <!-- Patient Source Mode -->
-        <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <label class="form-label" style="margin-bottom:0;">Patient Selection (Registered or Temporary Emergency ID)</label>
+        <!-- Admission Mode -->
+        <div style="background:#F5F5F5; padding:12px 14px; border-radius:var(--border-radius); border:1px solid #DDDDDD; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:600; font-size:12.5px;">Admission Intake Mode</span>
             <label style="display:flex; align-items:center; gap:6px; font-size:12px; cursor:pointer; font-weight:600;">
-              <input type="checkbox" id="adm-quick-temp-toggle" />
-              <span>Create New Unidentified Emergency Temp ID on Admission</span>
+              <input type="checkbox" id="adm-emergency-toggle" ${isEmergency ? 'checked' : ''} />
+              <span>Rapid Emergency / Unconscious Patient Intake</span>
             </label>
           </div>
+        </div>
 
-          <div id="adm-existing-patient-wrap">
-            <select class="form-control" id="adm-patient-select">
-              ${patients.map(p => `
-                <option value="${p.id}" data-name="${p.name}" data-temp="${p.isTemporary ? '1' : '0'}" ${prePatientId === p.id ? 'selected' : ''}>
-                  ${p.name} (${p.hospitalPatientId || p.mrn}) ${p.isTemporary ? '[Temporary Emergency ID]' : (p.medoraId ? '— ' + p.medoraId : '')}
+        <!-- Patient Selection with MRN and Health ID -->
+        <div class="form-group" id="adm-standard-patient-group">
+          <label class="form-label">Select Patient <span class="required">*</span></label>
+          <select class="form-control" id="adm-patient-select" required>
+            ${patients.map(p => {
+              const enrolledProg = (store.getState().carePrograms || []).find(cp => cp.patientId === p.id && cp.status === 'Active');
+              const progName = enrolledProg ? enrolledProg.programName : (p.careProgram || 'None');
+              const emerContact = p.emergencyContact || 'Verified Next of Kin (+233 24 555 2195)';
+              return `
+                <option value="${p.id}" data-name="${p.name}" data-mrn="${p.mrn}" data-phone="${p.phone}" data-careprog="${progName}" data-emergency="${emerContact}">
+                  ${p.name} (${p.mrn}) — Health ID: ${p.healthId || 'MID-PENDING'} ${progName !== 'None' ? `[${progName}]` : ''}
                 </option>
-              `).join('')}
-            </select>
-          </div>
+              `;
+            }).join('')}
+          </select>
+        </div>
 
-          <div id="adm-quick-temp-wrap" style="display:none; margin-top:8px;">
-            <div class="form-grid">
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label">Temporary Patient Label (Optional)</label>
-                <input type="text" class="form-control" id="adm-temp-name" placeholder="Leave blank for 'Unknown Emergency Patient'" />
-              </div>
-              <div class="form-group" style="margin-bottom:0;">
-                <label class="form-label">Emergency Reason (Optional)</label>
-                <input type="text" class="form-control" id="adm-temp-reason" placeholder="e.g. Trauma / Unconscious emergency arrival" />
-              </div>
+        <div id="adm-patient-context-card" style="background:#F9FAFB; border:1px solid var(--border-color); border-radius:6px; padding:10px 12px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-size:12px; color:var(--text-secondary);">
+              Care Program Enrollment Status: <strong id="adm-careprog-display" style="color:var(--text-primary);">None</strong>
             </div>
-            <div class="form-hint">Auto-generates unique <span class="text-mono">${store.generateNextTempPatientId ? store.generateNextTempPatientId() : 'TEMP-2026-xxx'}</span> with Pending Verification status. No personal details required!</div>
+            <span class="badge badge-info" id="adm-careprog-badge" style="display:none; font-size:10px;">Enrolled</span>
           </div>
+        </div>
+
+        <div class="form-group" id="adm-emergency-patient-group" style="display:none;">
+          <label class="form-label">Emergency Patient Identifier <span class="required">*</span></label>
+          <input type="text" class="form-control" id="adm-emergency-patient-name" value="Emergency Triage Patient (Unconscious)" />
+          <div class="form-hint">Rapid emergency admission allocates bed immediately. Full demographic file can be linked once patient stabilizes.</div>
         </div>
 
         <div class="form-grid">
           <div class="form-group">
-            <label class="form-label">Admitting Doctor <span class="required">*</span></label>
-            <select class="form-control" id="adm-doctor-select" required>
-              ${doctors.map(d => `<option value="${d.id}" data-dept="${d.department}">${d.name} (${d.department})</option>`).join('')}
+            <label class="form-label">Admission Category <span class="required">*</span></label>
+            <select class="form-control" id="adm-type-select" required>
+              <option value="Planned Inpatient Admission">Planned Inpatient Admission</option>
+              <option value="Emergency & Acute Observation" ${isEmergency ? 'selected' : ''}>Emergency & Acute Observation</option>
+              <option value="Elective Surgical Inpatient">Elective Surgical Inpatient</option>
+              <option value="Day Care Observation">Day Care Observation</option>
+              <option value="Care Program Maternal / Chronic Admission">Care Program Maternal / Chronic Admission</option>
+              <option value="Inter-Facility Transfer">Inter-Facility Transfer</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Department <span class="required">*</span></label>
-            <input type="text" class="form-control" id="adm-dept-input" value="${doctors[0] ? doctors[0].department : 'General Medicine'}" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Ward / Room Category Filter</label>
-            <select class="form-control" id="adm-ward-category-filter">
-              <option value="all">All Categories</option>
-              <option value="General Ward">General Ward (GHS 180/day)</option>
-              <option value="Semi-Private Rooms">Semi-Private Rooms (GHS 320/day)</option>
-              <option value="Private Rooms">Private Rooms (GHS 550/day)</option>
-              <option value="Emergency / Observation">Emergency / Observation (GHS 280/day)</option>
+            <label class="form-label">Admitting Department <span class="required">*</span></label>
+            <select class="form-control" id="adm-dept-select">
+              <option value="Internal Medicine">Internal Medicine</option>
+              <option value="Surgery">General Surgery</option>
+              <option value="Emergency & Trauma">Emergency & Trauma</option>
+              <option value="Pediatrics">Pediatrics</option>
+              <option value="Obstetrics & Gynecology">Obstetrics & Gynecology</option>
+              <option value="Cardiology">Cardiology</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Available Bed Allocation <span class="required">*</span></label>
+            <label class="form-label">Attending / Admitting Doctor</label>
+            <select class="form-control" id="adm-doctor-select">
+              ${doctors.map(d => `
+                <option value="${d.id}">${d.name} (${d.department})</option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Available Ward & Bed Allocation <span class="required">*</span></label>
             <select class="form-control" id="adm-bed-select" required>
-              ${availableBeds.length
-                ? availableBeds.map(b => `<option value="${b.value}" data-cat="${b.category}" ${preBedValue === b.value ? 'selected' : ''}>${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-                : `<option value="">No available beds — release or clean a bed first</option>`}
+              ${availableBedsHtml}
             </select>
-            <div class="form-hint">Daily rates are read-only (configured by Facility Administrator).</div>
+            <div class="form-hint">Only unoccupied, sanitized beds are displayed.</div>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Expected Admission Duration</label>
+            <label class="form-label">Expected Duration of Stay</label>
             <select class="form-control" id="adm-duration-select">
               <option value="24 Hours (Observation)">24 Hours (Observation)</option>
-              <option value="2–3 Days" selected>2–3 Days</option>
+              <option value="2–3 Days">2–3 Days</option>
               <option value="4–7 Days">4–7 Days</option>
-              <option value="Extended Stay (>1 Week)">Extended Stay (&gt;1 Week)</option>
+              <option value="Extended Stay (&gt;1 Week)">Extended Stay (>1 Week)</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Guardian / Emergency Contact <span id="adm-guardian-opt" style="font-weight:400; color:var(--text-muted);">(Optional for Emergency)</span></label>
-            <input type="text" class="form-control" id="adm-guardian" placeholder="Name, relationship & phone (if available)" />
+            <label class="form-label">Designated Legal Guardian / Emergency Contact <span class="required">*</span></label>
+            <input type="text" class="form-control" id="adm-guardian" placeholder="e.g. Eleanor Vance (Spouse) - +233 24 555 2195" value="Eleanor Vance (Spouse) - +233 24 555 2195" required />
           </div>
-        </div>
 
-        <div class="form-group">
-          <label class="form-label">Administrative Notes (Optional)</label>
-          <textarea class="form-control" id="adm-notes" rows="2" placeholder="Optional administrative admission notes..."></textarea>
+          <div class="form-group" style="display:flex; flex-direction:column; justify-content:center;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; font-weight:600; margin-top:20px;">
+              <input type="checkbox" id="adm-emergency-verified" checked style="width:16px; height:16px;" />
+              <span>Emergency Contact Verified at Front Desk</span>
+            </label>
+            <div class="form-hint" style="margin-left:24px;">Phone reachability and next-of-kin relationship confirmed.</div>
+          </div>
         </div>
       </form>
     `;
 
+    const footerHtml = `
+      <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="btn-confirm-admission">
+        ${icons.get('check')} Create Admission & Assign Bed
+      </button>
+    `;
+
     components.showModal({
-      title: isEmergency ? 'Emergency Inpatient Admission & Bed Allocation' : 'Add Inpatient Admission & Bed Allocation',
+      title: 'Inpatient Admission Request & Bed Assignment',
       bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-confirm-admission">
-          ${icons.get('check')} Confirm Admission &amp; Allocate Bed
-        </button>
-      `,
+      footerHtml,
       sizeClass: 'modal-lg'
     });
 
-    const docSel = document.getElementById('adm-doctor-select');
-    const deptInp = document.getElementById('adm-dept-input');
-    const catFilter = document.getElementById('adm-ward-category-filter');
-    const bedSel = document.getElementById('adm-bed-select');
-    const quickTempChk = document.getElementById('adm-quick-temp-toggle');
-    const existWrap = document.getElementById('adm-existing-patient-wrap');
-    const tempWrap = document.getElementById('adm-quick-temp-wrap');
-    const typeSel = document.getElementById('adm-type-select');
+    const emerToggle = document.getElementById('adm-emergency-toggle');
+    const stdGrp = document.getElementById('adm-standard-patient-group');
+    const emerGrp = document.getElementById('adm-emergency-patient-group');
+    const typeSelect = document.getElementById('adm-type-select');
+    const patSelect = document.getElementById('adm-patient-select');
 
-    if (docSel && deptInp) {
-      docSel.onchange = () => {
-        const opt = docSel.options[docSel.selectedIndex];
-        if (opt) deptInp.value = opt.getAttribute('data-dept') || 'General Medicine';
-      };
+    function updatePatientAdmissionContext() {
+      if (!patSelect || patSelect.selectedIndex < 0) return;
+      const opt = patSelect.options[patSelect.selectedIndex];
+      const careProg = opt.getAttribute('data-careprog') || 'None';
+      const emerContact = opt.getAttribute('data-emergency') || 'Verified Next of Kin';
+      const cpDisplay = document.getElementById('adm-careprog-display');
+      const cpBadge = document.getElementById('adm-careprog-badge');
+      const guardianInput = document.getElementById('adm-guardian');
+      if (cpDisplay) cpDisplay.textContent = careProg !== 'None' ? careProg : 'Standard Inpatient (Not Enrolled)';
+      if (cpBadge) cpBadge.style.display = careProg !== 'None' ? 'inline-flex' : 'none';
+      if (guardianInput && !guardianInput.dataset.userEdited) guardianInput.value = emerContact;
     }
 
-    if (catFilter && bedSel) {
-      catFilter.onchange = () => {
-        const chosenCat = catFilter.value;
-        const filtered = availableBeds.filter(b => chosenCat === 'all' || b.category === chosenCat);
-        bedSel.innerHTML = filtered.length
-          ? filtered.map(b => `<option value="${b.value}" data-cat="${b.category}">${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-          : `<option value="">No available beds in ${chosenCat}</option>`;
-      };
+    if (patSelect) {
+      patSelect.onchange = updatePatientAdmissionContext;
+      updatePatientAdmissionContext();
     }
 
-    if (quickTempChk) {
-      quickTempChk.onchange = () => {
-        const isNewTemp = quickTempChk.checked;
-        existWrap.style.display = isNewTemp ? 'none' : 'block';
-        tempWrap.style.display = isNewTemp ? 'block' : 'none';
-        if (isNewTemp && typeSel) typeSel.value = 'Emergency';
+    const guardianInputEl = document.getElementById('adm-guardian');
+    if (guardianInputEl) {
+      guardianInputEl.oninput = () => { guardianInputEl.dataset.userEdited = 'true'; };
+    }
+
+    if (emerToggle) {
+      emerToggle.onchange = () => {
+        const isEm = emerToggle.checked;
+        if (stdGrp) stdGrp.style.display = isEm ? 'none' : 'block';
+        if (emerGrp) emerGrp.style.display = isEm ? 'block' : 'none';
+        const ctxCard = document.getElementById('adm-patient-context-card');
+        if (ctxCard) ctxCard.style.display = isEm ? 'none' : 'block';
+        if (typeSelect && isEm) typeSelect.value = 'Emergency & Acute Observation';
       };
+      if (isEmergency) emerToggle.dispatchEvent(new Event('change'));
     }
 
     document.getElementById('btn-confirm-admission').onclick = () => {
-      const bedValRaw = bedSel.value;
-      if (!bedValRaw || !bedValRaw.includes('|')) {
-        components.showToast('Please select an Available bed to allocate.', 'error');
-        return;
-      }
+      const isEm = emerToggle ? emerToggle.checked : false;
+      let patientId, patientName, careProgram;
 
-      let patientId, patientName, isTemporary = false;
-      if (quickTempChk && quickTempChk.checked) {
-        const createdTemp = store.registerEmergencyPatient({
-          name: document.getElementById('adm-temp-name').value,
-          reason: document.getElementById('adm-temp-reason').value || 'Emergency Inpatient Admission'
-        });
-        patientId = createdTemp.id;
-        patientName = createdTemp.name;
-        isTemporary = true;
+      if (isEm) {
+        patientId = 'P-EMER-' + Math.floor(100 + Math.random() * 900);
+        patientName = (document.getElementById('adm-emergency-patient-name') ? document.getElementById('adm-emergency-patient-name').value.trim() : 'Emergency Triage Patient') || 'Emergency Triage Patient';
+        careProgram = 'Emergency Intake';
       } else {
-        const patSel = document.getElementById('adm-patient-select');
-        const opt = patSel.options[patSel.selectedIndex];
-        patientId = patSel.value;
+        const patientSelect = document.getElementById('adm-patient-select');
+        patientId = patientSelect.value;
+        const opt = patientSelect.options[patientSelect.selectedIndex];
         patientName = opt.getAttribute('data-name');
-        isTemporary = opt.getAttribute('data-temp') === '1';
+        careProgram = opt.getAttribute('data-careprog') || 'None';
       }
 
-      const bedParts = bedValRaw.split('|');
-      const docOpt = docSel.options[docSel.selectedIndex];
+      const type = document.getElementById('adm-type-select').value;
+      const bedValRaw = document.getElementById('adm-bed-select').value;
+      const bedVal = bedValRaw.includes('|') ? bedValRaw.split('|') : ['Ward A — Male Medical/Surgical', 'Room 1', bedValRaw];
+      const guardian = document.getElementById('adm-guardian').value;
+      const emergencyContactVerified = document.getElementById('adm-emergency-verified') ? document.getElementById('adm-emergency-verified').checked : true;
+      const doctorSelect = document.getElementById('adm-doctor-select');
+      const doctorName = doctorSelect ? doctorSelect.options[doctorSelect.selectedIndex].text : 'Attending Physician';
 
       try {
         const newAdm = store.createAdmissionRequest({
           patientId,
           patientName,
-          isTemporary,
-          type: typeSel.value,
-          admissionDateTime: document.getElementById('adm-datetime-input').value.trim(),
-          doctorId: docSel.value,
-          doctorName: docOpt ? docOpt.text.split(' (')[0] : 'Attending Physician',
-          department: deptInp.value.trim(),
-          ward: bedParts[0],
-          room: bedParts[1],
-          bed: bedParts[2],
-          expectedDuration: document.getElementById('adm-duration-select').value,
-          guardian: document.getElementById('adm-guardian').value.trim(),
-          notes: document.getElementById('adm-notes').value.trim()
+          type,
+          ward: bedVal[0],
+          room: bedVal[1],
+          bed: bedVal[2],
+          guardian: guardian || 'Admitted via Front Desk',
+          careProgram,
+          emergencyContactVerified,
+          doctorName
         });
-
         components.closeModal();
-        components.showToast(`Admission ${newAdm.id} confirmed! Bed ${newAdm.bed} (${newAdm.ward}) allocated to ${newAdm.patientName}.`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
+        components.showToast(`Admission ${newAdm.id} confirmed! ${bedVal[2]} in ${bedVal[0]} allocated to ${patientName}.`, 'success');
+
+        if (window.MedoraRouter && window.MedoraRouter.refresh) {
+          window.MedoraRouter.refresh();
+        }
+
+        printAdmissionSlip(newAdm.id);
       } catch (err) {
         components.showToast(err.message, 'error');
       }
@@ -4075,1612 +3085,70 @@ window.MedoraActions = (function() {
     const adm = store.getState().admissions.find(a => a.id === admissionId);
     if (!adm) return;
 
-    const wards = store.getFacilityWardsData ? store.getFacilityWardsData() : [];
-    const now = new Date();
-    const defaultTransferStamp = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-    const availableBeds = [];
+    const wards = store.getState().wardsData;
+    let availableBedsHtml = '';
     wards.forEach(w => {
-      const wName = w.wardName || w.name;
-      (w.beds || []).forEach(b => {
+      w.beds.forEach(b => {
         if (b.status === 'Available') {
-          availableBeds.push({
-            value: `${wName}|${b.room || 'Room 1'}|${b.bed}`,
-            ward: wName,
-            category: b.category || w.category || 'General Ward',
-            room: b.room || 'Room 1',
-            bed: b.bed,
-            dailyRate: parseFloat(b.dailyRate) || parseFloat(w.dailyRate) || 180.00
-          });
+          availableBedsHtml += `<option value="${w.wardName}|${b.room}|${b.bed}">${w.wardName} — ${b.room} (${b.bed})</option>`;
         }
       });
     });
 
     const bodyHtml = `
-      <form id="modal-transfer-bed-form">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; margin-bottom:14px;">
-          <div style="font-weight:700; font-size:13.5px;">${escapeActionHtml(adm.patientName)} (<span class="text-mono">${adm.id}</span>)</div>
-          <div style="font-size:12px; color:#444444; margin-top:4px;">
-            Current Ward: <strong>${escapeActionHtml(adm.ward)}</strong> · Current Bed: <strong class="text-mono">${escapeActionHtml(adm.bed)}</strong> (${escapeActionHtml(adm.wardCategory || 'General Ward')})
-          </div>
-          <div style="font-size:11px; color:var(--text-secondary); margin-top:4px;">
-            Previous bed will be marked <strong>Cleaning</strong> for housekeeping turnover, transfer history will be preserved, and separate daily bed occupancy rates will be reflected in Inpatient Billing.
-          </div>
+      <div>
+        <div style="font-size:13px; margin-bottom:12px;">
+          Transferring <strong>${adm.patientName}</strong> (${adm.id}) from current location: <strong>${adm.ward} / ${adm.bed}</strong>.
         </div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Destination Ward / Category Filter</label>
-            <select class="form-control" id="trf-ward-filter">
-              <option value="all">All Available Wards</option>
-              <option value="General Ward">General Ward (GHS 180/day)</option>
-              <option value="Semi-Private Rooms">Semi-Private Rooms (GHS 320/day)</option>
-              <option value="Private Rooms">Private Rooms (GHS 550/day)</option>
-              <option value="Emergency / Observation">Emergency / Observation (GHS 280/day)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Destination Available Bed <span class="required">*</span></label>
-            <select class="form-control" id="transfer-bed-select" required>
-              ${availableBeds.length
-                ? availableBeds.map(b => `<option value="${b.value}">${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-                : `<option value="">No available beds currently open</option>`}
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Transfer Date &amp; Time <span class="required">*</span></label>
-            <input type="text" class="form-control" id="trf-datetime" value="${defaultTransferStamp}" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Transfer Reason <span class="required">*</span></label>
-            <input type="text" class="form-control" id="trf-reason" placeholder="e.g. Patient/family upgrade to Private Room, step-down care..." required />
-          </div>
+        <div class="form-group">
+          <label class="form-label">Select Destination Ward & Bed <span class="required">*</span></label>
+          <select class="form-control" id="transfer-bed-select">
+            ${availableBedsHtml}
+          </select>
         </div>
-      </form>
+      </div>
+    `;
+
+    const footerHtml = `
+      <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="btn-confirm-transfer">
+        ${icons.get('arrowRight')} Complete Bed Transfer
+      </button>
     `;
 
     components.showModal({
-      title: `Record Patient Ward / Bed Transfer — ${adm.id}`,
+      title: 'Patient Inpatient Bed Transfer',
       bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-confirm-transfer">
-          ${icons.get('arrowRight')} Confirm Transfer
-        </button>
-      `,
-      sizeClass: 'modal-lg'
+      footerHtml
     });
-
-    const wfSel = document.getElementById('trf-ward-filter');
-    const bedSel = document.getElementById('transfer-bed-select');
-    if (wfSel && bedSel) {
-      wfSel.onchange = () => {
-        const chosen = wfSel.value;
-        const filtered = availableBeds.filter(b => chosen === 'all' || b.category === chosen);
-        bedSel.innerHTML = filtered.length
-          ? filtered.map(b => `<option value="${b.value}">${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-          : `<option value="">No available beds in ${chosen}</option>`;
-      };
-    }
 
     document.getElementById('btn-confirm-transfer').onclick = () => {
-      const raw = bedSel.value;
-      const reason = document.getElementById('trf-reason').value.trim();
-      const dt = document.getElementById('trf-datetime').value.trim();
-      if (!raw || !raw.includes('|')) {
-        components.showToast('Please select an Available destination bed.', 'error');
-        return;
-      }
-      if (!reason) {
-        components.showToast('Please enter the transfer reason.', 'error');
-        return;
-      }
-      const parts = raw.split('|');
-      try {
-        store.transferBed(admissionId, parts[0], parts[1], parts[2], reason, dt);
-        components.closeModal();
-        components.showToast(`${adm.patientName} transferred to ${parts[0]} (${parts[2]}). Previous bed set to Cleaning and inpatient billing updated.`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
+      const bedVal = document.getElementById('transfer-bed-select').value.split('|');
+      store.transferBed(admissionId, bedVal[0], bedVal[1], bedVal[2]);
+      components.closeModal();
+      components.showToast(`Patient successfully transferred to ${bedVal[0]} — ${bedVal[2]}!`, 'success');
     };
-  }
-
-  // --- 8A. CONNECTED DOCTOR PORTAL ADMISSION, TRANSFER & DISCHARGE COORDINATION MODALS ---
-  function openProcessAdmissionRequestModal(requestId) {
-    const store = window.MedoraStore;
-    const req = (store.getFacilityAdmissionRequests ? store.getFacilityAdmissionRequests() : []).find(r => r.id === requestId);
-    if (!req) {
-      components.showToast('Admission request record not found.', 'error');
-      return;
-    }
-    if (req.status !== 'Pending') {
-      components.showToast(`Admission request ${req.id} has already been processed (${req.status}).`, 'info');
-      return;
-    }
-
-    const patient = (store.getState().patients || []).find(p => p.id === req.patientId || p.mrn === req.mrn);
-    const wards = store.getFacilityWardsData ? store.getFacilityWardsData() : [];
-    const now = new Date();
-    const defaultDateTime = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-    const availableBeds = [];
-    wards.forEach(w => {
-      const wName = w.wardName || w.name;
-      (w.beds || []).forEach(b => {
-        if (b.status === 'Available') {
-          availableBeds.push({
-            value: `${wName}|${b.room || 'Room 1'}|${b.bed}`,
-            ward: wName,
-            category: b.category || w.category || 'General Ward',
-            room: b.room || 'Room 1',
-            bed: b.bed,
-            dailyRate: parseFloat(b.dailyRate) || parseFloat(w.dailyRate) || 180.00
-          });
-        }
-      });
-    });
-
-    const recCat = req.recommendedWardCategory || 'all';
-    const hasRecCatBeds = recCat !== 'all' && availableBeds.some(b => b.category === recCat);
-    const initialCat = hasRecCatBeds ? recCat : 'all';
-    const initialBeds = availableBeds.filter(b => initialCat === 'all' || b.category === initialCat);
-    const defaultGuardian = patient
-      ? (patient.guardianName
-          ? `${patient.guardianName} (${patient.guardianRelationship || 'Guardian'} - ${patient.guardianPhone || 'N/A'})`
-          : (patient.emergencyContact ? `${patient.emergencyContact.name || ''} (${patient.emergencyContact.relationship || 'Emergency Contact'} - ${patient.emergencyContact.phone || 'N/A'})` : ''))
-      : '';
-
-    const bodyHtml = `
-      <form id="modal-process-adm-req-form">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">
-            <div>
-              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Doctor Portal Admission Request (Read-Only Clinical Order)</div>
-              <div style="font-size:14px; font-weight:700; margin-top:2px;">
-                ${escapeActionHtml(req.patientName)}
-                <span class="text-mono" style="font-size:12px; font-weight:600; color:var(--text-secondary);">(${escapeActionHtml(req.hospitalPatientId || req.mrn)})</span>
-              </div>
-            </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <span class="badge ${req.admissionType === 'Emergency' ? 'badge-critical' : 'badge-neutral'}">${escapeActionHtml(req.admissionType)}</span>
-              <span class="badge badge-warning">${escapeActionHtml(req.status)}</span>
-            </div>
-          </div>
-
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font-size:12px; border-top:1px solid #E5E5E5; padding-top:8px;">
-            <div><span style="color:var(--text-secondary);">Request ID:</span> <strong class="text-mono">${escapeActionHtml(req.id)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Request Date/Time:</span> <strong>${escapeActionHtml(req.requestDateTime)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Universal Medora ID:</span> <strong class="text-mono">${escapeActionHtml(req.medoraId || (patient && patient.medoraId) || 'Not Linked')}</strong></div>
-            <div><span style="color:var(--text-secondary);">Requesting Doctor:</span> <strong>${escapeActionHtml(req.requestingDoctorName || req.requestingDoctor || 'Attending Doctor')}</strong> (${escapeActionHtml(req.department)})</div>
-            <div><span style="color:var(--text-secondary);">Recommended Ward:</span> <strong>${escapeActionHtml(req.recommendedWard)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Expected Stay:</span> <strong>${escapeActionHtml(req.expectedDuration || req.expectedStay || '2–3 Days')}</strong></div>
-          </div>
-          <div style="font-size:12px; margin-top:8px; padding-top:8px; border-top:1px solid #E5E5E5;">
-            <span style="color:var(--text-secondary);">Clinical Reason for Admission:</span>
-            <div style="font-weight:600; color:#111111; margin-top:2px;">${escapeActionHtml(req.clinicalReason)}</div>
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Ward / Room Category Filter</label>
-            <select class="form-control" id="proc-adm-cat-filter">
-              <option value="all" ${initialCat === 'all' ? 'selected' : ''}>All Available Categories</option>
-              <option value="General Ward" ${initialCat === 'General Ward' ? 'selected' : ''}>General Ward (GHS 180/day)</option>
-              <option value="Semi-Private Rooms" ${initialCat === 'Semi-Private Rooms' ? 'selected' : ''}>Semi-Private Rooms (GHS 320/day)</option>
-              <option value="Private Rooms" ${initialCat === 'Private Rooms' ? 'selected' : ''}>Private Rooms (GHS 550/day)</option>
-              <option value="Emergency / Observation" ${initialCat === 'Emergency / Observation' ? 'selected' : ''}>Emergency / Observation (GHS 280/day)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Select Available Bed <span class="required">*</span></label>
-            <select class="form-control" id="proc-adm-bed-select" required>
-              ${initialBeds.length
-                ? initialBeds.map(b => `<option value="${b.value}">${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-                : `<option value="">No available beds in selected category</option>`}
-            </select>
-            <div class="form-hint">Only <strong>Available</strong> beds are selectable to prevent double allocation. Daily rates are read-only.</div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Admission Date &amp; Time <span class="required">*</span></label>
-            <input type="text" class="form-control" id="proc-adm-datetime" value="${defaultDateTime}" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Expected Stay Duration</label>
-            <input type="text" class="form-control" id="proc-adm-duration" value="${escapeActionHtml(req.expectedDuration || req.expectedStay || '2–3 Days')}" />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Guardian / Emergency Contact</label>
-          <input type="text" class="form-control" id="proc-adm-guardian" value="${escapeActionHtml(defaultGuardian)}" placeholder="Name, relationship & phone (if available)" />
-        </div>
-
-        <div class="form-group" style="margin-bottom:0;">
-          <label class="form-label">Administrative Admission Notes (Optional)</label>
-          <textarea class="form-control" id="proc-adm-notes" rows="2" placeholder="Optional front-desk administrative notes...">${escapeActionHtml(req.clinicalNotes || '')}</textarea>
-        </div>
-      </form>
-    `;
-
-    components.showModal({
-      title: `Process Doctor Admission Request — ${req.id}`,
-      bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-confirm-proc-adm-req">
-          ${icons.get('check')} Confirm Admission &amp; Assign Bed
-        </button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    const catSel = document.getElementById('proc-adm-cat-filter');
-    const bedSel = document.getElementById('proc-adm-bed-select');
-    if (catSel && bedSel) {
-      catSel.onchange = () => {
-        const chosen = catSel.value;
-        const filtered = availableBeds.filter(b => chosen === 'all' || b.category === chosen);
-        bedSel.innerHTML = filtered.length
-          ? filtered.map(b => `<option value="${b.value}">${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-          : `<option value="">No available beds in ${chosen}</option>`;
-      };
-    }
-
-    document.getElementById('btn-confirm-proc-adm-req').onclick = () => {
-      const rawBed = bedSel ? bedSel.value : '';
-      if (!rawBed || !rawBed.includes('|')) {
-        components.showToast('Please select an Available bed to allocate.', 'error');
-        return;
-      }
-      const parts = rawBed.split('|');
-      try {
-        const result = store.processAdmissionRequest(req.id, {
-          ward: parts[0],
-          room: parts[1],
-          bed: parts[2],
-          admissionDateTime: document.getElementById('proc-adm-datetime').value.trim(),
-          expectedDuration: document.getElementById('proc-adm-duration').value.trim() || req.expectedDuration || req.expectedStay,
-          guardian: document.getElementById('proc-adm-guardian').value.trim(),
-          notes: document.getElementById('proc-adm-notes').value.trim()
-        });
-        components.closeModal();
-        components.showToast(`Request ${req.id} admitted as ${result.admission.id}. Bed ${parts[2]} (${parts[0]}) assigned and shared record updated.`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
-    };
-  }
-
-  function openProcessTransferRequestModal(transferReqId) {
-    const store = window.MedoraStore;
-    const req = (store.getFacilityTransferRequests ? store.getFacilityTransferRequests() : []).find(r => r.id === transferReqId);
-    if (!req) {
-      components.showToast('Transfer request not found.', 'error');
-      return;
-    }
-    if (req.status !== 'Pending') {
-      components.showToast(`Transfer request ${req.id} is already ${req.status}.`, 'info');
-      return;
-    }
-
-    const adm = (store.getState().admissions || []).find(a => a.id === req.admissionId);
-    if (!adm) {
-      components.showToast(`Linked admission ${req.admissionId} not found.`, 'error');
-      return;
-    }
-
-    const wards = store.getFacilityWardsData ? store.getFacilityWardsData() : [];
-    const now = new Date();
-    const defaultStamp = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-    const availableBeds = [];
-    wards.forEach(w => {
-      const wName = w.wardName || w.name;
-      (w.beds || []).forEach(b => {
-        if (b.status === 'Available' && !(wName === adm.ward && b.bed === adm.bed)) {
-          availableBeds.push({
-            value: `${wName}|${b.room || 'Room 1'}|${b.bed}`,
-            ward: wName,
-            category: b.category || w.category || 'General Ward',
-            room: b.room || 'Room 1',
-            bed: b.bed,
-            dailyRate: parseFloat(b.dailyRate) || parseFloat(w.dailyRate) || 180.00
-          });
-        }
-      });
-    });
-
-    const recCat = req.recommendedDestinationCategory || 'all';
-    const hasRecBeds = recCat !== 'all' && availableBeds.some(b => b.category === recCat);
-    const initialCat = hasRecBeds ? recCat : 'all';
-    const initialBeds = availableBeds.filter(b => initialCat === 'all' || b.category === initialCat);
-
-    const bodyHtml = `
-      <form id="modal-proc-transfer-req-form">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">
-            <div>
-              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Doctor Portal Patient Transfer Request</div>
-              <div style="font-size:14px; font-weight:700; margin-top:2px;">
-                ${escapeActionHtml(req.patientName)} (<span class="text-mono">${escapeActionHtml(req.admissionId)}</span>)
-              </div>
-            </div>
-            <span class="badge badge-warning">${escapeActionHtml(req.status)}</span>
-          </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; font-size:12px; border-top:1px solid #E5E5E5; padding-top:8px;">
-            <div><span style="color:var(--text-secondary);">Transfer Request ID:</span> <strong class="text-mono">${escapeActionHtml(req.id)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Request Date/Time:</span> <strong>${escapeActionHtml(req.requestDateTime)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Current Location:</span> <strong>${escapeActionHtml(adm.ward)} · ${escapeActionHtml(adm.room || 'Room 1')} · <span class="text-mono">${escapeActionHtml(adm.bed)}</span></strong></div>
-            <div><span style="color:var(--text-secondary);">Requesting Doctor:</span> <strong>${escapeActionHtml(req.requestingDoctorName || req.requestingDoctor || 'Attending Doctor')}</strong></div>
-            <div style="grid-column:span 2;"><span style="color:var(--text-secondary);">Recommended Destination:</span> <strong>${escapeActionHtml(req.recommendedDestinationWard)}</strong></div>
-            <div style="grid-column:span 2;"><span style="color:var(--text-secondary);">Transfer Reason:</span> <strong>${escapeActionHtml(req.transferReason)}</strong></div>
-          </div>
-          <div style="font-size:11px; color:var(--text-secondary); margin-top:8px; padding-top:6px; border-top:1px solid #E5E5E5;">
-            Confirming preserves original Admission ID <strong>${escapeActionHtml(req.admissionId)}</strong>, sets previous bed <strong>${escapeActionHtml(adm.bed)}</strong> to <strong>Cleaning</strong>, records transfer history, and updates separate bed occupancy periods for Final Discharge Billing.
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Destination Ward Category Filter</label>
-            <select class="form-control" id="proc-trf-cat-filter">
-              <option value="all" ${initialCat === 'all' ? 'selected' : ''}>All Available Categories</option>
-              <option value="General Ward" ${initialCat === 'General Ward' ? 'selected' : ''}>General Ward (GHS 180/day)</option>
-              <option value="Semi-Private Rooms" ${initialCat === 'Semi-Private Rooms' ? 'selected' : ''}>Semi-Private Rooms (GHS 320/day)</option>
-              <option value="Private Rooms" ${initialCat === 'Private Rooms' ? 'selected' : ''}>Private Rooms (GHS 550/day)</option>
-              <option value="Emergency / Observation" ${initialCat === 'Emergency / Observation' ? 'selected' : ''}>Emergency / Observation (GHS 280/day)</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Eligible Available Destination Bed <span class="required">*</span></label>
-            <select class="form-control" id="proc-trf-bed-select" required>
-              ${initialBeds.length
-                ? initialBeds.map(b => `<option value="${b.value}">${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-                : `<option value="">No available beds in selected category</option>`}
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Transfer Date &amp; Time <span class="required">*</span></label>
-            <input type="text" class="form-control" id="proc-trf-datetime" value="${defaultStamp}" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Administrative Notes (Optional)</label>
-            <input type="text" class="form-control" id="proc-trf-notes" placeholder="Optional handover or escort note..." />
-          </div>
-        </div>
-      </form>
-    `;
-
-    components.showModal({
-      title: `Process Doctor Transfer Request — ${req.id}`,
-      bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-confirm-proc-trf-req">
-          ${icons.get('arrowRight')} Confirm Patient Transfer
-        </button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    const catSel = document.getElementById('proc-trf-cat-filter');
-    const bedSel = document.getElementById('proc-trf-bed-select');
-    if (catSel && bedSel) {
-      catSel.onchange = () => {
-        const chosen = catSel.value;
-        const filtered = availableBeds.filter(b => chosen === 'all' || b.category === chosen);
-        bedSel.innerHTML = filtered.length
-          ? filtered.map(b => `<option value="${b.value}">${b.bed} — ${b.ward} (${b.room}) · GHS ${b.dailyRate.toFixed(2)}/day</option>`).join('')
-          : `<option value="">No available beds in ${chosen}</option>`;
-      };
-    }
-
-    document.getElementById('btn-confirm-proc-trf-req').onclick = () => {
-      const rawBed = bedSel ? bedSel.value : '';
-      if (!rawBed || !rawBed.includes('|')) {
-        components.showToast('Please select an eligible Available destination bed.', 'error');
-        return;
-      }
-      const parts = rawBed.split('|');
-      const dt = document.getElementById('proc-trf-datetime').value.trim();
-      const notes = document.getElementById('proc-trf-notes').value.trim();
-      try {
-        store.processTransferRequest(req.id, parts[0], parts[1], parts[2], dt, notes);
-        components.closeModal();
-        components.showToast(`Transfer ${req.id} completed for ${req.patientName} (${req.admissionId}) to ${parts[0]} / ${parts[2]}. Billing occupancy updated.`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
-    };
-  }
-
-  function openViewDischargeSummaryModal(admissionId) {
-    const store = window.MedoraStore;
-    const adm = (store.getState().admissions || []).find(a => a.id === admissionId);
-    if (!adm) return;
-    const patient = (store.getState().patients || []).find(p => p.id === adm.patientId || p.mrn === adm.mrn);
-    const summary = adm.clinicalDischargeSummary;
-    const isPrivacyRestricted = (patient && (patient.consentStatus === 'Restricted' || patient.privacyRestricted)) ||
-                                (summary && summary.accessAuthorized === false);
-
-    if (!summary) {
-      components.showModal({
-        title: `Clinical Discharge Summary — ${adm.id}`,
-        bodyHtml: `
-          <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:16px; text-align:center;">
-            <div style="font-weight:700; font-size:14px; margin-bottom:6px;">No Doctor Clinical Discharge Summary Recorded Yet</div>
-            <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">
-              Admission <strong class="text-mono">${escapeActionHtml(adm.id)}</strong> for <strong>${escapeActionHtml(adm.patientName)}</strong> is currently <strong>${escapeActionHtml(store.getCanonicalDischargeStatus(adm))}</strong>.
-              Clinical discharge authorization and summary authoring must be completed by the attending doctor in the Doctor Portal.
-            </div>
-          </div>
-        `,
-        footerHtml: `<button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>`
-      });
-      return;
-    }
-
-    const bodyHtml = `
-      <div style="display:flex; flex-direction:column; gap:14px;">
-        <div style="background:#F5F5F5; border:1px solid #CCCCCC; border-radius:6px; padding:10px 14px; font-size:12px; color:#222222; display:flex; align-items:flex-start; gap:8px;">
-          ${icons.get('shieldCheck')}
-          <div>
-            <strong>Read-Only Clinical Discharge Summary (Doctor Portal Record):</strong>
-            Reception staff cannot modify clinical diagnoses, discharge medications, treatment summaries, or clinical instructions. Visibility is governed by authorized patient access permissions.
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px;">
-          <div><span style="color:var(--text-secondary);">Summary Reference:</span> <strong class="text-mono">${escapeActionHtml(summary.summaryRef || 'DCS-REF')}</strong></div>
-          <div><span style="color:var(--text-secondary);">Admission ID:</span> <strong class="text-mono">${escapeActionHtml(adm.id)}</strong></div>
-          <div><span style="color:var(--text-secondary);">Patient Name:</span> <strong>${escapeActionHtml(adm.patientName)}</strong></div>
-          <div><span style="color:var(--text-secondary);">Hospital Patient ID:</span> <strong class="text-mono">${escapeActionHtml(adm.hospitalPatientId || adm.mrn)}</strong></div>
-          <div><span style="color:var(--text-secondary);">Universal Medora ID:</span> <strong class="text-mono">${escapeActionHtml((patient && patient.medoraId) || 'Not Linked / Temporary')}</strong></div>
-          <div><span style="color:var(--text-secondary);">Proposed Discharge Date:</span> <strong>${escapeActionHtml(summary.proposedDischargeDate || adm.proposedDischargeDate || '—')}</strong></div>
-          <div><span style="color:var(--text-secondary);">Approving Doctor:</span> <strong>${escapeActionHtml(summary.approvedBy || adm.dischargeAuthorizedBy || adm.doctorName)}</strong> ${summary.approverRole ? '(' + escapeActionHtml(summary.approverRole) + ')' : ''}</div>
-          <div><span style="color:var(--text-secondary);">Approval Date &amp; Time:</span> <strong>${escapeActionHtml(summary.approvedAt || adm.dischargeAuthorizedAt || '—')}</strong></div>
-        </div>
-
-        ${isPrivacyRestricted ? `
-          <div style="background:#F5F5F5; border:1px solid #CCCCCC; border-radius:6px; padding:18px; text-align:center;">
-            <div style="font-weight:700; font-size:13.5px; color:#111111;">Clinical Details Masked — Active Consent / Access Restriction</div>
-            <div style="font-size:12px; color:var(--text-secondary); margin-top:6px;">
-              Authorized clinical discharge approval metadata is confirmed above, but detailed clinical diagnoses, medications, and instructions are restricted under patient privacy permissions.
-            </div>
-          </div>
-        ` : `
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <div style="border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; background:#FFFFFF;">
-              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:4px;">Clinical Discharge Diagnosis (Read-Only)</div>
-              <div style="font-size:12.5px; color:#111111; font-weight:600;">${escapeActionHtml(summary.dischargeDiagnosis)}</div>
-            </div>
-
-            <div style="border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; background:#FFFFFF;">
-              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:4px;">Hospital Treatment Summary / Clinical Course (Read-Only)</div>
-              <div style="font-size:12.5px; color:#222222; line-height:1.5;">${escapeActionHtml(summary.clinicalCourse)}</div>
-            </div>
-
-            <div style="border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; background:#FFFFFF;">
-              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:4px;">Discharge Medications Prescribed by Doctor (Read-Only)</div>
-              ${Array.isArray(summary.dischargeMedications) && summary.dischargeMedications.length > 0 ? `
-                <ul style="margin:4px 0 0 18px; padding:0; font-size:12.5px; color:#222222; line-height:1.5;">
-                  ${summary.dischargeMedications.map(m => `<li>${escapeActionHtml(m)}</li>`).join('')}
-                </ul>
-              ` : `<div style="font-size:12px; color:var(--text-secondary);">No discharge medications listed.</div>`}
-            </div>
-
-            <div style="border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; background:#FFFFFF;">
-              <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:4px;">Clinical Follow-Up &amp; Care Instructions (Read-Only)</div>
-              <div style="font-size:12.5px; color:#222222; line-height:1.5;">${escapeActionHtml(summary.followUpInstructions)}</div>
-            </div>
-          </div>
-        `}
-      </div>
-    `;
-
-    components.showModal({
-      title: `Read-Only Clinical Discharge Summary — ${adm.id}`,
-      bodyHtml,
-      footerHtml: `<button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>`,
-      sizeClass: 'modal-lg'
-    });
-  }
-
-  function openProcessDischargeModal(admissionId) {
-    const store = window.MedoraStore;
-    const adm = (store.getState().admissions || []).find(a => a.id === admissionId);
-    if (!adm) {
-      components.showToast('Admission record not found.', 'error');
-      return;
-    }
-
-    if (!adm.clinicalDischargeAuthorized) {
-      components.showToast('Cannot process discharge: clinical discharge approval from the attending doctor is required first. Receptionists cannot approve clinical discharge.', 'warning');
-      return;
-    }
-
-    // Move Discharge Approved -> Administrative Processing and consolidate Final Discharge Bill
-    const currentStatus = store.getCanonicalDischargeStatus(adm);
-    if (currentStatus === 'Discharge Approved' && store.beginAdministrativeDischarge) {
-      try {
-        store.beginAdministrativeDischarge(admissionId);
-      } catch (err) {
-        components.showToast(err.message, 'error');
-        return;
-      }
-    }
-
-    const inv = store.syncAdmissionInvoice ? store.syncAdmissionInvoice(admissionId, true) : null;
-    const bill = store.calculateAdmissionBill ? store.calculateAdmissionBill(admissionId) : null;
-    const patient = (store.getState().patients || []).find(p => p.id === adm.patientId || p.mrn === adm.mrn);
-    const summary = adm.clinicalDischargeSummary || {};
-    const statusAfter = store.getCanonicalDischargeStatus(adm);
-    const payBadge = bill && bill.paymentStatus === 'Paid' ? 'badge-success' : (bill && bill.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-critical');
-
-    const bodyHtml = `
-      <div style="display:flex; flex-direction:column; gap:14px;">
-        <!-- Administrative Coordination Notice -->
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; font-size:12px; color:#222222; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <div>
-            <strong>Administrative Discharge Workflow:</strong> Clinical clearance has been approved by the attending doctor. Review auto-populated admission details, inspect the consolidated Final Discharge Bill, record any payment, and complete administrative discharge.
-          </div>
-          <span class="badge ${statusAfter === 'Discharged' ? 'badge-neutral' : 'badge-warning'}">${escapeActionHtml(statusAfter)}</span>
-        </div>
-
-        <!-- Auto-Populated Patient, Admission & Doctor Approval Grid -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px; display:flex; flex-direction:column; gap:5px;">
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:2px;">Patient &amp; Admission Record</div>
-            <div><span style="color:var(--text-secondary);">Patient Name:</span> <strong>${escapeActionHtml(adm.patientName)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Universal Medora ID:</span> <strong class="text-mono">${escapeActionHtml((patient && patient.medoraId) || 'Not Linked / Temporary')}</strong></div>
-            <div><span style="color:var(--text-secondary);">Hospital-Specific Patient ID:</span> <strong class="text-mono">${escapeActionHtml(adm.hospitalPatientId || (patient && patient.hospitalPatientId) || adm.mrn)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Admission ID:</span> <strong class="text-mono">${escapeActionHtml(adm.id)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Admission Date &amp; Time:</span> <strong>${escapeActionHtml(adm.admissionDate)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Assigned Doctor:</span> <strong>${escapeActionHtml(adm.doctorName)}</strong> (${escapeActionHtml(adm.department)})</div>
-          </div>
-
-          <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px; display:flex; flex-direction:column; gap:5px;">
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:2px;">Bed Stay &amp; Doctor Discharge Approval</div>
-            <div><span style="color:var(--text-secondary);">Current Ward / Room / Bed:</span> <strong>${escapeActionHtml(adm.ward)} · ${escapeActionHtml(adm.room || 'Room 1')} · <span class="text-mono">${escapeActionHtml(adm.bed)}</span></strong></div>
-            <div><span style="color:var(--text-secondary);">Recorded Stay Duration:</span> <strong>${bill ? bill.totalStayDays : 1} billable day(s)</strong> ${(adm.transferHistory && adm.transferHistory.length > 0) ? `(${adm.transferHistory.length} transfer(s) recorded)` : ''}</div>
-            <div><span style="color:var(--text-secondary);">Doctor Discharge Approval Status:</span> <span class="badge badge-success" style="font-size:10.5px;">Approved by Attending Doctor</span></div>
-            <div><span style="color:var(--text-secondary);">Approving Doctor:</span> <strong>${escapeActionHtml(adm.dischargeAuthorizedBy || summary.approvedBy || adm.doctorName)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Approval Date &amp; Time:</span> <strong>${escapeActionHtml(adm.dischargeAuthorizedAt || summary.approvedAt || '—')}</strong></div>
-            <div><span style="color:var(--text-secondary);">Proposed Discharge Date:</span> <strong>${escapeActionHtml(adm.proposedDischargeDate || summary.proposedDischargeDate || '—')}</strong></div>
-          </div>
-        </div>
-
-        <!-- Read-Only Clinical Discharge Summary Bar -->
-        <div style="background:#FFFFFF; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-size:12px;">
-            <strong>Doctor Clinical Discharge Summary (${escapeActionHtml(summary.summaryRef || 'Doctor Record')}):</strong>
-            <span style="color:var(--text-secondary);">Strictly read-only for receptionists; diagnoses, medications, and instructions are doctor-controlled.</span>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewDischargeSummaryModal('${adm.id}')">
-            ${icons.get('fileText')} View Discharge Summary
-          </button>
-        </div>
-
-        <!-- Consolidated Final Discharge Bill Section -->
-        ${bill ? `
-          <div style="border:1px solid #DDDDDD; border-radius:6px; overflow:hidden;">
-            <div style="background:#F5F5F5; padding:10px 14px; border-bottom:1px solid #DDDDDD; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <div>
-                <div style="font-weight:700; font-size:13px;">Consolidated Final Discharge Bill — <span class="text-mono">${escapeActionHtml(bill.invoiceId)}</span></div>
-                <div style="font-size:11px; color:var(--text-secondary);">Includes multi-ward bed occupancy periods, consultations, procedures, lab &amp; radiology. Facility prices are read-only.</div>
-              </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openFinalDischargeBillModal('${adm.id}')">${bill.isFinalized ? 'View Final Bill' : 'Generate Final Bill'}</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.printDischargeBill('${adm.id}')">${icons.get('printer')} Print Invoice</button>
-                ${bill.paymentsRecorded > 0 && inv ? `<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewReceiptModal('${inv.id}')">View Receipt</button>` : ''}
-                ${bill.outstandingBalance > 0 && inv ? `
-                  <button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openReceivePaymentModal('${inv.id}')">Record Payment</button>
-                ` : ''}
-              </div>
-            </div>
-
-            <div class="table-responsive" style="max-height:190px; overflow-y:auto;">
-              <table class="table" style="margin-bottom:0; font-size:12px;">
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th>Recorded Service / Bed Period</th>
-                    <th>Qty / Days</th>
-                    <th>Unit Price</th>
-                    <th style="text-align:right;">Amount (GHS)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${bill.allLineItems.map(item => `
-                    <tr>
-                      <td><span class="badge badge-neutral" style="font-size:10px;">${escapeActionHtml(item.category)}</span></td>
-                      <td>${escapeActionHtml(item.description)}</td>
-                      <td>${escapeActionHtml(item.qty)}</td>
-                      <td class="text-mono">GHS ${parseFloat(item.unitPrice).toFixed(2)}</td>
-                      <td class="text-mono" style="text-align:right; font-weight:600;">GHS ${parseFloat(item.amount).toFixed(2)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-
-            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; padding:10px 14px; background:#FAFAFA; border-top:1px solid #DDDDDD; font-size:12px;">
-              <div>
-                <div style="color:var(--text-secondary); font-size:11px;">Total Charges</div>
-                <div class="text-mono" style="font-weight:700; font-size:14px;">GHS ${bill.totalCharges.toFixed(2)}</div>
-              </div>
-              <div>
-                <div style="color:var(--text-secondary); font-size:11px;">Payments Recorded</div>
-                <div class="text-mono" style="font-weight:700; font-size:14px; color:#15803D;">GHS ${bill.paymentsRecorded.toFixed(2)}</div>
-              </div>
-              <div>
-                <div style="color:var(--text-secondary); font-size:11px;">Outstanding Balance</div>
-                <div class="text-mono" style="font-weight:700; font-size:14px; color:${bill.outstandingBalance > 0 ? '#B91C1C' : '#15803D'};">GHS ${bill.outstandingBalance.toFixed(2)}</div>
-              </div>
-              <div>
-                <div style="color:var(--text-secondary); font-size:11px;">Payment Status</div>
-                <div style="margin-top:2px;"><span class="badge ${payBadge}">${escapeActionHtml(bill.paymentStatus)}</span></div>
-              </div>
-            </div>
-          </div>
-        ` : ''}
-      </div>
-    `;
-
-    components.showModal({
-      title: `Process Administrative Discharge — ${adm.id}`,
-      bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal(); if(window.MedoraRouter) window.MedoraRouter.refresh();">Close</button>
-        ${statusAfter !== 'Discharged' ? `
-          <button class="btn btn-primary" onclick="MedoraActions.openCompleteDischargeConfirmModal('${adm.id}')">
-            ${icons.get('check')} Complete Discharge
-          </button>
-        ` : ''}
-      `,
-      sizeClass: 'modal-xl'
-    });
-  }
-
-  function openCompleteDischargeConfirmModal(admissionId) {
-    const store = window.MedoraStore;
-    const adm = (store.getState().admissions || []).find(a => a.id === admissionId);
-    if (!adm) return;
-    if (!adm.clinicalDischargeAuthorized) {
-      components.showToast('Cannot discharge: authorized clinical discharge approval from the attending doctor is required first.', 'warning');
-      return;
-    }
-    if (store.getCanonicalDischargeStatus(adm) === 'Discharged') {
-      components.showToast(`Admission ${adm.id} has already been discharged.`, 'info');
-      return;
-    }
-
-    const inv = store.syncAdmissionInvoice ? store.syncAdmissionInvoice(admissionId, true) : null;
-    const bill = store.calculateAdmissionBill ? store.calculateAdmissionBill(admissionId) : null;
-    const receptionist = store.getState().receptionist || { name: 'Olivia Carter', staffId: 'REC-014' };
-    const now = new Date();
-    const defaultDischargeTime = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    const hasBalance = bill && bill.outstandingBalance > 0;
-    const payBadge = bill && bill.paymentStatus === 'Paid' ? 'badge-success' : (bill && bill.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-critical');
-
-    components.showModal({
-      title: `Confirm Administrative Discharge — ${adm.id}`,
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px 14px;">
-            <div><span style="color:var(--text-secondary);">Patient Name:</span> <strong>${escapeActionHtml(adm.patientName)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Admission ID:</span> <strong class="text-mono">${escapeActionHtml(adm.id)}</strong></div>
-            <div style="grid-column:span 2;"><span style="color:var(--text-secondary);">Doctor Approval Status:</span> <span class="badge badge-success" style="font-size:10.5px;">Approved</span> by <strong>${escapeActionHtml(adm.dischargeAuthorizedBy || adm.doctorName)}</strong> (${escapeActionHtml(adm.dischargeAuthorizedAt || 'Confirmed')})</div>
-            <div><span style="color:var(--text-secondary);">Final Invoice Ref:</span> <strong class="text-mono">${escapeActionHtml(bill ? bill.invoiceId : (inv ? inv.id : 'N/A'))}</strong></div>
-            <div><span style="color:var(--text-secondary);">Payment Status:</span> <span class="badge ${payBadge}" style="font-size:10.5px;">${escapeActionHtml(bill ? bill.paymentStatus : 'Unpaid')}</span> (Bal: <strong class="text-mono">GHS ${bill ? bill.outstandingBalance.toFixed(2) : '0.00'}</strong>)</div>
-            <div><span style="color:var(--text-secondary);">Current Bed:</span> <strong>${escapeActionHtml(adm.ward)} · ${escapeActionHtml(adm.room || 'Room 1')} · <span class="text-mono">${escapeActionHtml(adm.bed)}</span></strong></div>
-            <div><span style="color:var(--text-secondary);">Responsible Receptionist:</span> <strong>${escapeActionHtml(receptionist.name)} (${escapeActionHtml(receptionist.staffId || 'REC-014')})</strong></div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Actual Discharge Date &amp; Time <span class="required">*</span></label>
-            <input type="text" class="form-control" id="adm-discharge-datetime" value="${defaultDischargeTime}" required />
-          </div>
-
-          ${hasBalance ? `
-            <div style="background:var(--kpi-blue-bg); border:1px solid var(--kpi-blue-border); border-left:3px solid var(--primary-btn); border-radius:6px; padding:10px 12px; font-size:12px; color:var(--text-primary);">
-              <strong>Outstanding Balance Policy Notice:</strong> Completing discharge will <strong>not</strong> block a medically approved discharge and will <strong>not</strong> automatically mark invoice <span class="text-mono">${escapeActionHtml(bill.invoiceId)}</span> as Paid. The remaining balance of <strong class="text-mono">GHS ${bill.outstandingBalance.toFixed(2)}</strong> will remain preserved as <strong>${escapeActionHtml(bill.paymentStatus)}</strong> for administrative billing follow-up.
-            </div>
-          ` : ''}
-
-          <div style="font-size:11.5px; color:var(--text-secondary); line-height:1.45;">
-            Upon confirmation: discharge status updates to <strong>Discharged</strong>, actual discharge timestamp and receptionist are logged, bed <strong class="text-mono">${escapeActionHtml(adm.bed)}</strong> moves to <strong>Cleaning</strong> turnover, dashboard counts refresh, and admission, clinical summary, and billing history are permanently preserved.
-          </div>
-        </div>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-secondary" onclick="MedoraActions.openFinalDischargeBillModal('${adm.id}')">View Final Bill</button>
-        <button class="btn btn-primary" id="btn-confirm-admin-discharge">${icons.get('check')} Confirm Complete Discharge</button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    document.getElementById('btn-confirm-admin-discharge').onclick = () => {
-      const dt = document.getElementById('adm-discharge-datetime').value.trim();
-      if (!dt) {
-        components.showToast('Please enter the actual discharge date and time.', 'warning');
-        return;
-      }
-      try {
-        store.completeAdministrativeDischarge(admissionId, dt);
-        components.closeModal();
-        const balNote = hasBalance ? ` Invoice ${bill.invoiceId} remains ${bill.paymentStatus} (GHS ${bill.outstandingBalance.toFixed(2)} balance preserved).` : '';
-        components.showToast(`Administrative discharge completed for ${adm.patientName} (${adm.id}). Bed ${adm.bed} moved to Cleaning.${balNote}`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
-    };
-  }
-
-  function openAdministrativeDischargeModal(admissionId) {
-    openCompleteDischargeConfirmModal(admissionId);
   }
 
   function coordinateDischargeAction(admissionId) {
-    openProcessDischargeModal(admissionId);
-  }
-
-  // --- 8B. CONSOLIDATED FINAL DISCHARGE BILL, INPATIENT BILLING DETAILS & OPD CONSULTATION BILLING ---
-  function openFinalDischargeBillModal(admissionId) {
     const store = window.MedoraStore;
-    const admRecord = (store.getState().admissions || []).find(a => a.id === admissionId);
-    if (!admRecord) {
-      components.showToast('Admission record not found.', 'error');
-      return;
-    }
+    const adm = store.getState().admissions.find(a => a.id === admissionId);
+    if (!adm) return;
 
-    let inv = null;
-    if (admRecord.clinicalDischargeAuthorized && store.generateFinalDischargeBill) {
-      const gen = store.generateFinalDischargeBill(admissionId);
-      inv = gen.invoice;
-    } else if (store.syncAdmissionInvoice) {
-      inv = store.syncAdmissionInvoice(admissionId, false);
-    }
-
-    const bill = store.calculateAdmissionBill ? store.calculateAdmissionBill(admissionId) : null;
-    if (!bill) {
-      components.showToast('Unable to calculate admission bill.', 'error');
-      return;
-    }
-
-    const isAlreadyDischarged = store.getCanonicalDischargeStatus && store.getCanonicalDischargeStatus(admRecord) === 'Discharged';
-    const statusBadgeClass = bill.paymentStatus === 'Paid' ? 'badge-success' : (bill.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-critical');
-
-    components.showModal({
-      title: `${bill.isFinalized ? 'Consolidated Final Discharge Bill' : 'Inpatient Running Bill (Unfinalized)'} — ${bill.invoiceId}`,
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <!-- Patient and Admission Information -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px;">
-            <div>
-              <div><strong>Patient Name:</strong> ${escapeActionHtml(bill.patientName)}</div>
-              <div><strong>Universal Medora ID:</strong> <span class="text-mono">${escapeActionHtml(bill.medoraId || 'Pending / Temporary')}</span></div>
-              <div><strong>Hospital-Specific Patient ID:</strong> <span class="text-mono">${escapeActionHtml(bill.hospitalPatientId)}</span></div>
-              <div><strong>Assigned Doctor:</strong> ${escapeActionHtml(bill.assignedDoctor)}</div>
-            </div>
-            <div>
-              <div><strong>Invoice Reference:</strong> <span class="text-mono">${escapeActionHtml(bill.invoiceId)}</span></div>
-              <div><strong>Admission ID:</strong> <span class="text-mono">${escapeActionHtml(bill.admissionId)}</span></div>
-              <div><strong>Ward / Room / Bed:</strong> ${escapeActionHtml(bill.ward)} · ${escapeActionHtml(bill.room)} · <span class="text-mono">${escapeActionHtml(bill.bed)}</span></div>
-              <div><strong>Stay:</strong> ${escapeActionHtml(bill.admissionDate)} &rarr; ${escapeActionHtml(bill.dischargeDate)} (${bill.totalStayDays} billable day${bill.totalStayDays === 1 ? '' : 's'})</div>
-            </div>
-          </div>
-
-          <!-- Itemized Charges -->
-          <div class="table-responsive" style="border:1px solid #DDDDDD; border-radius:6px;">
-            <table class="table" style="margin-bottom:0;">
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th>Service Description / Occupancy Period</th>
-                  <th>Date / Period</th>
-                  <th>Qty / Duration</th>
-                  <th>Unit Price (Read-Only)</th>
-                  <th style="text-align:right;">Amount (GHS)</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${bill.allLineItems.map(item => `
-                  <tr>
-                    <td><span class="badge badge-neutral" style="font-size:10.5px;">${escapeActionHtml(item.category)}</span></td>
-                    <td style="font-size:12px;">${escapeActionHtml(item.description)}</td>
-                    <td style="font-size:11.5px; color:var(--text-secondary); white-space:nowrap;">${escapeActionHtml(item.serviceDateTime || item.date || 'Occupancy Period')}</td>
-                    <td style="font-size:12px; white-space:nowrap;">${escapeActionHtml(item.qty)}</td>
-                    <td class="text-mono" style="font-size:12px;">GHS ${parseFloat(item.unitPrice).toFixed(2)}</td>
-                    <td class="text-mono" style="font-weight:600; text-align:right;">GHS ${parseFloat(item.amount).toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Category Billing Summary -->
-          <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; background:#FFFFFF; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px; font-size:11.5px;">
-            <div><div style="color:var(--text-secondary);">Bed Charges</div><div class="text-mono" style="font-weight:700;">GHS ${bill.bedChargesTotal.toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary);">Consultations</div><div class="text-mono" style="font-weight:700;">GHS ${(bill.consultationChargesTotal || 0).toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary);">Diagnostics (Lab/Rad)</div><div class="text-mono" style="font-weight:700;">GHS ${(bill.diagnosticChargesTotal || 0).toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary);">Procedures</div><div class="text-mono" style="font-weight:700;">GHS ${(bill.procedureChargesTotal || 0).toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary);">Other Charges</div><div class="text-mono" style="font-weight:700;">GHS ${(bill.otherChargesTotal || 0).toFixed(2)}</div></div>
-          </div>
-
-          <!-- Totals & Payment Status -->
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px;">
-            <div>
-              <div style="color:var(--text-secondary); font-size:11px;">Total Invoice Amount</div>
-              <div class="text-mono" style="font-size:15px; font-weight:700;">GHS ${bill.totalCharges.toFixed(2)}</div>
-            </div>
-            <div>
-              <div style="color:var(--text-secondary); font-size:11px;">Previously Recorded Payments</div>
-              <div class="text-mono" style="font-size:15px; font-weight:700; color:#15803D;">GHS ${bill.paymentsRecorded.toFixed(2)}</div>
-            </div>
-            <div>
-              <div style="color:var(--text-secondary); font-size:11px;">Outstanding Balance</div>
-              <div class="text-mono" style="font-size:15px; font-weight:700; color:${bill.outstandingBalance > 0 ? '#B91C1C' : '#15803D'};">GHS ${bill.outstandingBalance.toFixed(2)}</div>
-            </div>
-            <div>
-              <div style="color:var(--text-secondary); font-size:11px;">Payment Status</div>
-              <div style="margin-top:3px;"><span class="badge ${statusBadgeClass}">${bill.paymentStatus}</span></div>
-            </div>
-          </div>
-
-          <div style="font-size:11px; color:var(--text-secondary);">
-            <strong>Pricing &amp; Billing Policy:</strong> ${escapeActionHtml(bill.policyNote)} Previously paid outpatient consultation charges are preserved separately and NOT duplicated here. Only completed/billable inpatient services are billed.
-          </div>
-        </div>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-        ${!isAlreadyDischarged ? `<button class="btn btn-secondary" onclick="MedoraActions.openAddInpatientServiceModal('${bill.admissionId}')">+ Record Inpatient Service</button>` : ''}
-        <button class="btn btn-secondary" onclick="MedoraActions.printDischargeBill('${bill.admissionId}')">${icons.get('printer')} Print Invoice</button>
-        ${bill.paymentsRecorded > 0 && inv ? `<button class="btn btn-secondary" onclick="MedoraActions.openViewReceiptModal('${inv.id}')">View Receipt</button>` : ''}
-        ${bill.outstandingBalance > 0 && inv ? `
-          <button class="btn btn-primary" onclick="MedoraActions.openReceivePaymentModal('${inv.id}')">${icons.get('check')} Record Payment</button>
-        ` : ''}
-      `,
-      sizeClass: 'modal-xl'
-    });
-  }
-
-  function openInpatientBillingDetailsModal(admissionId) {
-    const store = window.MedoraStore;
-    const adm = (store.getState().admissions || []).find(a => a.id === admissionId);
-    if (!adm) {
-      components.showToast('Inpatient admission record not found.', 'error');
-      return;
-    }
-    const inv = store.syncAdmissionInvoice ? store.syncAdmissionInvoice(admissionId, false) : null;
-    const bill = store.calculateAdmissionBill ? store.calculateAdmissionBill(admissionId) : null;
-    if (!bill) return;
-
-    const canonStatus = store.getCanonicalDischargeStatus ? store.getCanonicalDischargeStatus(adm) : adm.status;
-    const isDischarged = canonStatus === 'Discharged';
-    const isApproved = adm.clinicalDischargeAuthorized;
-    const payBadge = bill.paymentStatus === 'Paid' ? 'badge-success' : (bill.paymentStatus === 'Partially Paid' ? 'badge-warning' : 'badge-critical');
-
-    components.showModal({
-      title: `Inpatient Billing Account — ${adm.id} (${bill.invoiceId})`,
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px;">
-            <div>
-              <div><strong>Patient Name:</strong> ${escapeActionHtml(bill.patientName)}</div>
-              <div><strong>Hospital Patient ID:</strong> <span class="text-mono">${escapeActionHtml(bill.hospitalPatientId)}</span></div>
-              <div><strong>Universal Medora ID:</strong> <span class="text-mono">${escapeActionHtml(bill.medoraId || 'Pending / Temporary')}</span></div>
-              <div><strong>Assigned Doctor:</strong> ${escapeActionHtml(bill.assignedDoctor)}</div>
-              ${adm.sourceEncounterId ? `<div style="margin-top:3px; color:var(--text-secondary);"><strong>Originating OPD Encounter:</strong> <span class="text-mono">${escapeActionHtml(adm.sourceEncounterId)}</span> (OPD fee preserved separately)</div>` : ''}
-            </div>
-            <div>
-              <div><strong>Admission ID:</strong> <span class="text-mono">${escapeActionHtml(adm.id)}</span> · <span class="badge badge-neutral" style="font-size:10px;">${escapeActionHtml(canonStatus)}</span></div>
-              <div><strong>Admission Date:</strong> ${escapeActionHtml(adm.admissionDate)}</div>
-              <div><strong>Current Location:</strong> ${escapeActionHtml(adm.ward)} · ${escapeActionHtml(adm.room || 'Room 1')} · <span class="text-mono">${escapeActionHtml(adm.bed)}</span></div>
-              <div><strong>Configured Daily Bed Rate:</strong> <span class="text-mono">GHS ${bill.currentDailyBedRate.toFixed(2)}/day</span> (Read-Only)</div>
-              <div><strong>Account State:</strong> <strong>${bill.isFinalized ? 'Final Discharge Bill Generated' : 'Active Open Inpatient Account (Not Finalized)'}</strong></div>
-            </div>
-          </div>
-
-          <!-- Bed Occupancy Periods (Multi-Ward Transfer History) -->
-          <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Bed &amp; Room Occupancy Charge History (${bill.bedPeriods.length} Period${bill.bedPeriods.length === 1 ? '' : 's'})</div>
-            <div class="table-responsive" style="border:1px solid #DDDDDD; border-radius:6px;">
-              <table class="table" style="margin-bottom:0; font-size:12px;">
-                <thead>
-                  <tr>
-                    <th>Ward / Room Category</th>
-                    <th>Bed</th>
-                    <th>Occupancy Start</th>
-                    <th>Occupancy End</th>
-                    <th>Days</th>
-                    <th>Daily Rate (Read-Only)</th>
-                    <th style="text-align:right;">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${bill.bedPeriods.map(p => {
-                    const days = Math.max(1, parseInt(p.billableDays, 10) || 1);
-                    const rate = parseFloat(p.dailyRate) || 180;
-                    return `
-                      <tr>
-                        <td>${escapeActionHtml(p.ward)} <span style="color:var(--text-secondary);">(${escapeActionHtml(p.category)})</span></td>
-                        <td class="text-mono" style="font-weight:600;">${escapeActionHtml(p.bed)}</td>
-                        <td>${escapeActionHtml(p.startDate)}</td>
-                        <td>${p.endDate ? escapeActionHtml(p.endDate) : '<span class="badge badge-neutral" style="font-size:10px;">Active</span>'}</td>
-                        <td>${days}d</td>
-                        <td class="text-mono">GHS ${rate.toFixed(2)}</td>
-                        <td class="text-mono" style="text-align:right; font-weight:600;">GHS ${(days * rate).toFixed(2)}</td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Inpatient Services (Distinguishing Completed/Billable vs Ordered vs Cancelled) -->
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <div style="font-size:12px; font-weight:700;">Recorded Inpatient Services (${bill.allRecordedServices.length})</div>
-              <span style="font-size:11px; color:var(--text-secondary);">Ordered &amp; Cancelled services are tracked but NOT charged until Completed.</span>
-            </div>
-            <div class="table-responsive" style="border:1px solid #DDDDDD; border-radius:6px;">
-              <table class="table" style="margin-bottom:0; font-size:12px;">
-                <thead>
-                  <tr>
-                    <th>Service Ref</th>
-                    <th>Description</th>
-                    <th>Date &amp; Time</th>
-                    <th>Service Status</th>
-                    <th>Qty</th>
-                    <th>Unit Price</th>
-                    <th style="text-align:right;">Billed Amount</th>
-                    ${!isDischarged ? `<th style="text-align:right;">Action</th>` : ''}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${bill.allRecordedServices.length === 0 ? `
-                    <tr><td colspan="${isDischarged ? 7 : 8}" style="text-align:center; padding:16px; color:var(--text-secondary);">No inpatient services recorded yet.</td></tr>
-                  ` : bill.allRecordedServices.map(s => {
-                    const stBadge = s.isBillable ? 'badge-success' : (s.serviceStatus === 'Ordered' ? 'badge-warning' : 'badge-neutral');
-                    return `
-                      <tr>
-                        <td class="text-mono" style="font-size:11px;">${escapeActionHtml(s.serviceRecordId)}</td>
-                        <td><span class="badge badge-neutral" style="font-size:10px; margin-right:4px;">${escapeActionHtml(s.category)}</span>${escapeActionHtml(s.description)}</td>
-                        <td style="font-size:11px; white-space:nowrap;">${escapeActionHtml(s.serviceDateTime)}</td>
-                        <td><span class="badge ${stBadge}" style="font-size:10.5px;">${escapeActionHtml(s.serviceStatus)}</span></td>
-                        <td>${escapeActionHtml(s.qty)}</td>
-                        <td class="text-mono">GHS ${parseFloat(s.unitPrice).toFixed(2)}</td>
-                        <td class="text-mono" style="text-align:right; font-weight:600;">${s.isBillable ? 'GHS ' + parseFloat(s.amount).toFixed(2) : '<span style="color:var(--text-muted);">GHS 0.00 (Unbilled)</span>'}</td>
-                        ${!isDischarged ? `
-                          <td style="text-align:right; white-space:nowrap;">
-                            ${s.serviceStatus === 'Ordered' ? `
-                              <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.updateInpatientServiceStatusAction('${adm.id}', '${escapeActionHtml(s.serviceRecordId)}', 'Completed')">Mark Completed</button>
-                              <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.updateInpatientServiceStatusAction('${adm.id}', '${escapeActionHtml(s.serviceRecordId)}', 'Cancelled')">Cancel</button>
-                            ` : '<span style="font-size:11px; color:var(--text-muted);">—</span>'}
-                          </td>
-                        ` : ''}
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Accumulated Totals -->
-          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; font-size:12px;">
-            <div><div style="color:var(--text-secondary); font-size:11px;">Total Accumulated</div><div class="text-mono" style="font-weight:700; font-size:14px;">GHS ${bill.totalCharges.toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary); font-size:11px;">Recorded Payments</div><div class="text-mono" style="font-weight:700; font-size:14px; color:#15803D;">GHS ${bill.paymentsRecorded.toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary); font-size:11px;">Outstanding Balance</div><div class="text-mono" style="font-weight:700; font-size:14px; color:${bill.outstandingBalance > 0 ? '#B91C1C' : '#15803D'};">GHS ${bill.outstandingBalance.toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary); font-size:11px;">Billing Status</div><div style="margin-top:2px;"><span class="badge ${payBadge}">${escapeActionHtml(bill.paymentStatus)}</span></div></div>
-          </div>
-        </div>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-        ${!isDischarged ? `<button class="btn btn-secondary" onclick="MedoraActions.openAddInpatientServiceModal('${adm.id}')">+ Record Inpatient Service</button>` : ''}
-        ${bill.outstandingBalance > 0 && inv ? `<button class="btn btn-secondary" onclick="MedoraActions.openReceivePaymentModal('${inv.id}')">Record Payment</button>` : ''}
-        ${(isApproved || isDischarged) ? `
-          <button class="btn btn-primary" onclick="MedoraActions.openFinalDischargeBillModal('${adm.id}')">
-            ${bill.isFinalized ? 'View Final Discharge Bill' : 'Generate Final Discharge Bill'}
-          </button>
-        ` : ''}
-      `,
-      sizeClass: 'modal-xl'
-    });
-  }
-
-  function updateInpatientServiceStatusAction(admissionId, serviceRecordId, newStatus) {
-    const store = window.MedoraStore;
-    try {
-      store.updateInpatientServiceStatus(admissionId, serviceRecordId, newStatus);
-      components.showToast(`Service ${serviceRecordId} marked as ${newStatus}. Inpatient billing updated.`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      openInpatientBillingDetailsModal(admissionId);
-    } catch (err) {
-      components.showToast(err.message, 'error');
-    }
-  }
-
-  function openGenerateConsultationBillModal(apptOrWalkinId) {
-    const store = window.MedoraStore;
-    const info = store.getConsultationBillingInfo ? store.getConsultationBillingInfo(apptOrWalkinId) : null;
-    if (!info) {
-      components.showToast('Consultation record not found.', 'error');
-      return;
-    }
-
-    // Duplicate prevention: open existing invoice instead of generating another
-    if (info.invoice) {
-      components.showToast(`Invoice ${info.invoice.id} already exists for ${info.recordId}. Opening existing invoice.`, 'info');
-      openViewBillModal(info.invoice.id);
-      return;
-    }
-
-    const pricing = store.getFacilityPricingCatalog ? store.getFacilityPricingCatalog() : { configuredPaymentMethods: ['Cash', 'Mobile Money', 'Card Terminal', 'Bank Transfer'] };
-    const methods = pricing.configuredPaymentMethods || ['Cash', 'Mobile Money', 'Card Terminal', 'Bank Transfer'];
-
-    components.showModal({
-      title: `Generate OPD Consultation Bill — ${info.recordId}`,
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px 14px;">
-            <div><span style="color:var(--text-secondary);">Patient Name:</span> <strong>${escapeActionHtml(info.patientName)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Hospital Patient ID:</span> <strong class="text-mono">${escapeActionHtml(info.hospitalPatientId)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Universal Medora ID:</span> <strong class="text-mono">${escapeActionHtml(info.medoraId || 'Pending / Temporary')}</strong></div>
-            <div><span style="color:var(--text-secondary);">Appointment / Encounter:</span> <strong class="text-mono">${escapeActionHtml(info.recordId)} / ${escapeActionHtml(info.encounterId)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Assigned Doctor:</span> <strong>${escapeActionHtml(info.doctorName)}</strong> (${escapeActionHtml(info.department)})</div>
-            <div><span style="color:var(--text-secondary);">Appointment Date &amp; Time:</span> <strong>${escapeActionHtml(info.appointmentDateTime)}</strong></div>
-          </div>
-
-          <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <div style="font-size:11px; color:var(--text-secondary); text-transform:uppercase; font-weight:700;">Facility-Configured Consultation Fee (Read-Only)</div>
-              <div style="font-size:13px; font-weight:600; margin-top:2px;">${escapeActionHtml(info.consultationType)} — ${escapeActionHtml(info.configuredService.description)} (<span class="text-mono">${escapeActionHtml(info.configuredService.code)}</span>)</div>
-            </div>
-            <div class="text-mono" style="font-size:18px; font-weight:700;">GHS ${info.consultationFee.toFixed(2)}</div>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Configured Payment Method</label>
-              <select class="form-control" id="opd-bill-method">
-                ${methods.map(m => `<option value="${m}">${m}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0; display:flex; flex-direction:column; justify-content:center;">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:600;">
-                <input type="checkbox" id="opd-bill-paid-now" />
-                <span>Collect Full Consultation Fee Immediately</span>
-              </label>
-              <div class="form-hint">Leave unchecked to generate a Pending invoice and collect later.</div>
-            </div>
-          </div>
-
-          <div style="font-size:11px; color:var(--text-secondary);">
-            <strong>Doctor Portal Visibility (Demo Schema):</strong> Consultation fee &amp; payment status will be exposed read-only in the shared consultation data structure. Rescheduling or check-in will not create duplicate charges.
-          </div>
-        </div>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-confirm-opd-consult-bill">${icons.get('check')} Generate Consultation Bill</button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    document.getElementById('btn-confirm-opd-consult-bill').onclick = () => {
-      try {
-        const method = document.getElementById('opd-bill-method').value;
-        const paidNow = document.getElementById('opd-bill-paid-now').checked;
-        const res = store.generateConsultationBill(info.recordId, { paymentMethod: method, paidImmediate: paidNow });
-        components.showToast(`OPD Consultation Invoice ${res.invoice.id} generated (GHS ${res.invoice.totalAmount.toFixed(2)} — ${res.invoice.status}).`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-        openViewBillModal(res.invoice.id);
-      } catch (err) {
-        components.showToast(err.message, 'error');
+    adm.status = 'Discharged';
+    adm.dischargeCoordination = 'Discharged & Clearance Completed';
+    // Release bed
+    store.getState().wardsData.forEach(w => {
+      const b = (w.beds || []).find(b => b.bed === adm.bed);
+      if (b) {
+        b.status = 'Available';
+        delete b.patientName;
       }
-    };
-  }
-
-  function openViewBillModal(invoiceId) {
-    const store = window.MedoraStore;
-    const inv = (store.getState().invoices || []).find(i => i.id === invoiceId);
-    if (!inv) {
-      components.showToast('Invoice record not found.', 'error');
-      return;
-    }
-    if (inv.billingCategory === 'Inpatient' && inv.admissionId) {
-      openFinalDischargeBillModal(inv.admissionId);
-      return;
-    }
-    const total = parseFloat(inv.totalAmount) || 0;
-    const paid = parseFloat(inv.paidAmount) || 0;
-    const bal = Math.max(0, total - paid);
-    const badgeClass = inv.status === 'Paid' ? 'badge-success' : (inv.status === 'Partially Paid' ? 'badge-warning' : 'badge-critical');
-    const items = Array.isArray(inv.lineItems) && inv.lineItems.length ? inv.lineItems : [{ category: 'Outpatient', description: inv.billingType, qty: 1, unitPrice: total, amount: total }];
-
-    components.showModal({
-      title: `OPD Consultation Invoice — ${inv.id}`,
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px 14px; background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px;">
-            <div>
-              <div><strong>Patient Name:</strong> ${escapeActionHtml(inv.patientName)}</div>
-              <div><strong>Hospital Patient ID:</strong> <span class="text-mono">${escapeActionHtml(inv.hospitalPatientId || inv.mrn)}</span></div>
-              <div><strong>Universal Medora ID:</strong> <span class="text-mono">${escapeActionHtml(inv.medoraId || 'Pending')}</span></div>
-            </div>
-            <div>
-              <div><strong>Invoice Reference:</strong> <span class="text-mono">${escapeActionHtml(inv.id)}</span> · <span class="badge badge-neutral" style="font-size:10px;">OPD</span></div>
-              ${inv.appointmentId ? `<div><strong>Appointment / Encounter:</strong> <span class="text-mono">${escapeActionHtml(inv.appointmentId)}</span>${inv.encounterId ? ' / <span class="text-mono">' + escapeActionHtml(inv.encounterId) + '</span>' : ''}</div>` : ''}
-              ${inv.doctorName ? `<div><strong>Assigned Doctor:</strong> ${escapeActionHtml(inv.doctorName)}</div>` : ''}
-              <div><strong>Issued:</strong> ${escapeActionHtml(inv.dateIssued || inv.date)}</div>
-            </div>
-          </div>
-
-          <div class="table-responsive" style="border:1px solid #DDDDDD; border-radius:6px;">
-            <table class="table" style="margin-bottom:0; font-size:12px;">
-              <thead><tr><th>Service Description</th><th>Qty</th><th>Configured Price</th><th style="text-align:right;">Amount (GHS)</th></tr></thead>
-              <tbody>
-                ${items.map(it => `
-                  <tr>
-                    <td>${escapeActionHtml(it.description)}</td>
-                    <td>${escapeActionHtml(it.qty || 1)}</td>
-                    <td class="text-mono">GHS ${parseFloat(it.unitPrice || it.amount || 0).toFixed(2)}</td>
-                    <td class="text-mono" style="text-align:right; font-weight:600;">GHS ${parseFloat(it.amount || it.unitPrice || 0).toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; font-size:12px;">
-            <div><div style="color:var(--text-secondary); font-size:11px;">Total Amount</div><div class="text-mono" style="font-weight:700; font-size:14px;">GHS ${total.toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary); font-size:11px;">Paid Amount</div><div class="text-mono" style="font-weight:700; font-size:14px; color:#15803D;">GHS ${paid.toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary); font-size:11px;">Outstanding</div><div class="text-mono" style="font-weight:700; font-size:14px; color:${bal > 0 ? '#B91C1C' : '#15803D'};">GHS ${bal.toFixed(2)}</div></div>
-            <div><div style="color:var(--text-secondary); font-size:11px;">Payment Status</div><div style="margin-top:2px;"><span class="badge ${badgeClass}">${escapeActionHtml(inv.status === 'Unpaid' ? 'Pending' : inv.status)}</span></div></div>
-          </div>
-        </div>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-        <button class="btn btn-secondary" onclick="MedoraActions.printInvoiceSlip('${inv.id}')">${icons.get('printer')} Print Invoice</button>
-        ${paid > 0 ? `<button class="btn btn-secondary" onclick="MedoraActions.openViewReceiptModal('${inv.id}')">View Receipt</button>` : ''}
-        ${bal > 0 ? `<button class="btn btn-primary" onclick="MedoraActions.openReceivePaymentModal('${inv.id}')">${icons.get('check')} Record Payment</button>` : ''}
-      `,
-      sizeClass: 'modal-lg'
     });
-  }
-
-  function openViewReceiptModal(invoiceId) {
-    const store = window.MedoraStore;
-    const inv = (store.getState().invoices || []).find(i => i.id === invoiceId);
-    if (!inv) {
-      components.showToast('Receipt record not found.', 'error');
-      return;
-    }
-    const total = parseFloat(inv.totalAmount) || 0;
-    const paid = parseFloat(inv.paidAmount) || 0;
-    const bal = Math.max(0, total - paid);
-    const catCode = inv.billingCategory === 'Inpatient' ? 'IPD' : 'OPD';
-    const history = Array.isArray(inv.paymentHistory) && inv.paymentHistory.length
-      ? inv.paymentHistory
-      : (paid > 0 ? [{ reference: inv.paymentReference || 'PAY-RECORDED', receiptNumber: inv.receiptNumber || `REC-${inv.id.replace('INV-', '')}`, date: inv.paymentDate || inv.date, amount: paid, method: inv.paymentMethod || 'Cash', serviceDepartment: inv.serviceDepartment || 'General Medicine', collectingCounter: inv.collectingCounter || 'Reception Counter 1 (OPD Front Desk)', shiftId: inv.shiftId || 'SHF-2026-AM-01', recordedBy: inv.recordedBy || inv.cashier || 'Sarah Boateng (CSH-2026-004)' }] : []);
-
-    if (paid <= 0 || history.length === 0) {
-      components.showToast('No confirmed payment recorded for this invoice. Receipts are generated only after successful payment confirmation.', 'warning');
-      return;
-    }
-
-    const latestReceiptNo = (history[0] && history[0].receiptNumber) || inv.receiptNumber || `REC-${inv.id.replace('INV-', '')}`;
-
-    components.showModal({
-      title: `Official Payment Receipt — ${latestReceiptNo}`,
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:12px;">
-          <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; font-size:12px; display:grid; grid-template-columns:1fr 1fr; gap:6px 14px;">
-            <div><span style="color:var(--text-secondary);">Receipt Number:</span> <strong class="text-mono">${escapeActionHtml(latestReceiptNo)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Invoice Reference:</span> <strong class="text-mono">${escapeActionHtml(inv.id)}</strong> <span class="badge badge-neutral" style="font-size:10px;">${catCode}</span></div>
-            <div><span style="color:var(--text-secondary);">Patient Name:</span> <strong>${escapeActionHtml(inv.patientName)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Patient ID / MRN:</span> <strong class="text-mono">${escapeActionHtml(inv.patientId)} · ${escapeActionHtml(inv.mrn)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Service Department:</span> <strong>${escapeActionHtml(inv.serviceDepartment || 'General Medicine')}</strong></div>
-            <div><span style="color:var(--text-secondary);">Collecting Counter:</span> <strong>${escapeActionHtml(inv.collectingCounter || 'Reception Counter 1 (OPD Front Desk)')}</strong></div>
-            <div><span style="color:var(--text-secondary);">Total Payable:</span> <strong class="text-mono">GHS ${total.toFixed(2)}</strong></div>
-            <div><span style="color:var(--text-secondary);">Total Paid / Outstanding:</span> <strong class="text-mono" style="color:#15803D;">GHS ${paid.toFixed(2)}</strong> / <strong class="text-mono" style="color:${bal > 0 ? '#B91C1C' : '#15803D'};">GHS ${bal.toFixed(2)}</strong></div>
-          </div>
-
-          <div class="table-responsive" style="border:1px solid #DDDDDD; border-radius:6px;">
-            <table class="table" style="margin-bottom:0; font-size:12px;">
-              <thead><tr><th>Receipt #</th><th>Transaction Ref</th><th>Date &amp; Time</th><th>Method</th><th>Cashier / Counter / Shift</th><th style="text-align:right;">Amount Paid</th></tr></thead>
-              <tbody>
-                ${history.map(h => `
-                  <tr>
-                    <td class="text-mono" style="font-weight:700;">${escapeActionHtml(h.receiptNumber || latestReceiptNo)}</td>
-                    <td class="text-mono" style="font-weight:600;">${escapeActionHtml(h.reference)}</td>
-                    <td style="white-space:nowrap;">${escapeActionHtml(h.date)}</td>
-                    <td>${escapeActionHtml(h.method)}</td>
-                    <td style="font-size:11px;">
-                      <div>${escapeActionHtml(h.recordedBy)}</div>
-                      <div style="color:var(--text-secondary);">${escapeActionHtml(h.collectingCounter || inv.collectingCounter || 'Reception Counter 1')} · <span class="text-mono">${escapeActionHtml(h.shiftId || inv.shiftId || 'SHF-2026-AM-01')}</span></div>
-                    </td>
-                    <td class="text-mono" style="text-align:right; font-weight:700;">GHS ${parseFloat(h.amount || 0).toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <div style="font-size:11px; color:var(--text-secondary);">
-            <strong>Central Billing Consistency:</strong> Receipt number <span class="text-mono">${escapeActionHtml(latestReceiptNo)}</span> and transaction reference are synchronized identically to Central Billing Receipt History and Patient Ledger. Reprinting or downloading never creates duplicate payments.
-          </div>
-        </div>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
-        <button class="btn btn-secondary" onclick="MedoraActions.downloadReceiptAction('${inv.id}')">Download Receipt</button>
-        <button class="btn btn-primary" onclick="MedoraActions.printReceiptSlip('${inv.id}')">${icons.get('printer')} Print Receipt</button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-  }
-
-  function downloadReceiptAction(invoiceId) {
-    const store = window.MedoraStore;
-    const inv = (store.getState().invoices || []).find(i => i.id === invoiceId);
-    if (!inv || (parseFloat(inv.paidAmount) || 0) <= 0) {
-      components.showToast('No confirmed payment receipt available to download.', 'warning');
-      return null;
-    }
-    const fac = store.getActiveFacility();
-    const latest = Array.isArray(inv.paymentHistory) && inv.paymentHistory[0] ? inv.paymentHistory[0] : null;
-    const receiptNo = (latest && latest.receiptNumber) || inv.receiptNumber || `REC-${inv.id.replace('INV-', '')}`;
-    const txnRef = (latest && latest.reference) || inv.paymentReference || 'PAY-RECORDED';
-    const cashier = (latest && latest.recordedBy) || inv.cashier || inv.recordedBy || 'Sarah Boateng (CSH-2026-004)';
-    const counter = (latest && latest.collectingCounter) || inv.collectingCounter || 'Reception Counter 1 (OPD Front Desk)';
-    const shiftId = (latest && latest.shiftId) || inv.shiftId || 'SHF-2026-AM-01';
-    const payDate = (latest && latest.date) || inv.paymentDate || inv.date;
-
-    const receiptText = [
-      '============================================================',
-      `${(fac.name || 'ST. JUDE MEDICAL CENTER').toUpperCase()}`,
-      'OFFICIAL PAYMENT RECEIPT (RECEPTION & CENTRAL BILLING COPY)',
-      '============================================================',
-      `Receipt Number      : ${receiptNo}`,
-      `Transaction Ref     : ${txnRef}`,
-      `Invoice Reference   : ${inv.id}`,
-      `Billing Category    : ${inv.billingCategory === 'Inpatient' ? 'IPD (Inpatient)' : 'OPD (Outpatient)'}`,
-      `Patient Name        : ${inv.patientName}`,
-      `Patient ID / MRN    : ${inv.patientId} / ${inv.mrn}`,
-      inv.appointmentId ? `Appointment / Enc   : ${inv.appointmentId} / ${inv.encounterId || 'N/A'}` : '',
-      `Service Department  : ${inv.serviceDepartment || 'General Medicine'}`,
-      `Billing Description : ${inv.billingType}`,
-      '------------------------------------------------------------',
-      `Total Payable       : GHS ${(parseFloat(inv.totalAmount) || 0).toFixed(2)}`,
-      `Amount Paid         : GHS ${(parseFloat(inv.paidAmount) || 0).toFixed(2)}`,
-      `Outstanding Balance : GHS ${(parseFloat(inv.outstandingAmount) || 0).toFixed(2)}`,
-      `Payment Status      : ${inv.status}`,
-      `Payment Method      : ${inv.paymentMethod}`,
-      `Payment Date & Time : ${payDate}`,
-      '------------------------------------------------------------',
-      `Collecting Cashier  : ${cashier}`,
-      `Payment Counter     : ${counter}`,
-      `Cashier Shift       : ${shiftId}`,
-      '============================================================'
-    ].filter(Boolean).join('\n');
-
-    try {
-      if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL && document.body) {
-        const blob = new Blob([receiptText], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${receiptNo}_${inv.id}.txt`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 500);
-      }
-    } catch (e) { /* non-browser test environment */ }
-
-    store.addAuditLog('Billing & Payments', 'Download Receipt (Read-Only Reprint)', `${receiptNo} (${inv.id})`, 'No duplicate payment created');
-    components.showToast(`Official receipt ${receiptNo} downloaded.`, 'success');
-    return { receiptNumber: receiptNo, paymentReference: txnRef, content: receiptText };
-  }
-
-  function openCentralBillingHandoffModal() {
-    const store = window.MedoraStore;
-    const snap = store.getCentralBillingSnapshot ? store.getCentralBillingSnapshot() : null;
-    if (!snap) return;
-    const dash = snap.billingDashboard;
-
-    components.showModal({
-      title: 'Central Billing Integration & Reception Shift Handoff (Read-Only View)',
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; font-size:12px; color:#222222;">
-            <strong>Automated Central Billing Handoff (Prototype Shared Store):</strong> Every confirmed Reception payment atomically updates Central Patient Ledger, Invoice Management, Payment History, Receipt History, Billing Dashboard, Department-wise Collections, Reception Counter Collections, Cashier Shift Records, Outstanding Payments, and Audit Logs — preserving original Service Department and actual Collecting Counter separately.
-          </div>
-
-          <!-- Billing Dashboard Totals -->
-          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; font-size:12px;">
-            <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px;">
-              <div style="color:var(--text-secondary); font-size:11px;">Total Billed (GHS)</div>
-              <div class="text-mono" style="font-size:15px; font-weight:700;">GHS ${dash.totalBilled.toFixed(2)}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">${dash.invoiceCount} facility invoices</div>
-            </div>
-            <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px;">
-              <div style="color:var(--text-secondary); font-size:11px;">Total Collected (GHS)</div>
-              <div class="text-mono" style="font-size:15px; font-weight:700; color:#15803D;">GHS ${dash.totalCollected.toFixed(2)}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">OPD: ${dash.opdCollected.toFixed(2)} · IPD: ${dash.ipdCollected.toFixed(2)}</div>
-            </div>
-            <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px;">
-              <div style="color:var(--text-secondary); font-size:11px;">Outstanding Payments</div>
-              <div class="text-mono" style="font-size:15px; font-weight:700; color:#B91C1C;">GHS ${dash.totalOutstanding.toFixed(2)}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">${dash.outstandingCount} open invoice(s)</div>
-            </div>
-            <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px;">
-              <div style="color:var(--text-secondary); font-size:11px;">Receipts / Failed Attempts</div>
-              <div class="text-mono" style="font-size:15px; font-weight:700;">${dash.receiptCount} / ${dash.failedPaymentCount}</div>
-              <div style="font-size:10.5px; color:var(--text-secondary);">Synced to Central Receipt History</div>
-            </div>
-          </div>
-
-          <!-- Separate Department-wise Collections vs Reception Counter Collections -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-            <div style="border:1px solid #DDDDDD; border-radius:6px; overflow:hidden;">
-              <div style="background:#F5F5F5; padding:8px 12px; font-weight:700; font-size:12px; border-bottom:1px solid #DDDDDD;">Department-wise Collections (Original Service Dept)</div>
-              <table class="table" style="margin-bottom:0; font-size:11.5px;">
-                <thead><tr><th>Service Department</th><th>Txns</th><th style="text-align:right;">Collected (GHS)</th></tr></thead>
-                <tbody>
-                  ${snap.departmentCollections.map(d => `
-                    <tr>
-                      <td style="font-weight:600;">${escapeActionHtml(d.department)}</td>
-                      <td>${d.txnCount}</td>
-                      <td class="text-mono" style="text-align:right; font-weight:700;">GHS ${d.totalAmount.toFixed(2)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-
-            <div style="border:1px solid #DDDDDD; border-radius:6px; overflow:hidden;">
-              <div style="background:#F5F5F5; padding:8px 12px; font-weight:700; font-size:12px; border-bottom:1px solid #DDDDDD;">Reception Counter &amp; Cashier Shift Collections</div>
-              <table class="table" style="margin-bottom:0; font-size:11.5px;">
-                <thead><tr><th>Cashier / Counter / Shift</th><th>Txns (Fail)</th><th style="text-align:right;">Collected</th></tr></thead>
-                <tbody>
-                  ${snap.cashierShifts.map(s => `
-                    <tr>
-                      <td>
-                        <div style="font-weight:600;">${escapeActionHtml(s.cashier)}</div>
-                        <div style="font-size:10.5px; color:var(--text-secondary);">${escapeActionHtml(s.counter)} · <span class="text-mono">${escapeActionHtml(s.shiftId)}</span></div>
-                      </td>
-                      <td>${s.txnCount} (${s.failedCount})</td>
-                      <td class="text-mono" style="text-align:right; font-weight:700;">GHS ${s.totalCollected.toFixed(2)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Central Patient Ledger Preview -->
-          <div style="border:1px solid #DDDDDD; border-radius:6px; overflow:hidden;">
-            <div style="background:#F5F5F5; padding:8px 12px; font-weight:700; font-size:12px; border-bottom:1px solid #DDDDDD;">Central Patient Ledger &amp; Receipt Handoff (${snap.patientLedger.length} entries)</div>
-            <div class="table-responsive" style="max-height:170px; overflow-y:auto;">
-              <table class="table" style="margin-bottom:0; font-size:11.5px;">
-                <thead><tr><th>Receipt # / Txn Ref</th><th>Patient &amp; Invoice</th><th>Service Dept</th><th>Collecting Counter</th><th style="text-align:right;">Credit (Paid)</th></tr></thead>
-                <tbody>
-                  ${snap.patientLedger.slice(0, 10).map(l => `
-                    <tr>
-                      <td class="text-mono"><strong>${escapeActionHtml(l.receiptNumber)}</strong><div style="font-size:10px; color:var(--text-secondary);">${escapeActionHtml(l.paymentReference)}</div></td>
-                      <td><strong>${escapeActionHtml(l.patientName)}</strong> <span class="text-mono" style="font-size:10.5px;">(${escapeActionHtml(l.invoiceId)})</span></td>
-                      <td>${escapeActionHtml(l.serviceDepartment)}</td>
-                      <td style="font-size:11px;">${escapeActionHtml(l.collectingCounter)}</td>
-                      <td class="text-mono" style="text-align:right; font-weight:700;">GHS ${parseFloat(l.credit || 0).toFixed(2)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      `,
-      footerHtml: `<button class="btn btn-primary" onclick="MedoraComponents.closeModal()">Close</button>`,
-      sizeClass: 'modal-xl'
-    });
-  }
-
-  function printDischargeBill(admissionId) {
-    const store = window.MedoraStore;
-    const bill = store.calculateAdmissionBill ? store.calculateAdmissionBill(admissionId) : null;
-    if (!bill) return;
-    const fac = store.getActiveFacility();
-
-    const slipHtml = `
-      <div class="printable-slip" style="max-width:640px;">
-        <div class="slip-header">
-          <div class="slip-hospital-name">${fac.name.toUpperCase()}</div>
-          <div class="slip-title">Consolidated Final Discharge Bill</div>
-        </div>
-        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:12px;">
-          <div>
-            <div><strong>Patient:</strong> ${escapeActionHtml(bill.patientName)}</div>
-            <div><strong>Hospital ID:</strong> ${escapeActionHtml(bill.hospitalPatientId)}</div>
-            <div><strong>Medora ID:</strong> ${escapeActionHtml(bill.medoraId || 'Pending / Temporary')}</div>
-            <div><strong>Assigned Doctor:</strong> ${escapeActionHtml(bill.assignedDoctor)}</div>
-          </div>
-          <div style="text-align:right;">
-            <div><strong>Invoice #:</strong> ${escapeActionHtml(bill.invoiceId)}</div>
-            <div><strong>Admission ID:</strong> ${escapeActionHtml(bill.admissionId)}</div>
-            <div><strong>Ward / Bed:</strong> ${escapeActionHtml(bill.ward)} (${escapeActionHtml(bill.bed)})</div>
-            <div><strong>Stay:</strong> ${escapeActionHtml(bill.admissionDate)} &rarr; ${escapeActionHtml(bill.dischargeDate)}</div>
-          </div>
-        </div>
-        <table style="width:100%; border-collapse:collapse; font-size:11.5px; margin-bottom:14px;">
-          <thead>
-            <tr style="border-bottom:2px solid #222; text-align:left;">
-              <th style="padding:6px 4px;">Service / Bed Description</th>
-              <th style="padding:6px 4px;">Qty / Days</th>
-              <th style="padding:6px 4px;">Unit Price</th>
-              <th style="padding:6px 4px; text-align:right;">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${bill.allLineItems.map(i => `
-              <tr style="border-bottom:1px solid #DDD;">
-                <td style="padding:6px 4px;">${escapeActionHtml(i.description)}</td>
-                <td style="padding:6px 4px;">${escapeActionHtml(i.qty)}</td>
-                <td style="padding:6px 4px;">GHS ${parseFloat(i.unitPrice).toFixed(2)}</td>
-                <td style="padding:6px 4px; text-align:right;">GHS ${parseFloat(i.amount).toFixed(2)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-        <div class="slip-row"><span class="slip-label">Bed Charges:</span><span class="slip-val">GHS ${bill.bedChargesTotal.toFixed(2)}</span></div>
-        <div class="slip-row"><span class="slip-label">Consultation Charges:</span><span class="slip-val">GHS ${(bill.consultationChargesTotal || 0).toFixed(2)}</span></div>
-        <div class="slip-row"><span class="slip-label">Diagnostic Charges (Lab &amp; Radiology):</span><span class="slip-val">GHS ${(bill.diagnosticChargesTotal || 0).toFixed(2)}</span></div>
-        <div class="slip-row"><span class="slip-label">Procedure &amp; Other Charges:</span><span class="slip-val">GHS ${((bill.procedureChargesTotal || 0) + (bill.otherChargesTotal || 0)).toFixed(2)}</span></div>
-        <div class="slip-row"><span class="slip-label">Total Invoice Amount:</span><span class="slip-val">GHS ${bill.totalCharges.toFixed(2)}</span></div>
-        <div class="slip-row"><span class="slip-label">Previously Recorded Payments:</span><span class="slip-val">GHS ${bill.paymentsRecorded.toFixed(2)}</span></div>
-        <div class="slip-total-box"><span>Outstanding Balance (${bill.paymentStatus}):</span><span>GHS ${bill.outstandingBalance.toFixed(2)}</span></div>
-        <div class="slip-footer">All service &amp; daily bed rates are administrator-configured (read-only). Issued by St. Jude Medical Center Reception Desk.</div>
-      </div>
-    `;
-    components.printSlip(slipHtml);
-  }
-
-  function openAddInpatientServiceModal(admissionId) {
-    const store = window.MedoraStore;
-    const pricing = store.getFacilityPricingCatalog();
-    const services = pricing.inpatientServices || [];
-
-    components.showModal({
-      title: `Record Inpatient Service — ${admissionId}`,
-      bodyHtml: `
-        <form id="add-ipd-srv-form">
-          <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px; margin-bottom:12px; font-size:12px;">
-            Prices are fetched read-only from the Facility Administrator catalog. Only <strong>Completed / Billable</strong> services add charges to the inpatient billing account; <strong>Ordered</strong> and <strong>Cancelled</strong> records remain unbilled until completed.
-          </div>
-          <div class="form-group">
-            <label class="form-label">Select Configured Inpatient Service <span class="required">*</span></label>
-            <select class="form-control" id="ipd-srv-code" required>
-              ${services.map(s => `<option value="${s.code}" data-price="${s.unitPrice}">${s.category}: ${s.description} — GHS ${s.unitPrice.toFixed(2)}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Service Status <span class="required">*</span></label>
-              <select class="form-control" id="ipd-srv-status" required>
-                <option value="Completed" selected>Completed (Billable)</option>
-                <option value="Ordered">Ordered (Not Yet Completed — Unbilled)</option>
-                <option value="Cancelled">Cancelled (Excluded from Billing)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Quantity</label>
-              <input type="number" class="form-control" id="ipd-srv-qty" value="1" min="1" max="20" />
-            </div>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Configured Unit Price (Read-Only)</label>
-            <input type="text" class="form-control text-mono" id="ipd-srv-price" value="GHS ${services[0] ? services[0].unitPrice.toFixed(2) : '0.00'}" readonly style="background:#EEEEEE;" />
-          </div>
-        </form>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraActions.openInpatientBillingDetailsModal('${admissionId}')">Back to Account</button>
-        <button class="btn btn-primary" id="btn-save-ipd-srv">Record Inpatient Service</button>
-      `
-    });
-
-    const srvSel = document.getElementById('ipd-srv-code');
-    const priceInp = document.getElementById('ipd-srv-price');
-    if (srvSel && priceInp) {
-      srvSel.onchange = () => {
-        const p = parseFloat(srvSel.options[srvSel.selectedIndex].getAttribute('data-price')) || 0;
-        priceInp.value = `GHS ${p.toFixed(2)}`;
-      };
-    }
-
-    document.getElementById('btn-save-ipd-srv').onclick = () => {
-      try {
-        const srvStatus = document.getElementById('ipd-srv-status').value;
-        store.addInpatientServiceCharge(admissionId, srvSel.value, document.getElementById('ipd-srv-qty').value, srvStatus);
-        components.showToast(`Inpatient service recorded as ${srvStatus}.`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-        openInpatientBillingDetailsModal(admissionId);
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
-    };
-  }
-
-  function openPricingCatalogModal() {
-    const store = window.MedoraStore;
-    const pricing = store.getFacilityPricingCatalog();
-
-    components.showModal({
-      title: 'Administrator Service & Bed Rate Card (Read-Only)',
-      bodyHtml: `
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px; font-size:12px;">
-            <strong>Read-Only Reception View:</strong> All rates below are managed centrally by the Facility Administrator in the Admin Portal and cannot be modified in the Reception Portal.
-          </div>
-
-          <div>
-            <h4 style="font-size:13px; font-weight:700; margin-bottom:6px;">Daily Inpatient Bed Rates</h4>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px;">
-              ${Object.entries(pricing.bedRates || {}).map(([cat, rate]) => `
-                <div style="padding:8px 12px; border:1px solid #DDDDDD; border-radius:4px; display:flex; justify-content:space-between;">
-                  <span>${escapeActionHtml(cat)}</span>
-                  <strong class="text-mono">GHS ${parseFloat(rate).toFixed(2)} / day</strong>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <div>
-            <h4 style="font-size:13px; font-weight:700; margin-bottom:6px;">Outpatient Services</h4>
-            <div class="table-responsive" style="border:1px solid #DDDDDD; border-radius:4px;">
-              <table class="table" style="margin-bottom:0;">
-                <thead><tr><th>Code</th><th>Category</th><th>Service Description</th><th style="text-align:right;">Configured Price</th></tr></thead>
-                <tbody>
-                  ${(pricing.outpatientServices || []).map(s => `
-                    <tr>
-                      <td class="text-mono" style="font-size:11.5px;">${s.code}</td>
-                      <td>${s.category}</td>
-                      <td>${s.description}</td>
-                      <td class="text-mono" style="text-align:right; font-weight:600;">GHS ${s.unitPrice.toFixed(2)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      `,
-      footerHtml: `<button class="btn btn-primary" onclick="MedoraComponents.closeModal()">Close</button>`,
-      sizeClass: 'modal-lg'
-    });
+    store.saveState();
+    store.addAuditLog('Admissions', 'Discharge Coordination', `${adm.id} (${adm.patientName})`, 'Administrative clearance complete. Patient discharged and bed vacated.');
+    components.showToast(`Patient ${adm.patientName} discharged successfully. Bed ${adm.bed} vacated.`, 'success');
+    window.MedoraRouter.navigate();
   }
 
   // --- 9. RECEIVE REFERRAL MODAL ---
@@ -5800,116 +3268,275 @@ window.MedoraActions = (function() {
   function openGenerateInvoiceModal(preselectedType = null) {
     const store = window.MedoraStore;
     const patients = store.getFacilityPatients();
-    const pricing = store.getFacilityPricingCatalog ? store.getFacilityPricingCatalog() : { outpatientServices: [], configuredPaymentMethods: ['Cash', 'Mobile Money', 'Card Terminal', 'Bank Transfer'] };
-    const opdServices = pricing.outpatientServices || [];
-    const paymentMethods = pricing.configuredPaymentMethods || ['Cash', 'Mobile Money', 'Card Terminal', 'Bank Transfer'];
     const isRegFee = preselectedType && (preselectedType.toLowerCase().includes('reg') || preselectedType === 'registration');
 
     const bodyHtml = `
       <form id="modal-invoice-form">
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px; margin-bottom:14px; font-size:12px; color:#333333;">
-          <strong>Outpatient Billing (Admin Read-Only Rates):</strong> Select one or more outpatient services configured by the Facility Administrator. Prices cannot be modified by reception staff.
-        </div>
-
         <div class="form-group">
-          <label class="form-label">Select Registered Patient <span class="required">*</span></label>
+          <label class="form-label">Select Patient <span class="required">*</span></label>
           <select class="form-control" id="inv-patient-select" required>
-            ${patients.map(p => `<option value="${p.id}" data-name="${p.name}" data-mrn="${p.hospitalPatientId || p.mrn}">${p.name} (${p.hospitalPatientId || p.mrn}) ${p.medoraId ? '— ' + p.medoraId : ''}</option>`).join('')}
+            ${patients.map(p => `<option value="${p.id}" data-name="${p.name}" data-mrn="${p.mrn}">${p.name} (${p.mrn}) — Health ID: ${p.healthId || 'MID-PENDING'}</option>`).join('')}
           </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Select Outpatient Services (Configured Admin Pricing — Read-Only) <span class="required">*</span></label>
-          <div style="border:1px solid #DDDDDD; border-radius:6px; max-height:210px; overflow-y:auto; padding:8px 12px; background:#FAFAFA; display:flex; flex-direction:column; gap:6px;">
-            ${opdServices.map((srv, idx) => {
-              const checked = isRegFee ? (srv.code === 'OPD-REG-01') : (idx === 0);
-              return `
-                <label style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:#FFFFFF; border:1px solid #EEEEEE; border-radius:4px; cursor:pointer; font-size:12px;">
-                  <span style="display:flex; align-items:center; gap:8px;">
-                    <input type="checkbox" class="inv-srv-checkbox" value="${srv.code}" data-price="${srv.unitPrice}" ${checked ? 'checked' : ''} />
-                    <span><strong>${srv.category}:</strong> ${srv.description}</span>
-                  </span>
-                  <span class="text-mono" style="font-weight:700; color:#111111;">GHS ${srv.unitPrice.toFixed(2)}</span>
-                </label>
-              `;
-            }).join('')}
-          </div>
-          <div class="form-hint">Duplicate selection of the same service is prevented.</div>
-        </div>
-
-        <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:12.5px; font-weight:600;">Total Configured Outpatient Charges (Read-Only):</span>
-          <span class="text-mono" id="inv-readonly-total" style="font-size:16px; font-weight:700; color:#111111;">GHS 0.00</span>
         </div>
 
         <div class="form-grid">
           <div class="form-group">
-            <label class="form-label">Configured Payment Method</label>
+            <label class="form-label">Billing Type <span class="required">*</span></label>
+            <select class="form-control" id="inv-type-select" required>
+              <option value="General Consultation Billing" ${!isRegFee ? 'selected' : ''}>General Consultation Billing (GHS 250.00)</option>
+              <option value="New Patient Registration Fee" ${isRegFee ? 'selected' : ''}>New Patient Registration Fee (GHS 50.00)</option>
+              <option value="Care Program Billing">Care Program Billing (GHS 450.00)</option>
+              <option value="Subscription Billing">Subscription Membership Billing (GHS 600.00)</option>
+              <option value="Package Billing">Package Bundle Billing (GHS 850.00)</option>
+              <option value="Admission Billing">Inpatient Admission Billing (GHS 1,200.00)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Base Service Fee (GHS) <span class="required">*</span></label>
+            <input type="number" class="form-control" id="inv-amount-input" value="${isRegFee ? '50.00' : '250.00'}" step="0.01" required readonly style="background:#F5F5F5;" />
+            <div class="form-hint" id="inv-price-hint">${isRegFee ? 'Standard institutional intake and record indexing fee.' : 'Standard outpatient physician fee & vitals assessment.'}</div>
+          </div>
+        </div>
+
+        <!-- Authorized Discount Section (REC-P1-014) -->
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; padding:12px 14px; border-radius:4px; margin-bottom:14px;">
+          <div style="font-weight:700; font-size:12.5px; margin-bottom:8px; color:#1E293B;">Apply Authorized Discount</div>
+          <div class="form-grid">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Discount Tier / Privilege</label>
+              <select class="form-control" id="inv-discount-type">
+                <option value="none">Standard Rate (0% Discount)</option>
+                <option value="10">Senior Citizen Privilege (10% Off)</option>
+                <option value="15">Hospital Staff / Dependent Courtesy (15% Off)</option>
+                <option value="20">Indigent / Compassionate Waiver (20% Off)</option>
+                <option value="100">Full Exemption Waiver (100% Free)</option>
+                <option value="custom">Custom Flat Deduction (GHS)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Authorization / Approver Note</label>
+              <input type="text" class="form-control" id="inv-discount-note" placeholder="e.g. Approved by Medical Director / Revenue Head" />
+            </div>
+          </div>
+          <div class="form-group" id="inv-custom-discount-wrap" style="display:none; margin-top:10px; margin-bottom:0;">
+            <label class="form-label">Custom Discount Amount (GHS)</label>
+            <input type="number" class="form-control" id="inv-custom-discount-input" value="0.00" min="0" step="0.01" />
+          </div>
+
+          <!-- Live Breakdown Calculation -->
+          <div id="inv-live-summary" style="margin-top:10px; padding-top:10px; border-top:1px dashed #CBD5E1; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+            <div>Base: <span id="lbl-base">GHS ${isRegFee ? '50.00' : '250.00'}</span> | Discount: <span id="lbl-disc" style="color:#DC2626;">- GHS 0.00</span></div>
+            <div style="font-size:13px; font-weight:700; color:#111827;">Net Payable: <span id="lbl-net" style="color:var(--primary);">GHS ${isRegFee ? '50.00' : '250.00'}</span></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Context Details -->
+        <div id="inv-care-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;" class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Care Program Name</label>
+            <input type="text" class="form-control" id="inv-care-name" value="Hypertension & Diabetes Management" readonly />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Covered Services</label>
+            <input type="text" class="form-control" value="Consultations & Routine Vitals Included" readonly />
+          </div>
+        </div>
+
+        <div id="inv-sub-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;" class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Subscription Plan</label>
+            <select class="form-control" id="inv-sub-plan">
+              <option value="Annual Family Primary Care">Annual Family Primary Care</option>
+              <option value="Senior Executive Wellness">Senior Executive Wellness</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Billing Cycle</label>
+            <input type="text" class="form-control" value="Quarterly Recurring Settlement" readonly />
+          </div>
+        </div>
+
+        <div id="inv-pkg-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;" class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Package Name</label>
+            <select class="form-control" id="inv-pkg-name">
+              <option value="Comprehensive Executive Health Checkup">Comprehensive Executive Health Checkup</option>
+              <option value="Maternal Antenatal 9-Month Bundle">Maternal Antenatal 9-Month Bundle</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bundle Inclusions</label>
+            <input type="text" class="form-control" value="Consults, Labs, ECG & Diagnostic Ultrasound" readonly />
+          </div>
+        </div>
+
+        <div id="inv-adm-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;" class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Admission Deposit Component</label>
+            <input type="text" class="form-control" value="Room Deposit + Nursing Surcharge" readonly />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ward Placement</label>
+            <input type="text" class="form-control" value="General Medical / Observation Ward" readonly />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Payment Mode <span class="required">*</span></label>
             <select class="form-control" id="inv-method-select">
-              ${paymentMethods.map(m => `<option value="${m}">${m}</option>`).join('')}
+              <option value="Cash">Cash (Front Desk Till)</option>
+              <option value="Mobile Money (MoMo GHS)">Mobile Money (MTN / Telecel MoMo)</option>
+              <option value="Credit Card">Credit / Debit Card Terminal</option>
+              <option value="Pending Later Settlement">Pending Later Settlement (Post-Consultation)</option>
             </select>
           </div>
 
           <div class="form-group" style="display:flex; flex-direction:column; justify-content:center;">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:600;">
-              <input type="checkbox" id="inv-paid-check" />
-              <span>Record Full Payment Immediately</span>
+              <input type="checkbox" id="inv-paid-check" checked />
+              <span>Full Payment Collected at Desk Now</span>
             </label>
-            <div class="form-hint">Leave unchecked to create an Unpaid invoice for later collection.</div>
+            <div class="form-hint">Uncheck if patient will settle at checkout.</div>
           </div>
         </div>
       </form>
     `;
 
+    const footerHtml = `
+      <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="btn-submit-invoice">
+        ${icons.get('check')} Generate & Issue Official Receipt
+      </button>
+    `;
+
     components.showModal({
-      title: 'Create Outpatient Invoice (Admin Read-Only Rates)',
+      title: 'Generate Front-Desk Patient Invoice',
       bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-submit-invoice">
-          ${icons.get('check')} Generate Outpatient Invoice
-        </button>
-      `,
+      footerHtml,
       sizeClass: 'modal-lg'
     });
 
-    const totalDisplay = document.getElementById('inv-readonly-total');
-    function recalcTotal() {
-      const checkedBoxes = Array.from(document.querySelectorAll('.inv-srv-checkbox:checked'));
-      const sum = checkedBoxes.reduce((acc, cb) => acc + (parseFloat(cb.getAttribute('data-price')) || 0), 0);
-      if (totalDisplay) totalDisplay.textContent = `GHS ${sum.toFixed(2)}`;
-      return { codes: checkedBoxes.map(cb => cb.value), sum };
+    const typeSelect = document.getElementById('inv-type-select');
+    const amtInput = document.getElementById('inv-amount-input');
+    const hint = document.getElementById('inv-price-hint');
+    const careDiv = document.getElementById('inv-care-fields');
+    const subDiv = document.getElementById('inv-sub-fields');
+    const pkgDiv = document.getElementById('inv-pkg-fields');
+    const admDiv = document.getElementById('inv-adm-fields');
+
+    const discType = document.getElementById('inv-discount-type');
+    const discCustomWrap = document.getElementById('inv-custom-discount-wrap');
+    const discCustomInput = document.getElementById('inv-custom-discount-input');
+    const lblBase = document.getElementById('lbl-base');
+    const lblDisc = document.getElementById('lbl-disc');
+    const lblNet = document.getElementById('lbl-net');
+
+    function calculateFinancials() {
+      const baseAmt = parseFloat(amtInput.value) || 0;
+      let discVal = 0;
+      const dType = discType.value;
+
+      if (dType === '10') discVal = baseAmt * 0.10;
+      else if (dType === '15') discVal = baseAmt * 0.15;
+      else if (dType === '20') discVal = baseAmt * 0.20;
+      else if (dType === '100') discVal = baseAmt;
+      else if (dType === 'custom') discVal = parseFloat(discCustomInput.value) || 0;
+
+      discVal = Math.min(baseAmt, Math.max(0, discVal));
+      const net = Math.max(0, baseAmt - discVal);
+
+      lblBase.textContent = `GHS ${baseAmt.toFixed(2)}`;
+      lblDisc.textContent = `- GHS ${discVal.toFixed(2)}`;
+      lblNet.textContent = `GHS ${net.toFixed(2)}`;
+
+      return { baseAmt, discVal, net };
     }
 
-    document.querySelectorAll('.inv-srv-checkbox').forEach(cb => {
-      cb.onchange = recalcTotal;
-    });
-    recalcTotal();
+    function updateBillingTypeUI() {
+      const val = typeSelect.value;
+      if (careDiv) careDiv.style.display = val === 'Care Program Billing' ? 'grid' : 'none';
+      if (subDiv) subDiv.style.display = val === 'Subscription Billing' ? 'grid' : 'none';
+      if (pkgDiv) pkgDiv.style.display = val === 'Package Billing' ? 'grid' : 'none';
+      if (admDiv) admDiv.style.display = val === 'Admission Billing' ? 'grid' : 'none';
+
+      if (val === 'Care Program Billing') {
+        amtInput.value = '450.00';
+        hint.textContent = 'Care Program subsidized chronic health package.';
+      } else if (val === 'Subscription Billing') {
+        amtInput.value = '600.00';
+        hint.textContent = 'Quarterly comprehensive family health membership.';
+      } else if (val === 'Package Billing') {
+        amtInput.value = '850.00';
+        hint.textContent = 'Multi-service bundled clinical package.';
+      } else if (val === 'Admission Billing') {
+        amtInput.value = '1200.00';
+        hint.textContent = 'Inpatient ward admission deposit and room reservation.';
+      } else if (val === 'New Patient Registration Fee') {
+        amtInput.value = '50.00';
+        hint.textContent = 'Standard institutional intake and record indexing fee.';
+      } else {
+        amtInput.value = '250.00';
+        hint.textContent = 'Standard outpatient physician fee & vitals assessment.';
+      }
+
+      calculateFinancials();
+    }
+
+    if (typeSelect) {
+      typeSelect.onchange = updateBillingTypeUI;
+    }
+
+    if (discType) {
+      discType.onchange = () => {
+        if (discCustomWrap) {
+          discCustomWrap.style.display = discType.value === 'custom' ? 'block' : 'none';
+        }
+        calculateFinancials();
+      };
+    }
+
+    if (discCustomInput) {
+      discCustomInput.oninput = calculateFinancials;
+    }
 
     document.getElementById('btn-submit-invoice').onclick = () => {
-      const { codes } = recalcTotal();
-      if (!codes.length) {
-        components.showToast('Please select at least one outpatient service.', 'error');
-        return;
-      }
       const pSel = document.getElementById('inv-patient-select');
-      const opt = pSel.options[pSel.selectedIndex];
+      const patientId = pSel.value;
+      const patientName = pSel.options[pSel.selectedIndex].getAttribute('data-name');
+      const mrn = pSel.options[pSel.selectedIndex].getAttribute('data-mrn');
+      const billingType = document.getElementById('inv-type-select').value;
       const paymentMethod = document.getElementById('inv-method-select').value;
       const paidImmediate = document.getElementById('inv-paid-check').checked;
 
+      const { baseAmt, discVal } = calculateFinancials();
+      const discNote = document.getElementById('inv-discount-note').value.trim();
+
       const newInv = store.generateInvoice({
-        billingCategory: 'Outpatient',
-        patientId: pSel.value,
-        patientName: opt.getAttribute('data-name'),
-        mrn: opt.getAttribute('data-mrn'),
-        serviceCodes: codes,
-        paymentMethod,
+        patientId,
+        patientName,
+        mrn,
+        billingType,
+        amount: baseAmt,
+        discountAmount: discVal,
+        discountReason: discNote || (discVal > 0 ? 'Authorized Discount' : ''),
+        paymentMethod: paidImmediate ? paymentMethod : 'Pending Settlement',
         paidImmediate
       });
 
       components.closeModal();
-      components.showToast(`Outpatient Invoice ${newInv.id} generated for GHS ${newInv.totalAmount.toFixed(2)} (${newInv.status}).`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
+      components.showToast(`Invoice ${newInv.id} issued for GHS ${newInv.totalAmount.toFixed(2)} (${newInv.status})!`, 'success');
+
+      if (window.MedoraRouter && window.MedoraRouter.refresh) {
+        window.MedoraRouter.refresh();
+      }
+
+      if (paidImmediate) {
+        printReceiptSlip(newInv.id);
+      } else {
+        printInvoiceSlip(newInv.id);
+      }
     };
   }
 
@@ -5917,164 +3544,55 @@ window.MedoraActions = (function() {
     const store = window.MedoraStore;
     const inv = store.getState().invoices.find(i => i.id === invoiceId);
     if (!inv) return;
-    const pricing = store.getFacilityPricingCatalog ? store.getFacilityPricingCatalog() : { configuredPaymentMethods: ['Cash', 'Mobile Money', 'Card Terminal', 'Bank Transfer'] };
-    const methods = pricing.configuredPaymentMethods || ['Cash', 'Mobile Money', 'Card Terminal', 'Bank Transfer'];
-    const session = store.getReceptionCashierSession ? store.getReceptionCashierSession() : {
-      cashierLabel: 'Sarah Boateng (CSH-2026-004)',
-      cashierName: 'Sarah Boateng',
-      cashierStaffId: 'CSH-2026-004',
-      counter: 'Reception Counter 1 (OPD Front Desk)',
-      shiftId: 'SHF-2026-AM-01',
-      shiftLabel: 'SHF-2026-AM-01 (Morning Shift)',
-      authorizedCashiers: [{ name: 'Sarah Boateng', staffId: 'CSH-2026-004', role: 'Reception Cashier' }],
-      paymentCounters: ['Reception Counter 1 (OPD Front Desk)']
-    };
-    const outstanding = Math.max(0, (parseFloat(inv.totalAmount) || 0) - (parseFloat(inv.paidAmount) || 0));
-    const catCode = inv.billingCategory === 'Inpatient' ? 'IPD' : 'OPD';
-    const now = new Date();
-    const defaultStamp = `${now.toISOString().split('T')[0]} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    const defaultRef = `PAY-2026-${Math.floor(1000 + Math.random() * 8999)}`;
 
     const bodyHtml = `
       <div>
-        <div style="background:#F5F5F5; border:1px solid var(--border-color); border-radius:6px; padding:14px; margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div>
-              <div style="font-weight:700; font-size:14px;">${escapeActionHtml(inv.patientName)} (<span class="text-mono">${inv.id}</span>) <span class="badge badge-neutral" style="font-size:10px;">${catCode}</span></div>
-              <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
-                ${escapeActionHtml(inv.consultationType || inv.billingType)}
-                · Dept: <strong>${escapeActionHtml(inv.serviceDepartment || 'General Medicine')}</strong>
-                ${inv.admissionId ? ` · Admission: <strong class="text-mono">${escapeActionHtml(inv.admissionId)}</strong>` : ''}
-                ${inv.appointmentId ? ` · Appt: <strong class="text-mono">${escapeActionHtml(inv.appointmentId)}</strong>` : ''}
-              </div>
-            </div>
-            <span class="badge ${inv.status === 'Paid' ? 'badge-success' : (inv.status === 'Partially Paid' ? 'badge-warning' : 'badge-critical')}">${inv.status === 'Unpaid' ? 'Pending' : inv.status}</span>
-          </div>
-          <div style="display:flex; gap:18px; margin-top:10px; font-size:12px; flex-wrap:wrap;">
-            <div>Total Payable: <strong class="text-mono">GHS ${(parseFloat(inv.totalAmount) || 0).toFixed(2)}</strong></div>
-            <div>Already Paid: <strong class="text-mono">GHS ${(parseFloat(inv.paidAmount) || 0).toFixed(2)}</strong></div>
-            <div>Outstanding Amount: <strong class="text-mono" style="color:#B91C1C;">GHS ${outstanding.toFixed(2)}</strong></div>
+        <div style="background:#F5F5F5; border:1px solid var(--border-color); border-radius:var(--border-radius); padding:14px; margin-bottom:16px;">
+          <div style="font-weight:700; font-size:14px;">${inv.patientName} (${inv.id})</div>
+          <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">${inv.billingType} • Date: ${inv.date}</div>
+          <div style="font-size:18px; font-weight:700; color:var(--critical-text); margin-top:8px;">
+            Outstanding Due: GHS ${inv.outstandingAmount.toFixed(2)}
           </div>
         </div>
 
-        <div class="form-grid">
-          <div class="form-group">
-            <label class="form-label">Configured Payment Method <span class="required">*</span></label>
-            <select class="form-control" id="pay-method-select">
-              ${methods.map(m => `<option value="${m}">${m}</option>`).join('')}
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Payment Amount (GHS) <span class="required">*</span></label>
-            <input type="number" class="form-control text-mono" id="pay-amount-input" value="${outstanding.toFixed(2)}" min="0.01" max="${outstanding.toFixed(2)}" step="0.01" required />
-            <div class="form-hint">Full or partial payment per authorized hospital billing rules.</div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Transaction Reference</label>
-            <input type="text" class="form-control text-mono" id="pay-ref-input" value="${defaultRef}" placeholder="MoMo / Card / Bank Transaction Ref" />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Payment Date &amp; Time <span class="required">*</span></label>
-            <input type="text" class="form-control" id="pay-datetime-input" value="${defaultStamp}" required />
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Collecting Cashier</label>
-            <select class="form-control" id="pay-cashier-select">
-              ${(session.authorizedCashiers || []).map(c => `<option value="${escapeActionHtml(c.name)} (${escapeActionHtml(c.staffId)})" ${c.staffId === session.cashierStaffId ? 'selected' : ''}>${escapeActionHtml(c.name)} (${escapeActionHtml(c.staffId)}) — ${escapeActionHtml(c.role)}</option>`).join('')}
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Assigned Payment Counter</label>
-            <select class="form-control" id="pay-counter-select">
-              ${(session.paymentCounters || []).map(ctr => `<option value="${escapeActionHtml(ctr)}" ${ctr === session.counter ? 'selected' : ''}>${escapeActionHtml(ctr)}</option>`).join('')}
-            </select>
-          </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method <span class="required">*</span></label>
+          <select class="form-control" id="pay-method-select">
+            <option value="Cash">Cash (Front Desk Till)</option>
+            <option value="Mobile Money (MoMo GHS)">Mobile Money (MTN / Telecel MoMo)</option>
+            <option value="Credit Card">Credit / Debit Card Terminal</option>
+          </select>
         </div>
 
-        <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:8px 12px; font-size:11.5px; color:var(--text-secondary); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <span><strong>Active Cashier Shift:</strong> <span class="text-mono">${escapeActionHtml(session.shiftLabel || session.shiftId)}</span></span>
-          <span>Receipt is generated <strong>only</strong> after confirmed collection; syncs automatically to Central Billing &amp; Doctor Queue.</span>
+        <div class="form-group">
+          <label class="form-label">Amount Received (GHS) <span class="required">*</span></label>
+          <input type="number" class="form-control" id="pay-amount-input" value="${inv.outstandingAmount.toFixed(2)}" step="0.01" required />
         </div>
       </div>
     `;
 
+    const footerHtml = `
+      <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="btn-confirm-payment">
+        ${icons.get('check')} Record Payment & Print Receipt
+      </button>
+    `;
+
     components.showModal({
-      title: `Collect ${catCode} Payment — ${inv.id}`,
+      title: 'Receive Patient Payment',
       bodyHtml,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-secondary" id="btn-record-failed-payment" title="Log a declined/failed electronic payment attempt without issuing a receipt">
-          Record Failed Attempt
-        </button>
-        <button class="btn btn-primary" id="btn-confirm-payment">
-          ${icons.get('check')} Collect Payment
-        </button>
-      `,
-      sizeClass: 'modal-lg'
+      footerHtml
     });
 
     document.getElementById('btn-confirm-payment').onclick = () => {
       const method = document.getElementById('pay-method-select').value;
-      const amt = parseFloat(document.getElementById('pay-amount-input').value);
-      const refVal = document.getElementById('pay-ref-input') ? document.getElementById('pay-ref-input').value.trim() : '';
-      const dtVal = document.getElementById('pay-datetime-input') ? document.getElementById('pay-datetime-input').value.trim() : '';
-      const cashierLabel = document.getElementById('pay-cashier-select') ? document.getElementById('pay-cashier-select').value : session.cashierLabel;
-      const collectingCounter = document.getElementById('pay-counter-select') ? document.getElementById('pay-counter-select').value : session.counter;
-
-      if (isNaN(amt) || amt <= 0) {
-        components.showToast('Please enter a valid payment amount greater than zero.', 'error');
-        return;
-      }
-
-      if (store.setReceptionCashierSession) {
-        const staffIdMatch = cashierLabel.match(/\(([^)]+)\)/);
-        store.setReceptionCashierSession({
-          cashierStaffId: staffIdMatch ? staffIdMatch[1] : session.cashierStaffId,
-          counter: collectingCounter
-        });
-      }
-
-      const res = store.receivePayment(invoiceId, method, amt, refVal, dtVal, {
-        cashierLabel,
-        collectingCounter,
-        shiftId: session.shiftId
-      });
-      if (!res.ok) {
-        components.showToast(res.error || 'Payment could not be completed.', 'error');
-        return;
-      }
-      components.showToast(`Payment ${res.paymentReference} confirmed (${res.receiptNumber} · GHS ${amt.toFixed(2)} via ${method}). Synced to Central Billing & Doctor Queue.`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-      openViewReceiptModal(invoiceId);
+      const amt = document.getElementById('pay-amount-input').value;
+      store.receivePayment(invoiceId, method, amt);
+      components.closeModal();
+      components.showToast('Payment recorded successfully. Issuing official receipt.', 'success');
+      printReceiptSlip(invoiceId);
+      if (window.MedoraRouter) window.MedoraRouter.refresh();
     };
-
-    const failBtn = document.getElementById('btn-record-failed-payment');
-    if (failBtn) {
-      failBtn.onclick = () => {
-        const method = document.getElementById('pay-method-select').value;
-        const amt = parseFloat(document.getElementById('pay-amount-input').value) || outstanding;
-        const refVal = document.getElementById('pay-ref-input') ? document.getElementById('pay-ref-input').value.trim() : '';
-        const dtVal = document.getElementById('pay-datetime-input') ? document.getElementById('pay-datetime-input').value.trim() : '';
-        const cashierLabel = document.getElementById('pay-cashier-select') ? document.getElementById('pay-cashier-select').value : session.cashierLabel;
-        const collectingCounter = document.getElementById('pay-counter-select') ? document.getElementById('pay-counter-select').value : session.counter;
-
-        const failRes = store.recordFailedPayment(invoiceId, method, amt, `${method} authorization declined / timed out`, refVal, dtVal, {
-          cashierLabel,
-          collectingCounter,
-          shiftId: session.shiftId
-        });
-        if (failRes && failRes.ok) {
-          components.closeModal();
-          components.showToast(`Failed payment attempt ${failRes.attempt.reference} logged. No receipt generated and balance remains GHS ${outstanding.toFixed(2)}.`, 'warning');
-          if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-        }
-      };
-    }
   }
 
   function openCareProgramPaymentModal(billingId) {
@@ -6385,74 +3903,65 @@ window.MedoraActions = (function() {
   function printReceiptSlip(invoiceId) {
     const store = window.MedoraStore;
     const inv = store.getState().invoices.find(i => i.id === invoiceId) || store.getState().invoices[0];
-    if (!inv || (parseFloat(inv.paidAmount) || 0) <= 0) {
-      components.showToast('Cannot print receipt: no confirmed payment recorded for this invoice.', 'warning');
-      return;
-    }
     const fac = store.getActiveFacility();
-    const latest = Array.isArray(inv.paymentHistory) && inv.paymentHistory[0] ? inv.paymentHistory[0] : null;
-    const receiptNo = (latest && latest.receiptNumber) || inv.receiptNumber || `REC-${inv.id.replace('INV-', '')}`;
-    const txnRef = (latest && latest.reference) || inv.paymentReference || 'PAY-RECORDED';
-    const cashier = (latest && latest.recordedBy) || inv.cashier || inv.recordedBy || 'Sarah Boateng (CSH-2026-004)';
-    const counter = (latest && latest.collectingCounter) || inv.collectingCounter || 'Reception Counter 1 (OPD Front Desk)';
-    const shiftId = (latest && latest.shiftId) || inv.shiftId || 'SHF-2026-AM-01';
-    const payDate = (latest && latest.date) || inv.paymentDate || inv.date;
+    const hasDiscount = inv.discountAmount && inv.discountAmount > 0;
 
     const slipHtml = `
       <div class="printable-slip">
         <div class="slip-header">
           <div class="slip-hospital-name">${fac.name.toUpperCase()}</div>
-          <div style="font-size:11px; color:#777777;">Patient Financial Accounts • ${escapeActionHtml(counter)}</div>
+          <div style="font-size:11px; color:#777777;">Patient Financial Accounts • Cashier Desk</div>
           <div class="slip-title">Official Payment Receipt</div>
         </div>
 
         <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:12px;">
-          <div><strong>Receipt #:</strong> ${escapeActionHtml(receiptNo)}</div>
-          <div><strong>Date:</strong> ${escapeActionHtml(payDate)}</div>
+          <div><strong>Receipt Ref:</strong> REC-${inv.id.replace('INV-', '')}</div>
+          <div><strong>Date:</strong> ${inv.date}</div>
         </div>
 
         <div class="slip-row">
-          <span class="slip-label">Invoice / Transaction Ref:</span>
-          <span class="slip-val text-mono">${escapeActionHtml(inv.id)} / ${escapeActionHtml(txnRef)}</span>
-        </div>
-        <div class="slip-row">
           <span class="slip-label">Patient Name:</span>
-          <span class="slip-val">${escapeActionHtml(inv.patientName)}</span>
+          <span class="slip-val">${inv.patientName}</span>
         </div>
         <div class="slip-row">
-          <span class="slip-label">Patient ID / MRN:</span>
-          <span class="slip-val text-mono">${escapeActionHtml(inv.patientId)} / ${escapeActionHtml(inv.mrn)}</span>
-        </div>
-        <div class="slip-row">
-          <span class="slip-label">Service Department:</span>
-          <span class="slip-val">${escapeActionHtml(inv.serviceDepartment || 'General Medicine')}</span>
+          <span class="slip-label">MRN:</span>
+          <span class="slip-val text-mono">${inv.mrn}</span>
         </div>
         <div class="slip-row">
           <span class="slip-label">Billing Type / Service:</span>
-          <span class="slip-val">${escapeActionHtml(inv.billingType)}</span>
+          <span class="slip-val">${inv.billingType}</span>
         </div>
         <div class="slip-row">
           <span class="slip-label">Payment Method:</span>
-          <span class="slip-val">${escapeActionHtml(inv.paymentMethod)}</span>
+          <span class="slip-val">${inv.paymentMethod}</span>
         </div>
+        ${hasDiscount ? `
+        <div class="slip-row">
+          <span class="slip-label">Base Fee:</span>
+          <span class="slip-val">GHS ${(inv.subtotalAmount || (inv.totalAmount + inv.discountAmount)).toFixed(2)}</span>
+        </div>
+        <div class="slip-row" style="color:#DC2626;">
+          <span class="slip-label">Authorized Discount:</span>
+          <span class="slip-val">- GHS ${inv.discountAmount.toFixed(2)} (${inv.discountReason || 'Authorized'})</span>
+        </div>
+        ` : ''}
 
         <div class="slip-total-box">
           <span>Amount Paid:</span>
-          <span>GHS ${(parseFloat(inv.paidAmount) || 0).toFixed(2)}</span>
+          <span>GHS ${inv.paidAmount.toFixed(2)}</span>
         </div>
 
         <div style="font-size:11.5px; color:#777777; margin-top:8px; display:flex; justify-content:space-between;">
           <span>Remaining Balance:</span>
-          <span>GHS ${(parseFloat(inv.outstandingAmount) || 0).toFixed(2)}</span>
+          <span>GHS ${inv.outstandingAmount.toFixed(2)}</span>
         </div>
 
         <div class="slip-footer">
-          Cashier: ${escapeActionHtml(cashier)} • Counter: ${escapeActionHtml(counter)} • Shift: ${escapeActionHtml(shiftId)} • Reprint does not duplicate payment.
+          Cashier: ${store.getState().receptionist.name} (${store.getState().receptionist.staffId}) • Thank you for choosing MEDORA Healthcare.
         </div>
       </div>
     `;
 
-    store.addAuditLog('Billing & Payments', 'Print Receipt (Read-Only)', `${receiptNo} (${inv.id})`, 'No duplicate payment created');
     components.printSlip(slipHtml);
   }
 
@@ -7274,29 +4783,33 @@ window.MedoraActions = (function() {
   function openAssignPriorityModal(token) {
     const store = window.MedoraStore;
     const qItem = store.getState().queue.find(q => q.token === token) || {};
-    const rawPrio = qItem.priority || 'Normal';
-    const currentPrio = rawPrio === 'Routine' ? 'Normal' : (rawPrio === 'Urgent' ? 'Priority' : rawPrio);
+    const currentPrio = qItem.priority || 'Routine';
 
     const bodyHtml = `
-      <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px; margin-bottom:14px; font-size:12px; color:#333333;">
-        <strong>Administrative Scope Notice:</strong> Queue priority updates follow hospital administrative policy only. Reception staff are NOT permitted to perform clinical triage or assign clinical severity independently of authorized clinical staff.
-      </div>
       <div class="form-group">
-        <label class="form-label">Administrative Queue Priority for Token <strong>${token}</strong> (${qItem.patientName || 'Patient'})</label>
+        <label class="form-label">Triage Priority for Token <strong>${token}</strong> (${qItem.patientName || 'Patient'})</label>
         <select class="form-control" id="select-new-priority">
-          <option value="Normal" ${currentPrio === 'Normal' ? 'selected' : ''}>Normal (Standard Queue Order)</option>
-          <option value="Priority" ${currentPrio === 'Priority' ? 'selected' : ''}>Priority (Accelerated Administrative Queue)</option>
-          <option value="Emergency" ${currentPrio === 'Emergency' ? 'selected' : ''}>Emergency (Immediate Administrative Flag)</option>
+          <option value="Routine" ${currentPrio === 'Routine' ? 'selected' : ''}>Routine Intake (Standard Waiting List)</option>
+          <option value="Priority" ${currentPrio === 'Priority' || currentPrio === 'Urgent' ? 'selected' : ''}>Priority Attention (Accelerated Queue)</option>
+          <option value="Emergency" ${currentPrio === 'Emergency' ? 'selected' : ''}>Emergency Triage (Immediate Clinical Attention)</option>
         </select>
+        <div class="form-hint" style="margin-top:8px;">Emergency priority reflects an administrative flag for front-desk triage and nursing coordination.</div>
       </div>
-      <div class="form-group" style="margin-top:10px;">
-        <label class="form-label">Reason for Priority Change <span class="required">*</span></label>
-        <input type="text" class="form-control" id="input-priority-reason" value="${qItem.priorityReason || ''}" placeholder="e.g. Elderly patient, nurse-directed priority, emergency intake..." required />
-      </div>
+      ${currentPrio !== 'Emergency' ? `
+        <div style="margin-top:14px; padding:12px; background:#FEF2F2; border:1px solid #FCA5A5; border-radius:6px; display:flex; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-weight:600; font-size:12.5px; color:#991B1B;">Immediate Emergency Triage</div>
+            <div style="font-size:11px; color:#B91C1C;">Escalates patient directly to top of doctor queue.</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" style="background:#DC2626; border-color:#DC2626; color:#FFFFFF;" id="btn-escalate-emergency">
+            Set Emergency
+          </button>
+        </div>
+      ` : ''}
     `;
 
     components.showModal({
-      title: `Assign Administrative Queue Priority — ${token}`,
+      title: `Assign Queue Priority — ${token}`,
       bodyHtml,
       footerHtml: `
         <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
@@ -7304,18 +4817,21 @@ window.MedoraActions = (function() {
       `
     });
 
+    const escalateBtn = document.getElementById('btn-escalate-emergency');
+    if (escalateBtn) {
+      escalateBtn.onclick = () => {
+        components.closeModal();
+        prioritizeEmergencyAction(token);
+      };
+    }
+
     document.getElementById('btn-save-priority').onclick = () => {
       const newPrio = document.getElementById('select-new-priority').value;
-      const reason = document.getElementById('input-priority-reason').value.trim();
-      if (!reason) {
-        components.showToast('Please enter a reason for the priority change.', 'error');
-        return;
-      }
-      store.updateQueuePriority(token, newPrio, reason);
+      store.updateQueuePriority(token, newPrio);
       components.closeModal();
       components.showToast(`Token ${token} priority updated to ${newPrio}.`, 'success');
-      if (window.MedoraRouter && window.MedoraRouter.refresh) {
-        window.MedoraRouter.refresh();
+      if (window.MedoraRouter && window.MedoraRouter.renderAppShell) {
+        window.MedoraRouter.navigate();
       }
     };
   }
@@ -7477,120 +4993,105 @@ window.MedoraActions = (function() {
   }
 
   function updateQueueStatusAction(token, status) {
-    const res = window.MedoraStore.updateQueueStatus(token, status);
-    if (res && res.blocked) {
-      window.MedoraComponents.showToast(res.error, 'warning');
-      return;
-    }
+    window.MedoraStore.updateQueueStatus(token, status);
     window.MedoraComponents.showToast(`Token ${token} updated to ${status}.`, 'success');
-    if (window.MedoraRouter && window.MedoraRouter.refresh) {
-      window.MedoraRouter.refresh();
+    if (window.MedoraRouter && window.MedoraRouter.renderAppShell) {
+      window.MedoraRouter.navigate();
     }
   }
 
   function openTransferQueueModal(token) {
     const store = window.MedoraStore;
     const qItem = store.getState().queue.find(q => q.token === token);
-    if (!qItem) return;
-    if (!['Waiting', 'Called'].includes(qItem.status)) {
-      components.showToast(`Cannot transfer token ${token} because its status is ${qItem.status}.`, 'warning');
-      return;
-    }
-
-    const doctors = store.getFacilityDoctors().filter(d => d.id !== qItem.doctorId);
+    const doctors = store.getFacilityDoctors();
+    const departments = store.getFacilityDepartments ? store.getFacilityDepartments() : [];
 
     const bodyHtml = `
       <form id="transfer-queue-form">
-        <div style="background:#F5F5F5; padding:12px 14px; border-radius:6px; border:1px solid #DDDDDD; margin-bottom:14px;">
+        <div style="background:#F5F5F5; padding:10px 14px; border-radius:4px; border:1px solid #DDDDDD; margin-bottom:14px;">
           <div style="font-weight:700; font-size:13px; color:#111111;">
-            Transfer Token ${token} — ${escapeActionHtml(qItem.patientName)}
+            Transfer Token ${token} — ${qItem ? qItem.patientName : 'Patient'}
           </div>
-          <div style="font-size:12px; color:#555555; margin-top:4px;">
-            Current Doctor: <strong>${escapeActionHtml(qItem.doctorName)}</strong> · Current Department: <strong>${escapeActionHtml(qItem.department)}</strong>
-          </div>
-          <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">
-            Original visit and queue history will be preserved. No duplicate visit or active queue entry will be created.
+          <div style="font-size:11.5px; color:#666666; margin-top:2px;">
+            Current Queue: <strong>${qItem ? qItem.department : 'General'}</strong> • Assigned: ${qItem ? qItem.doctorName : 'Physician'}
           </div>
         </div>
 
         <div class="form-grid">
           <div class="form-group">
-            <label class="form-label">New Available Doctor (St. Jude Medical Center) <span class="required">*</span></label>
-            <select class="form-control" id="transfer-queue-doctor" required>
+            <label class="form-label">Destination Department / Queue <span class="required">*</span></label>
+            <select class="form-control" id="transfer-queue-dept" required>
+              <option value="General Outpatient">General Outpatient Clinic</option>
+              <option value="Cardiology">Cardiology Specialty Clinic</option>
+              <option value="Internal Medicine">Internal Medicine</option>
+              <option value="Pediatrics">Pediatrics Clinic</option>
+              <option value="Laboratory Services">Laboratory / Specimen Intake</option>
+              <option value="Diagnostic Imaging">Diagnostic Imaging / X-Ray</option>
+              <option value="Emergency & Observation">Emergency & Observation Triage</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Transfer Priority Level</label>
+            <select class="form-control" id="transfer-queue-priority">
+              <option value="Routine">Routine / Normal Queue Order</option>
+              <option value="Priority">Priority (Next in line)</option>
+              <option value="Emergency">Emergency / Immediate Triage</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Destination Doctor (Optional)</label>
+            <select class="form-control" id="transfer-queue-doctor">
+              <option value="">Auto-Assign Next Available Doctor</option>
               ${doctors.map(d => `
-                <option value="${d.id}" data-dept="${d.department}">${d.name} (${d.department} — ${d.status})</option>
+                <option value="${d.id}">${d.name} (${d.department})</option>
               `).join('')}
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Destination Department</label>
-            <input type="text" class="form-control" id="transfer-queue-dept" value="${doctors[0] ? doctors[0].department : qItem.department}" readonly style="background:#F5F5F5;" />
-          </div>
-
-          <div class="form-group">
             <label class="form-label">Transfer Reason <span class="required">*</span></label>
             <select class="form-control" id="transfer-queue-reason" required>
-              <option value="Doctor Unavailable / Delayed">Doctor Unavailable / Delayed</option>
-              <option value="Specialty Consultation Reassignment">Specialty Consultation Reassignment</option>
-              <option value="Queue Load Balancing">Queue Load Balancing</option>
-              <option value="Patient Request">Patient Request</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Queue Priority</label>
-            <select class="form-control" id="transfer-queue-priority">
-              <option value="Normal" ${qItem.priority === 'Normal' || qItem.priority === 'Routine' ? 'selected' : ''}>Normal</option>
-              <option value="Priority" ${qItem.priority === 'Priority' || qItem.priority === 'Urgent' ? 'selected' : ''}>Priority</option>
-              <option value="Emergency" ${qItem.priority === 'Emergency' ? 'selected' : ''}>Emergency</option>
+              <option value="Clinical Referral to Specialty">Clinical Referral to Specialty Clinic</option>
+              <option value="Doctor Delayed / Schedule Change">Doctor Delayed / Schedule Change</option>
+              <option value="Emergency Priority Escalation">Emergency Priority Escalation</option>
+              <option value="Diagnostic / Laboratory Triage">Diagnostic / Laboratory Triage</option>
+              <option value="Patient Request">Patient Request / Department Re-assignment</option>
             </select>
           </div>
         </div>
 
-        <div class="form-group" style="margin-top:8px;">
-          <label class="form-label">Additional Note (Optional)</label>
-          <input type="text" class="form-control" id="transfer-queue-note" placeholder="Optional handover note for destination doctor queue" />
+        <div class="form-group" style="margin-top:10px;">
+          <label class="form-label">Receptionist Transfer Note</label>
+          <input type="text" class="form-control" id="transfer-queue-note" placeholder="Optional notes for receiving nurse or clinician" />
         </div>
       </form>
     `;
 
     components.showModal({
-      title: 'Transfer Patient to Another Doctor',
+      title: 'Transfer Patient to Another Queue',
       bodyHtml,
       footerHtml: `
         <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
         <button class="btn btn-primary" id="btn-confirm-transfer-queue">
-          ${icons.get('check')} Confirm Doctor Transfer
+          ${icons.get('check')} Confirm Transfer
         </button>
       `,
       sizeClass: 'modal-lg'
     });
 
-    const docSel = document.getElementById('transfer-queue-doctor');
-    const deptInp = document.getElementById('transfer-queue-dept');
-    if (docSel && deptInp) {
-      docSel.onchange = () => {
-        const opt = docSel.options[docSel.selectedIndex];
-        if (opt) deptInp.value = opt.getAttribute('data-dept') || '';
-      };
-    }
-
     document.getElementById('btn-confirm-transfer-queue').onclick = () => {
-      const docId = docSel.value;
-      const dept = deptInp.value;
+      const dept = document.getElementById('transfer-queue-dept').value;
       const priority = document.getElementById('transfer-queue-priority').value;
+      const docId = document.getElementById('transfer-queue-doctor').value;
       const reason = document.getElementById('transfer-queue-reason').value;
       const note = document.getElementById('transfer-queue-note').value.trim();
 
       const fullReason = note ? `${reason} — ${note}` : reason;
-      const res = store.transferQueue(token, dept, docId, fullReason, priority);
-      if (res && !res.ok) {
-        components.showToast(res.error || 'Transfer failed.', 'error');
-        return;
-      }
+      store.transferQueue(token, dept, docId, fullReason, priority);
       components.closeModal();
-      components.showToast(`Token ${token} transferred to ${res.item.doctorName} (${dept}). Source & destination queues updated.`, 'success');
+      components.showToast(`Token ${token} transferred to ${dept} (${priority} Priority).`, 'success');
 
       if (window.MedoraRouter && window.MedoraRouter.refresh) {
         window.MedoraRouter.refresh();
@@ -7603,7 +5104,6 @@ window.MedoraActions = (function() {
     const appt = store.getState().appointments.find(a => a.id === apptId);
     if (!appt) return;
     const patient = store.getState().patients.find(p => p.id === appt.patientId) || {};
-    const activeInpatient = (store.getFacilityAdmissions ? store.getFacilityAdmissions() : []).find(a => a.patientId === appt.patientId && a.status !== 'Discharged');
     const hasConsentRestrictions = (patient.consentRestrictions && patient.consentRestrictions.length > 0) || (patient.consentStatus === 'Restricted');
 
     const bodyHtml = `
@@ -7613,11 +5113,6 @@ window.MedoraActions = (function() {
           <div class="text-mono" style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
             Appointment Ref: ${appt.id} • ${appt.department} • Consulting Doctor: ${appt.doctorName}
           </div>
-          ${activeInpatient ? `
-            <div style="margin-top:10px; padding:8px 12px; background:#FEF3C7; border:1px solid #FCD34D; border-radius:4px; font-size:11.5px; color:#92400E;">
-              <strong>Outpatient Check-out Only:</strong> This patient also has an active inpatient admission (<span class="text-mono">${activeInpatient.id}</span> · ${activeInpatient.ward} / ${activeInpatient.bed}). Checking out this outpatient visit will <strong>NOT</strong> discharge the inpatient admission.
-            </div>
-          ` : ''}
           ${hasConsentRestrictions ? `
             <div style="margin-top:10px; padding:8px 12px; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:4px; font-size:11.5px; color:#1E40AF; display:flex; align-items:center; gap:8px;">
               <span class="badge badge-info" style="font-size:10px;">Consent Protected</span>
@@ -8706,7 +6201,7 @@ window.MedoraActions = (function() {
         <div style="background:#F5F5F5; border:1px solid var(--border-color); padding:14px; border-radius:var(--border-radius); font-size:12px;">
           <div style="margin-bottom:6px;"><strong>Patient Name:</strong> ${patient.name}</div>
           <div style="margin-bottom:6px;"><strong>Medical Record Number:</strong> <span class="text-mono">${patient.mrn}</span></div>
-          <div style="margin-bottom:6px;"><strong>National ID / Ghana Card:</strong> <span class="text-mono" style="font-weight:700; color:var(--heading-color);">${patient.ghanaCardId || 'GHA-718294012-3'}</span></div>
+          <div style="margin-bottom:6px;"><strong>National ID / Ghana Card:</strong> <span class="text-mono" style="font-weight:700; color:#303030;">${patient.ghanaCardId || 'GHA-718294012-3'}</span></div>
           <div style="margin-bottom:6px;"><strong>Match Status:</strong> <span style="color:#111111; font-weight:700;">100% Biometric & Facial Cryptographic Match</span></div>
           <div><strong>NIR Transaction Hash:</strong> <span class="text-mono" style="font-size:11px;">98f4-219e-a002-8821-ghana-nir</span></div>
         </div>
@@ -10003,34 +7498,11 @@ window.MedoraActions = (function() {
     openCheckinModal,
     openCheckoutModal,
     openRegisterWalkinModal,
-    openGenerateTokenModal,
     handleCallNextPatient,
     callSpecificPatient,
     openCreateAdmissionModal,
-    openProcessAdmissionRequestModal,
     openTransferBedModal,
-    openProcessTransferRequestModal,
-    openViewDischargeSummaryModal,
-    openProcessDischargeModal,
-    openCompleteDischargeConfirmModal,
     coordinateDischargeAction,
-    openAdministrativeDischargeModal,
-    updateBedStatusAction,
-    openFinalDischargeBillModal,
-    openInpatientBillingDetailsModal,
-    updateInpatientServiceStatusAction,
-    openGenerateConsultationBillModal,
-    openViewBillModal,
-    openViewReceiptModal,
-    downloadReceiptAction,
-    openCentralBillingHandoffModal,
-    printDischargeBill,
-    openAddInpatientServiceModal,
-    openPricingCatalogModal,
-    openEmergencyRegistrationModal,
-    openRegisterExistingMedoraModal,
-    openUpdateTemporaryPatientModal,
-    openLinkTemporaryToMedoraModal,
     openReceiveReferralModal,
     openGenerateInvoiceModal,
     openReceivePaymentModal,

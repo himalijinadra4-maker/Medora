@@ -9,6 +9,12 @@ const Auth = {
 
   init() {
     this.bindEvents();
+    // Resolve authenticated identity BEFORE checking suspension or initializing navigation
+    this.syncSessionContext();
+    if (this.isSuspendedAccount()) {
+      this.showLockScreen();
+      return;
+    }
     if (sessionStorage.getItem(this.LOCK_KEY) === "1") {
       this.showLockScreen();
       return;
@@ -19,13 +25,51 @@ const Auth = {
     }
   },
 
+  syncSessionContext() {
+    try {
+      const np = (window.DataStore && window.DataStore.get) ? (window.DataStore.get().nurseProfile || {}) : {};
+      const acctId = np.employeeId || np.id || "";
+      const linkedStaffId = (window.MedoraIdentity && acctId)
+        ? window.MedoraIdentity.getLinkedStaffId("nurse-portal", acctId)
+        : null;
+      const ctx = {
+        accountId: acctId,
+        linkedStaffId: linkedStaffId || null,
+        name: np.name || "",
+        role: np.role || "Nurse",
+        department: np.department || ""
+      };
+      sessionStorage.setItem("medora_nurse_auth_context", JSON.stringify(ctx));
+    } catch (_e) {}
+  },
+
+  isSuspendedAccount() {
+    try {
+      const ctx = JSON.parse(sessionStorage.getItem("medora_nurse_auth_context") || "null");
+      const linkedId = (ctx && ctx.linkedStaffId) || null;
+      if (!linkedId || !window.MedoraBridge) return false;
+      const emp = window.MedoraBridge.findById("employees", linkedId);
+      return Boolean(emp && (emp.accountStatus === "Suspended" || emp.status === "Suspended"));
+    } catch (_e) {
+      return false;
+    }
+  },
+
   isLocked() {
+    if (this.isSuspendedAccount()) return true;
     return sessionStorage.getItem(this.LOCK_KEY) === "1" || !sessionStorage.getItem(this.SESSION_KEY);
   },
 
   signInDemo() {
+    // Re-resolve employee identity BEFORE checking suspension (handles post-logout sign-in!)
+    this.syncSessionContext();
+    if (this.isSuspendedAccount()) {
+      if (window.App) App.showToast("Account Suspended", "Your portal account is suspended by Facility Administration. Contact Admin.", "error");
+      return;
+    }
     sessionStorage.removeItem(this.LOCK_KEY);
     sessionStorage.setItem(this.SESSION_KEY, "authenticated");
+    this.syncSessionContext();
     if (window.App) App.closeModal();
     if (window.Navigation) Navigation.init();
   },
@@ -49,6 +93,7 @@ const Auth = {
 
   signOutNow() {
     sessionStorage.removeItem(this.SESSION_KEY);
+    sessionStorage.removeItem("medora_nurse_auth_context");
     sessionStorage.setItem(this.LOCK_KEY, "1");
     if (window.App) App.showToast("Signed Out", "Nurse Portal session cleared.", "info");
     this.showLockScreen();

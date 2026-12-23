@@ -1404,8 +1404,40 @@ const DataStore = {
     };
   },
 
+  syncIncidentsFromBridge() {
+    if (!this._cache || !window.MedoraBridge || !Array.isArray(this._cache.clinicalIncidents)) return;
+    try {
+      window.MedoraBridge.list("incidents").forEach(inc => {
+        if (!inc || !inc.id) return;
+        const ex = this._cache.clinicalIncidents.find(x => x && x.id === inc.id);
+        if (ex) {
+          if (inc.status && ex.status !== inc.status) ex.status = inc.status;
+        } else {
+          this._cache.clinicalIncidents.unshift({
+            id: inc.id,
+            title: inc.title || inc.id,
+            category: inc.incidentType || "Department Incident",
+            severity: inc.priority || "Medium",
+            status: inc.status || "Reported",
+            reportedAt: inc.reportedAt || new Date().toISOString(),
+            reportedBy: inc.reportedBy || "Department Lead",
+            location: inc.location || "",
+            description: inc.description || "",
+            closureReview: inc.closureReview || { status: "Pending", reviewedBy: "", reviewedAt: "", notes: "" },
+            capa: inc.capa || { required: false, summary: "", owner: "", dueDate: "", status: "Open" },
+            history: Array.isArray(inc.timeline) ? inc.timeline.slice() : [],
+            source: "MedoraBridge"
+          });
+        }
+      });
+    } catch (_e) {}
+  },
+
   get() {
-    if (this._cache) return this._cache;
+    if (this._cache) {
+      this.syncIncidentsFromBridge();
+      return this._cache;
+    }
     try {
       const raw = localStorage.getItem(this.STORAGE_KEY);
       if (raw) {

@@ -269,7 +269,9 @@ window.MedoraStore = (function() {
 
   // Permission Checker (enforces active role matrix + clinical boundaries)
   function hasPermission(moduleName, action = 'view') {
-    const role = state.roles.find(r => r.id === state.auth.activeRoleId) || state.roles[0];
+    // Fail closed: never default to state.roles[0] when activeRoleId cannot be resolved
+    if (!state.auth || !state.auth.activeRoleId) return false;
+    const role = state.roles.find(r => r.id === state.auth.activeRoleId);
     if (!role || !role.permissions) return false;
     const mod = role.permissions[moduleName];
     if (!mod) return false;

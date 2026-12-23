@@ -227,6 +227,27 @@ const Pages = {
   },
 
   renderSettings(container, activeTab = "notifications") {
+    setTimeout(() => {
+      try {
+        if (!container || !window.MedoraSettingsV2) return;
+        let host = container.querySelector("#medoraHrSettingsV2Mount");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "medoraHrSettingsV2Mount";
+          host.style.marginTop = "18px";
+          container.appendChild(host);
+          const prof = (window.DataStore && DataStore.get && DataStore.get().profile) || {};
+          window.MedoraSettingsV2.render(host, {
+            name: prof.name || "Community Health Worker",
+            accountId: prof.employeeId || prof.id || "",
+            employeeId: prof.employeeId || prof.id || "",
+            role: prof.role || "CHW",
+            department: prof.department || "Community Health",
+            email: prof.email || ""
+          }, { portal: "chw-portal" });
+        }
+      } catch (_e) {}
+    }, 0);
     if (!container) return;
     const tabMap = {
       account: "notifications",

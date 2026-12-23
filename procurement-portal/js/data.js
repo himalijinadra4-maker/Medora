@@ -520,8 +520,40 @@ const DEFAULT_PROCUREMENT_DATA = {
 const DataStore = {
   _cache: null,
 
+  syncRequestsFromBridge() {
+    if (!this._cache || !window.MedoraBridge || !Array.isArray(this._cache.purchaseRequests)) return;
+    try {
+      window.MedoraBridge.list("resourceRequests").forEach(req => {
+        if (!req || !req.id) return;
+        const ex = this._cache.purchaseRequests.find(x => x && x.id === req.id);
+        if (ex) {
+          if (req.status && ex.status !== req.status) ex.status = req.status;
+        } else {
+          this._cache.purchaseRequests.unshift({
+            id: req.id,
+            department: req.department || "Department",
+            requestedBy: req.requestedBy || "Department Lead",
+            requestedById: req.requestedById || req.staffId || "",
+            itemName: req.itemName || req.title || req.id,
+            itemDetails: req.itemDetails || req.description || "",
+            quantity: req.quantity || 1,
+            reason: req.reason || req.description || "Department stock request",
+            priority: req.priority || "Normal",
+            status: req.status || "Pending Approval",
+            requestedAt: req.createdAt || new Date().toISOString(),
+            approvalHistory: Array.isArray(req.approvalHistory) ? req.approvalHistory : [],
+            source: "MedoraBridge"
+          });
+        }
+      });
+    } catch (_e) {}
+  },
+
   get() {
-    if (this._cache) return this._cache;
+    if (this._cache) {
+      this.syncRequestsFromBridge();
+      return this._cache;
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {

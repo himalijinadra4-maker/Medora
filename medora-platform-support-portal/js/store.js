@@ -73,7 +73,26 @@ window.MedoraStore = (function() {
         return Object.assign(createInitialState(), parsed);
       }
     } catch (e) {}
-    return createInitialState();
+    const loaded = createInitialState();
+    if (window.MedoraBridge && Array.isArray(loaded.tickets)) {
+      try {
+        window.MedoraBridge.list("supportTickets").forEach(function (tkt) {
+          if (tkt && tkt.id && !loaded.tickets.some(function (x) { return x && x.id === tkt.id; })) {
+            loaded.tickets.unshift({
+              id: tkt.id,
+              subject: tkt.subject || tkt.title || "Portal Support Request",
+              category: tkt.category || "General",
+              status: tkt.status || "Open",
+              priority: tkt.priority || "Normal",
+              createdAt: tkt.date || tkt.createdAt || new Date().toISOString().split("T")[0],
+              submittedBy: tkt.createdBy || tkt.sourcePortal || "Portal User",
+              source: "MedoraBridge"
+            });
+          }
+        });
+      } catch (_err) {}
+    }
+    return loaded;
   }
 
   function saveState() {

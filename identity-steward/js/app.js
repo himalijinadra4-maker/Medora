@@ -6687,6 +6687,28 @@ window.App = (() => {
   }
 
   function renderSettings() {
+  setTimeout(() => {
+    try {
+      const container = document.getElementById("mainContent") || document.getElementById("contentArea");
+      if (!container || !window.MedoraSettingsV2) return;
+      let host = container.querySelector("#medoraHrSettingsV2Mount");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "medoraHrSettingsV2Mount";
+        host.style.marginTop = "18px";
+        container.appendChild(host);
+        const prof = (window.IdentityData && IdentityData.currentUser) || {};
+        window.MedoraSettingsV2.render(host, {
+          name: prof.name || "Identity Steward",
+          accountId: prof.employeeId || prof.id || "",
+          employeeId: prof.employeeId || prof.id || "",
+          role: prof.role || "Identity Steward",
+          department: prof.department || "Identity Governance",
+          email: prof.email || ""
+        }, { portal: "identity-steward" });
+      }
+    } catch (_e) {}
+  }, 0);
     const main = document.getElementById("mainContent");
     if (!main) return;
 

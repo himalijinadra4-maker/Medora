@@ -1345,17 +1345,135 @@ const DataStore = {
   },
 
   get() {
-    if (this._cache) return this._cache;
+    if (this._cache) {
+      this.syncFromBridge();
+      return this._cache;
+    }
     try {
       const raw = localStorage.getItem(this.STORAGE_KEY);
       if (raw) {
         this._cache = this._normalizeSingleHospital(JSON.parse(raw));
+        this.syncFromBridge();
         return this._cache;
       }
     } catch (e) { /* ignore corrupt storage */ }
     this._cache = this._normalizeSingleHospital(this.getInitialSeed());
     this.save();
     return this._cache;
+  },
+
+  /** Pull incoming employee leaveRequests from MedoraBridge into HR queue (deduplicated by id). */
+  syncFromBridge() {
+    if (!this._cache || !window.MedoraBridge || this._syncingFromBridge) return 0;
+    this._syncingFromBridge = true;
+    let added = 0;
+    let mutated = false;
+    try {
+      // Safe migration: ensure synthetic Sarah Johnson (EMP-024) exists without touching EMP-003 Ama Darko
+      this._cache.staffRecords = this._cache.staffRecords || [];
+      if (!this._cache.staffRecords.some(s => s && s.id === "EMP-024")) {
+        this._cache.staffRecords.push({
+          id: "EMP-024",
+          fullName: "Sarah Johnson, RN",
+          role: "Nurse",
+          designation: "Registered Nurse",
+          department: "General Medicine & Ward 2",
+          facility: "Medora Hospital",
+          status: "Active",
+          portalAccountId: "NUR-1024",
+          facilityStaffId: "STF-NUR-24"
+        });
+        mutated = true;
+      }
+
+      const incoming = window.MedoraBridge.list("leaveRequests") || [];
+      this._cache.leaveRequests = this._cache.leaveRequests || [];
+      this._cache.leaveBalances = this._cache.leaveBalances || [];
+
+      // Repair previously imported requests missing facility
+      for (const existing of this._cache.leaveRequests) {
+        if (existing && !existing.facility) {
+          const emp = this._cache.staffRecords.find(s => s && s.id === existing.staffId);
+          existing.facility = (emp && emp.facility) ? emp.facility : "Medora Hospital";
+          mutated = true;
+        }
+      }
+
+      for (const req of incoming) {
+        if (!req || !req.id) continue;
+        const found = this._cache.leaveRequests.find(l => l && l.id === req.id);
+        if (found) {
+          // Sync employee withdrawal/cancellation to HR queue
+          if (req.status === "Cancelled" && found.status === "Pending") {
+            found.status = "Cancelled";
+            found.decisionNote = req.decisionNote || "Cancelled by employee";
+            const bal = this._cache.leaveBalances.find(b => b.staffId === found.staffId && b.leaveType === found.leaveType);
+            if (bal) bal.pending = Math.max(0, +((bal.pending || 0) - (found.durationDays || 0)).toFixed(1));
+            mutated = true;
+          }
+          continue;
+        }
+        const emp = this._cache.staffRecords.find(s => s && s.id === req.staffId);
+        const start = new Date(req.startDate || this.TODAY);
+        const end = new Date(req.endDate || req.startDate || this.TODAY);
+        const calcDays = Math.max(1, Math.round((end - start) / 86400000) + 1);
+        const days = (typeof req.durationDays === "number" && req.durationDays > 0)
+          ? req.durationDays
+          : ((req.session && req.session !== "Full Day" && calcDays === 1) ? 0.5 : (Number.isFinite(calcDays) ? calcDays : 1));
+        this._cache.leaveRequests.unshift({
+          id: req.id,
+          staffId: req.staffId,
+          staffName: req.staffName || (emp ? emp.fullName : req.staffId),
+          department: req.department || (emp ? emp.department : "General"),
+          facility: req.facility || (emp && emp.facility ? emp.facility : "Medora Hospital"),
+          leaveType: req.leaveType || "Annual Leave",
+          session: req.session || "Full Day",
+          reliefNurse: req.reliefNurse || "",
+          startDate: req.startDate,
+          endDate: req.endDate,
+          durationDays: days,
+          reason: req.reason || "Submitted via Employee Settings",
+          status: req.status || "Pending",
+          origin: req.origin || req.sourcePortal || "employee-portal"
+        });
+        if ((req.status || "Pending") === "Pending") {
+          const bal = this._cache.leaveBalances.find(b => b.staffId === req.staffId && b.leaveType === req.leaveType);
+          if (bal) bal.pending = +((bal.pending || 0) + days).toFixed(1);
+        }
+        added++;
+      }
+      if (added > 0 || mutated) this.save();
+    } catch (_err) {}
+    this._syncingFromBridge = false;
+    return added;
+  },
+
+  /** Publish HR employee master records into MedoraBridge (safe, keyed by employee id). */
+  syncEmployeesToBridge() {
+    if (!this._cache || !window.MedoraBridge || !Array.isArray(this._cache.staffRecords)) return 0;
+    let count = 0;
+    try {
+      for (const s of this._cache.staffRecords) {
+        if (!s || !s.id) continue;
+        // Preserve admin-managed accountStatus so HR saves never overwrite account suspensions
+        const prev = window.MedoraBridge.findById("employees", s.id);
+        window.MedoraBridge.upsert("employees", {
+          id: s.id,
+          employeeId: s.id,
+          name: s.fullName || s.name || s.id,
+          role: s.role || s.designation || "Staff",
+          designation: s.designation || s.role || "Staff",
+          department: s.department || "General",
+          email: s.email || "",
+          phone: s.phone || "",
+          status: s.status || "Active",
+          accountStatus: (prev && prev.accountStatus) ? prev.accountStatus : "Active",
+          facility: s.facility || "Medora Hospital"
+        }, "hr-payroll");
+        count++;
+      }
+    } catch (_err) {}
+    return count;
   },
 
   _normalizeSingleHospital(obj) {
@@ -1386,7 +1504,12 @@ const DataStore = {
     if (!this._cache) return;
     try {
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this._cache));
-    } catch (e) { /* ignore quota errors in headless */ }
+      if (!this._syncingBridge && window.MedoraBridge) {
+        this._syncingBridge = true;
+        this.syncEmployeesToBridge();
+        this._syncingBridge = false;
+      }
+    } catch (e) { this._syncingBridge = false; /* ignore quota errors in headless */ }
   },
 
   resetDemoData() {

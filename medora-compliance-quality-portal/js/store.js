@@ -130,6 +130,33 @@ window.MedoraStore = (function() {
 
   function getState() {
     if (!state) load();
+    // Pull shared incidents from MedoraBridge (Department Lead escalations) without duplicating IDs
+    if (state && window.MedoraBridge && Array.isArray(state.incidents)) {
+      try {
+        window.MedoraBridge.list('incidents').forEach(inc => {
+          if (!inc || !inc.id) return;
+          const ex = state.incidents.find(x => x && x.id === inc.id);
+          if (ex) {
+            if (inc.status && ex.status !== inc.status) ex.status = inc.status;
+          } else {
+            state.incidents.unshift({
+              id: inc.id,
+              title: inc.title || inc.id,
+              category: inc.incidentType || 'Department Incident',
+              severity: inc.priority || 'Medium',
+              status: inc.status || 'Reported',
+              reportedAt: inc.reportedAt || new Date().toISOString(),
+              reportedBy: inc.reportedBy || 'Department Lead',
+              location: inc.location || '',
+              description: inc.description || '',
+              history: Array.isArray(inc.timeline) ? inc.timeline.slice() : [{ at: inc.reportedAt || new Date().toISOString(), by: inc.reportedBy || 'Department Lead', action: 'Reported' }],
+              correctiveActions: Array.isArray(inc.correctiveActions) ? inc.correctiveActions : [],
+              source: 'MedoraBridge'
+            });
+          }
+        });
+      } catch (_e) {}
+    }
     return state;
   }
 
@@ -506,6 +533,29 @@ window.MedoraStore = (function() {
     if (historyNote) inc.history.push(`${nowStr()} — ${historyNote}`);
     logActivity(historyNote || `Updated Incident ${inc.id}`, inc.id, 'Success');
     save();
+    if (window.MedoraBridge) {
+      const savedInc = window.MedoraBridge.upsert('incidents', {
+        id: inc.id,
+        status: inc.status,
+        timeline: inc.history,
+        correctiveActions: inc.correctiveActions || [],
+        updatedAt: new Date().toISOString()
+      }, 'medora-compliance-quality-portal');
+      if (savedInc) {
+        window.MedoraBridge.notify({
+          title: `Incident Updated (${inc.status}): ${inc.id}`,
+          targetPortal: 'department-lead-portal',
+          recordId: inc.id,
+          sourcePortal: 'medora-compliance-quality-portal'
+        });
+        window.MedoraBridge.notify({
+          title: `Incident Updated (${inc.status}): ${inc.id}`,
+          targetPortal: 'medical-director-portal',
+          recordId: inc.id,
+          sourcePortal: 'medora-compliance-quality-portal'
+        });
+      }
+    }
     return inc;
   }
 

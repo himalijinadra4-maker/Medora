@@ -152,6 +152,14 @@ window.MedoraHospitalManagementPage = (function() {
         s.hospitalProfile.email = document.getElementById('hp-email').value.trim();
         s.hospitalProfile.address = document.getElementById('hp-address').value.trim();
         store.addAuditLog('Hospital Profile', 'Hospital Management', 'Updated', 'Updated hospital registration & contact profile.');
+        if (window.MedoraBridge) {
+          // Put canonical record ID last so s.hospitalProfile.id never overwrites MEDORA-HOSPITAL-CONFIG
+          window.MedoraBridge.upsert('hospitalConfig', Object.assign({}, s.hospitalProfile, {
+            hospitalId: s.hospitalProfile.id || '',
+            id: 'MEDORA-HOSPITAL-CONFIG'
+          }), 'medora-facility-admin-portal');
+          window.MedoraBridge.notify({ title: 'Hospital Configuration Updated', targetPortal: 'all', recordId: 'MEDORA-HOSPITAL-CONFIG', sourcePortal: 'medora-facility-admin-portal' });
+        }
       });
       comp.showToast('Hospital profile saved.');
     });
@@ -384,10 +392,13 @@ window.MedoraHospitalManagementPage = (function() {
                   target.description = desc;
                   target.hodStaffId = hod;
                   target.status = status;
+                  if (window.MedoraBridge) window.MedoraBridge.upsert('departments', Object.assign({}, target), 'medora-facility-admin-portal');
                 }
                 store.addAuditLog('Department Update', 'Hospital Management', 'Updated', `Updated department ${existing.id} (${name}).`);
               } else {
-                s.departments.push({ id: targetId, name, description: desc, hodStaffId: hod, status, branchId });
+                const newDept = { id: targetId, name, description: desc, hodStaffId: hod, status, branchId };
+                s.departments.push(newDept);
+                if (window.MedoraBridge) window.MedoraBridge.upsert('departments', Object.assign({}, newDept), 'medora-facility-admin-portal');
                 store.addAuditLog('Department Create', 'Hospital Management', 'Created', `Created department ${targetId} (${name}).`);
               }
               selectedStaffIds.forEach(stId => {

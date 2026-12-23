@@ -171,6 +171,24 @@ window.MedoraStaffManagementPage = (function() {
   }
 
   function renderAllStaff(el, store, state) {
+    if (Array.isArray(state.staff) && !state.staff.some(x => x && x.id === 'STF-NUR-24')) {
+      state.staff.push({
+        id: 'STF-NUR-24',
+        medoraProId: 'MPI-NUR-1024',
+        portalAccountId: 'NUR-1024',
+        linkedStaffId: 'EMP-024',
+        name: 'Sarah Johnson, RN',
+        role: 'Nurse',
+        category: 'Clinical',
+        designation: 'Registered Nurse',
+        departmentId: (state.departments && state.departments[0]) ? state.departments[0].id : '',
+        branchId: (state.branches && state.branches[0]) ? state.branches[0].id : '',
+        status: 'Active',
+        availability: 'On Duty',
+        email: 'sarah.johnson@medora.org',
+        phone: ''
+      });
+    }
     const canEdit = store.hasPermission('Staff Management', 'edit');
     const filtered = state.staff.filter(s => {
       const q = searchQuery.toLowerCase();
@@ -411,6 +429,12 @@ window.MedoraStaffManagementPage = (function() {
             if (!isFuture) {
               target.status = 'Suspended';
               target.availability = 'Unavailable — Suspended';
+              if (window.MedoraBridge && (target.linkedStaffId || target.id)) {
+                const empKey = target.linkedStaffId || target.id;
+                const existingEmp = window.MedoraBridge.findById('employees', empKey) || { id: empKey };
+                window.MedoraBridge.upsert('employees', Object.assign({}, existingEmp, { id: empKey, accountStatus: 'Suspended', suspendedReason: reason, suspendedAt: new Date().toISOString() }), 'medora-facility-admin-portal');
+                window.MedoraBridge.notify({ title: `Account Suspended: ${target.name}`, targetPortal: 'all', staffId: empKey, sourcePortal: 'medora-facility-admin-portal' });
+              }
               upcomingAppts.forEach(a => {
                 const appt = s.appointments.find(x => x.id === a.id);
                 if (appt) appt.rescheduleRequired = true;
@@ -489,6 +513,12 @@ window.MedoraStaffManagementPage = (function() {
             const target = s.staff.find(x => x.id === st.id);
             if (!target) return;
             target.status = 'Active';
+            if (window.MedoraBridge && (target.linkedStaffId || target.id)) {
+              const empKey = target.linkedStaffId || target.id;
+              const existingEmp = window.MedoraBridge.findById('employees', empKey) || { id: empKey };
+              window.MedoraBridge.upsert('employees', Object.assign({}, existingEmp, { id: empKey, accountStatus: 'Active', reactivatedAt: new Date().toISOString() }), 'medora-facility-admin-portal');
+              window.MedoraBridge.notify({ title: `Account Reactivated: ${target.name}`, targetPortal: 'all', staffId: empKey, sourcePortal: 'medora-facility-admin-portal' });
+            }
             store.syncStaffLeaveDates(target.id);
             if (target.suspensionHistory && target.suspensionHistory[0]) {
               target.suspensionHistory[0].status = 'Reactivated';
@@ -552,6 +582,11 @@ window.MedoraStaffManagementPage = (function() {
         </div>
       </div>
 
+      <div class="card" style="margin-top:16px;" id="medoraIdentityLinkCard">
+        <div class="card-header"><div class="card-title">${icons.get('shield')}<span>Portal Account ↔ HR Employee Link</span></div></div>
+        <div style="padding:16px 18px;font-size:13px;" id="medoraIdentityLinkBody"></div>
+      </div>
+
       <div class="card" style="margin-top:16px;">
         <div class="card-header"><div class="card-title">${icons.get('audit')}<span>Suspension & Reactivation History</span></div></div>
         <div class="table-wrapper">
@@ -596,6 +631,91 @@ window.MedoraStaffManagementPage = (function() {
         }
       });
     });
+
+    // Portal Account <-> HR Employee Identity Linking (MedoraIdentity)
+    const linkBody = container.querySelector('#medoraIdentityLinkBody');
+    if (linkBody && window.MedoraIdentity) {
+      const renderLinkPanel = () => {
+        const portalKey = String(s.role || 'staff').toLowerCase().includes('nurse') ? 'nurse-portal'
+          : String(s.role || '').toLowerCase().includes('doctor') ? 'medora-doctor-portal'
+          : String(s.role || '').toLowerCase().includes('lab') ? 'laboratory-portal'
+          : String(s.role || '').toLowerCase().includes('reception') ? 'medora-reception-portal'
+          : String(s.role || '').toLowerCase().includes('bill') ? 'medora-billing-portal'
+          : String(s.role || '').toLowerCase().includes('imag') ? 'medora-imaging-portal'
+          : String(s.role || '').toLowerCase().includes('radio') ? 'MEDORA-Radiologist-Portal'
+          : 'medora-facility-admin-portal';
+        const portalAcctId = s.portalAccountId || (allLinks.find(l => l.status === 'Active')?.portalAccountId) || '';
+        const linkedId = portalAcctId ? window.MedoraIdentity.getLinkedStaffId(portalKey, portalAcctId) : null;
+        const activeLink = portalAcctId ? allLinks.find(l => l.portalAccountId === portalAcctId && l.status === 'Active') : null;
+        const hrEmps = window.MedoraBridge ? window.MedoraBridge.list('employees') : [];
+        const options = hrEmps.map(e => `<option value="${e.id}" ${linkedId === e.id ? 'selected' : ''}>${e.id} — ${e.name} (${e.department || 'General'})</option>`).join('');
+        linkBody.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:12px;">
+            <div><strong>Facility Staff ID:</strong> <span class="text-mono">${s.id}</span></div>
+            <div><strong>Portal Account ID:</strong> <span class="text-mono">${portalAcctId || 'Not Specified'}</span></div>
+            <div><strong>Portal Scope:</strong> ${portalKey}</div>
+            <div><strong>Linked HR Employee ID:</strong> <span class="text-mono">${linkedId || 'Unlinked'}</span></div>
+            <div><strong>Status:</strong> <span class="badge ${linkedId ? 'badge-success' : 'badge-warning'}">${linkedId ? 'Linked' : 'Unlinked'}</span></div>
+            <div><strong>Last Linked:</strong> ${activeLink ? activeLink.linkedAt.slice(0, 10) : '—'}</div>
+            <div><strong>Linked By:</strong> ${activeLink ? activeLink.linkedBy : '—'}</div>
+          </div>
+          ${canEdit ? `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="midPortalAcctInput" class="form-control" placeholder="Portal Account ID (e.g. NUR-1024)" value="${portalAcctId}" style="max-width:210px;">
+              <select id="midHrEmpSelect" class="form-control" style="max-width:280px;">
+                <option value="">-- Select HR Employee --</option>
+                ${options}
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="btnMidLink">${linkedId ? 'Reassign Link' : 'Link Account'}</button>
+              ${linkedId ? `<button type="button" class="btn btn-outline-danger btn-sm" id="btnMidUnlink">Unlink Account</button>` : ''}
+            </div>
+            <div id="midLinkMsg" style="margin-top:8px;font-size:12px;"></div>
+          ` : `<div style="font-size:12px;color:#6B7280;">Read-only: edit permission required to modify account links.</div>`}
+        `;
+        const linkBtn = linkBody.querySelector('#btnMidLink');
+        if (linkBtn) {
+          linkBtn.addEventListener('click', () => {
+            const acctVal = (linkBody.querySelector('#midPortalAcctInput')?.value || '').trim();
+            const hrId = linkBody.querySelector('#midHrEmpSelect')?.value || '';
+            const msgEl = linkBody.querySelector('#midLinkMsg');
+            if (!acctVal || !hrId) { if (msgEl) { msgEl.style.color = '#DC2626'; msgEl.textContent = 'Enter a Portal Account ID and select an HR employee.'; } return; }
+            // Validate target HR employee exists BEFORE removing any previous link
+            const hrTarget = window.MedoraBridge ? window.MedoraBridge.findById('employees', hrId) : null;
+            if (window.MedoraBridge && !hrTarget) {
+              if (msgEl) { msgEl.style.color = '#DC2626'; msgEl.textContent = `HR employee '${hrId}' not found. Previous link preserved.`; }
+              return;
+            }
+            if (linkedId && linkedId !== hrId) {
+              if (!window.confirm(`Reassign ${acctVal} from ${linkedId} to ${hrId}?`)) return;
+              const ul = window.MedoraIdentity.unlinkAccount(portalKey, acctVal, state.adminProfile?.name || 'Facility Admin');
+              if (!ul.ok) { if (msgEl) { msgEl.style.color = '#DC2626'; msgEl.textContent = ul.error; } return; }
+            }
+            const res = window.MedoraIdentity.linkAccount({ portal: portalKey, portalAccountId: acctVal, hrEmployeeId: hrId, role: s.role, linkedBy: state.adminProfile?.name || 'Facility Admin' });
+            if (res.ok) {
+              s.portalAccountId = acctVal;
+              s.linkedStaffId = hrId;
+              comp.showToast(`Linked ${acctVal} to HR employee ${hrId}.`);
+              renderLinkPanel();
+            } else if (msgEl) {
+              msgEl.style.color = '#DC2626';
+              msgEl.textContent = res.error;
+            }
+          });
+        }
+        const unlinkBtn = linkBody.querySelector('#btnMidUnlink');
+        if (unlinkBtn) {
+          unlinkBtn.addEventListener('click', () => {
+            if (!portalAcctId || !window.confirm(`Unlink portal account ${portalAcctId} from HR employee ${linkedId}?`)) return;
+            const ul = window.MedoraIdentity.unlinkAccount(portalKey, portalAcctId, state.adminProfile?.name || 'Facility Admin');
+            if (!ul.ok) { comp.showToast(ul.error || 'Failed to unlink account.'); return; }
+            s.linkedStaffId = null;
+            comp.showToast(`Unlinked ${portalAcctId} from ${linkedId}.`);
+            renderLinkPanel();
+          });
+        }
+      };
+      renderLinkPanel();
+    }
   }
 
   // =========================================================================

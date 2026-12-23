@@ -15,7 +15,7 @@ window.MedoraRouter = (function() {
     queue: window.MedoraQueueHubPage,
     admissions: window.MedoraAdmissionsPage,
     coordination: window.MedoraCoordinationHubPage,
-    billing: { render: (c, t, p) => (window.MedoraBillingReportsHubPage || window.MedoraBillingHubPage).render(c, t || 'outpatient', p) },
+    billing: { render: (c, t, p) => (window.MedoraBillingHubPage || window.MedoraBillingReportsHubPage).render(c, t || 'invoices', p) },
     reports: window.MedoraReportsPage,
     'messages-alerts': window.MedoraMessagesAlertsHubPage,
     'clinical-alerts': { render: (c, t, p) => (window.MedoraClinicalAlertsPage ? window.MedoraClinicalAlertsPage.render(c, t, p) : null) },
@@ -27,7 +27,7 @@ window.MedoraRouter = (function() {
     settings: window.MedoraSettingsHubPage,
 
     // SUBMODULE & LEGACY ROUTE REDIRECTS (Preserves existing deep links and direct button navigations)
-    'billing-reports': { render: (c, t, p) => (window.MedoraBillingReportsHubPage || window.MedoraBillingHubPage).render(c, t || 'outpatient', p) },
+    'billing-reports': { render: (c, t, p) => (window.MedoraBillingHubPage || window.MedoraBillingReportsHubPage).render(c, t || 'invoices', p) },
     registration: { render: (c) => window.MedoraPatientsHubPage.render(c, 'registration') },
     search: { render: (c) => window.MedoraPatientsHubPage.render(c, 'directory') },
     identity: window.MedoraIdentityPage,

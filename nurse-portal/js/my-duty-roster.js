@@ -209,24 +209,30 @@ const MyDutyRosterModule = {
     const user = (window.Auth && Auth.getCurrentUser && Auth.getCurrentUser()) || null;
 
     if (portal === "nurse") {
-      const activeHoNurse = window.ShiftHandoverModule && typeof ShiftHandoverModule.getActiveNurse === "function"
-        ? ShiftHandoverModule.getActiveNurse()
+      // For HR roster queries, use authenticated Nurse Portal account -> MedoraIdentity -> HR employeeId (never clinical handover nurse!)
+      const np = db.nurseProfile || {};
+      let authCtx = null;
+      try { authCtx = JSON.parse(sessionStorage.getItem("medora_nurse_auth_context") || "null"); } catch (_e) {}
+      const portalAcctId = (authCtx && authCtx.accountId) || np.employeeId || np.id || "";
+      const linkedHrId = (window.MedoraIdentity && portalAcctId)
+        ? window.MedoraIdentity.getLinkedStaffId("nurse-portal", portalAcctId)
         : null;
-      const np = db.nurseProfile || { id: "NUR-1024", name: "Sarah Johnson", title: "Registered Nurse (RN)", department: "General Medicine & Ward 2", affiliatedHospitals: ["City General Hospital"] };
-      const empId = (activeHoNurse && activeHoNurse.id) || np.id || "NUR-1024";
+      const empId = linkedHrId || portalAcctId;
       const store = this._getPortalStore("nurse");
-      const staffMeta = (store.employees || []).find(e => e.employeeId === empId) || {
+      const staffMeta = (store.employees || []).find(e => e.employeeId === empId || e.employeeId === portalAcctId) || {
         employeeId: empId,
+        portalAccountId: portalAcctId,
+        linkedStaffId: linkedHrId,
         mpiId: "MPI-NUR-" + empId,
-        name: (activeHoNurse && activeHoNurse.name) || np.name,
-        designation: (activeHoNurse && activeHoNurse.title) || np.title || "Registered Nurse (RN)",
-        department: (activeHoNurse && activeHoNurse.department) || np.department || "General Medicine & Ward 2",
-        facility: "City General Hospital",
-        facilities: ["City General Hospital"],
+        name: (authCtx && authCtx.name) || np.name || "",
+        designation: np.title || "Registered Nurse (RN)",
+        department: (authCtx && authCtx.department) || np.department || "",
+        facility: "Medora Hospital",
+        facilities: ["Medora Hospital"],
         licenceStatus: np.licenseStatus || "Verified",
-        supervisor: "Preeti Desai, RN (Charge Nurse)"
+        supervisor: ""
       };
-      return Object.assign({ portal: "nurse", isAdminRole: false }, staffMeta);
+      return Object.assign({ portal: "nurse", isAdminRole: false, portalAccountId: portalAcctId, linkedStaffId: linkedHrId }, staffMeta, { employeeId: empId });
     }
 
     if (portal === "lab") {
@@ -446,6 +452,82 @@ const MyDutyRosterModule = {
     };
   },
 
+  _mergeFromMedoraBridge(store) {
+    if (!store || !window.MedoraBridge) return store;
+    try {
+      // 1. Sync HR employee master updates by stable employeeId
+      const emps = window.MedoraBridge.list("employees") || [];
+      store.employees = Array.isArray(store.employees) ? store.employees : [];
+      emps.forEach(e => {
+        if (!e || !e.id) return;
+        const idx = store.employees.findIndex(x => x && x.employeeId === e.id);
+        if (idx >= 0) {
+          store.employees[idx] = Object.assign({}, store.employees[idx], {
+            name: e.name || store.employees[idx].name,
+            designation: e.designation || store.employees[idx].designation,
+            department: e.department || store.employees[idx].department,
+            facility: e.facility || store.employees[idx].facility
+          });
+        } else {
+          store.employees.push({
+            employeeId: e.id,
+            mpiId: "MPI-" + e.id,
+            name: e.name || e.id,
+            designation: e.designation || e.role || "Staff",
+            department: e.department || "General",
+            facility: e.facility || "Medora Hospital",
+            facilities: [e.facility || "Medora Hospital"],
+            qualifications: [],
+            licenceStatus: e.status || "Active",
+            supervisor: ""
+          });
+        }
+      });
+      // 2. Sync HR shifts (exclude Cancelled shifts so they never reappear from seed)
+      const shifts = window.MedoraBridge.list("shifts") || [];
+      store.shifts = Array.isArray(store.shifts) ? store.shifts : [];
+      const cancelledIds = new Set(shifts.filter(s => s && s.status === "Cancelled").map(s => s.id));
+      if (cancelledIds.size > 0) {
+        store.shifts = store.shifts.filter(s => s && !cancelledIds.has(s.id));
+      }
+      shifts.forEach(s => {
+        if (!s || !s.id || s.status === "Cancelled") return;
+        const empId = s.staffId || s.employeeId;
+        const mapped = {
+          id: s.id,
+          employeeId: empId,
+          date: s.date,
+          shiftKey: s.shift || s.shiftKey || "General",
+          shiftName: s.shiftName || s.shift || "Assigned Shift",
+          start: s.start || "",
+          end: s.end || "",
+          hours: typeof s.hours === "number" ? s.hours : 0,
+          breakMins: typeof s.breakMins === "number" ? s.breakMins : 0,
+          overnight: !!s.overnight,
+          facility: s.facility || "Medora Hospital",
+          department: s.department || "General",
+          status: s.status || "Published",
+          notes: s.notes || "Synced from HR & Payroll"
+        };
+        const idx = store.shifts.findIndex(x => x && x.id === s.id);
+        if (idx >= 0) store.shifts[idx] = Object.assign({}, store.shifts[idx], mapped);
+        else store.shifts.unshift(mapped);
+      });
+      // 3. Sync HR leave requests & decisions
+      const leaves = window.MedoraBridge.list("leaveRequests") || [];
+      store.leaves = Array.isArray(store.leaves) ? store.leaves : [];
+      leaves.forEach(l => {
+        if (!l || !l.id) return;
+        const empId = l.staffId || l.employeeId;
+        const mapped = { id: l.id, employeeId: empId, type: l.leaveType || l.type || "Annual Leave", startDate: l.startDate, endDate: l.endDate, days: l.durationDays || l.days || 1, status: l.status || "Pending", reason: l.decisionNote || l.reason || "" };
+        const idx = store.leaves.findIndex(x => x && x.id === l.id);
+        if (idx >= 0) store.leaves[idx] = Object.assign({}, store.leaves[idx], mapped);
+        else store.leaves.unshift(mapped);
+      });
+    } catch (_err) {}
+    return store;
+  },
+
   _getPortalStore(portalOverride) {
     const portal = portalOverride || this._detectPortal();
     const key = this.STORAGE_PREFIX + portal;
@@ -453,12 +535,12 @@ const MyDutyRosterModule = {
       const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") return parsed;
+        if (parsed && typeof parsed === "object") return this._mergeFromMedoraBridge(parsed);
       }
     } catch (_) {}
     const seeded = this._buildDefaultPortalSeed(portal);
     try { localStorage.setItem(key, JSON.stringify(seeded)); } catch (_) {}
-    return seeded;
+    return this._mergeFromMedoraBridge(seeded);
   },
 
   _savePortalStore(store, portalOverride) {
@@ -470,10 +552,10 @@ const MyDutyRosterModule = {
   _normalizeShiftRecord(raw, empCtx, db) {
     const cat = this.SHIFT_CATALOG[raw.shiftKey || raw.shift] || {
       name: raw.shiftName || raw.shift || "Assigned Shift",
-      start: raw.start || "08:00",
-      end: raw.end || "16:00",
-      hours: typeof raw.hours === "number" ? raw.hours : 8,
-      breakMins: typeof raw.breakMins === "number" ? raw.breakMins : 30,
+      start: raw.start || "",
+      end: raw.end || "",
+      hours: typeof raw.hours === "number" ? raw.hours : 0,
+      breakMins: typeof raw.breakMins === "number" ? raw.breakMins : 0,
       overnight: Boolean(raw.overnight)
     };
     const isOvernight = typeof raw.overnight === "boolean" ? raw.overnight : (cat.overnight || (cat.end < cat.start));

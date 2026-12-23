@@ -389,6 +389,50 @@ const TasksModule = {
   renderTasks(container, initialFilter) {
     if (!container) return;
     if (initialFilter) this.taskActiveTab = initialFilter;
+    // Pull Department Lead tasks assigned to the authenticated linked HR employee ID
+    if (window.MedoraBridge && window.MedoraIdentity) {
+      try {
+        const d0 = DataStore.get();
+        const np0 = d0.nurseProfile || {};
+        const acct0 = np0.employeeId || np0.id || "";
+        const linked0 = acct0 ? window.MedoraIdentity.getLinkedStaffId("nurse-portal", acct0) : null;
+        if (linked0) {
+          d0.tasks = d0.tasks || [];
+          const activeHosp = (DataStore.getActiveHospital && DataStore.getActiveHospital()) || "Medora Hospital";
+          let added = false;
+          const allShared = window.MedoraBridge.list("staffTasks");
+          const myIds = new Set(allShared.filter(st => st && st.id && st.assignedStaffId === linked0 && st.status !== "Cancelled").map(st => st.id));
+          // Remove reassigned or cancelled Department Lead tasks from this employee's active queue
+          const beforeLen = d0.tasks.length;
+          d0.tasks = d0.tasks.filter(t => !(t && t.source === "department-lead-portal" && !myIds.has(t.id) && t.status !== "Completed"));
+          if (d0.tasks.length !== beforeLen) added = true;
+          allShared.filter(st => st && st.id && st.assignedStaffId === linked0).forEach(st => {
+            const ex = d0.tasks.find(t => t && t.id === st.id);
+            if (ex) {
+              if (!ex.hospital) { ex.hospital = activeHosp; added = true; }
+              if (st.status && ex.status !== st.status) { ex.status = st.status; added = true; }
+              if (st.taskName && ex.title !== st.taskName) { ex.title = st.taskName; added = true; }
+            } else if (st.status !== "Cancelled") {
+              d0.tasks.unshift({
+                id: st.id,
+                hospital: st.facility || activeHosp,
+                title: st.taskName || st.title || st.id,
+                category: st.category || "Department Task",
+                priority: st.priority || "Normal",
+                status: st.status || "Pending",
+                dueDate: st.dueDate ? `${st.dueDate} ${st.dueTime || ""}`.trim() : "",
+                assignedTo: st.assignedStaff || linked0,
+                assignedStaffId: st.assignedStaffId,
+                notes: st.instructions || st.description || "",
+                source: "department-lead-portal"
+              });
+              added = true;
+            }
+          });
+          if (added) DataStore.save(d0);
+        }
+      } catch (_e) {}
+    }
     const tasks = DataStore.getFilteredTasks();
     const isSubTab = container.id === "tasksInpatientTabBody";
     const nurseName = DataStore.get().nurseProfile ? DataStore.get().nurseProfile.name : "Sister Sunita Rao, RN";
@@ -1175,6 +1219,13 @@ const TasksModule = {
     this.appendPatientTaskTimelineNote(data, task, `Completed (${parts.join(" — ")})`, nurseName, timeStr);
 
     DataStore.save(data);
+    if (window.MedoraBridge && task.source === "department-lead-portal") {
+      const saved = window.MedoraBridge.updateStatus("staffTasks", task.id, "Completed", { sourcePortal: "nurse-portal", by: nurseName, note: parts.join(" — ") });
+      if (saved) {
+        window.MedoraBridge.upsert("staffTasks", Object.assign({}, saved, { completedBy: nurseName, completedAt: task.completedAt }), "nurse-portal");
+        window.MedoraBridge.notify({ title: `Task Completed: ${task.title}`, targetPortal: "department-lead-portal", recordId: task.id, sourcePortal: "nurse-portal" });
+      }
+    }
     DataStore.logActivity("Task Completed", `Task '${task.title}' completed for ${task.patientName} (${checklist.length}/${checklist.length} steps checked).`, "task");
 
     App.closeModal();
@@ -1578,6 +1629,13 @@ const TasksModule = {
     this.appendPatientTaskTimelineNote(data, task, `Completed (${combinedParts.join(" — ") || 'Verified'})`, nurseName, timeStr);
 
     DataStore.save(data);
+    if (window.MedoraBridge && task.source === "department-lead-portal") {
+      const saved = window.MedoraBridge.updateStatus("staffTasks", task.id, "Completed", { sourcePortal: "nurse-portal", by: nurseName, note: combinedParts.join(" — ") || "Completed" });
+      if (saved) {
+        window.MedoraBridge.upsert("staffTasks", Object.assign({}, saved, { completedBy: nurseName, completedAt: task.completedAt }), "nurse-portal");
+        window.MedoraBridge.notify({ title: `Task Completed: ${task.title}`, targetPortal: "department-lead-portal", recordId: task.id, sourcePortal: "nurse-portal" });
+      }
+    }
     DataStore.logActivity("Task Completed", `Task '${task.title}' completed for ${task.patientName} by ${nurseName}. ${combinedParts.join(" | ") || 'Standard protocol'}`, "task");
 
     App.closeModal();
@@ -1771,6 +1829,12 @@ const TasksModule = {
     this.appendPatientTaskTimelineNote(data, task, `Status changed to ${newStatus}${rationale ? ` — ${rationale}` : ''}`, nurseName, timeStr);
 
     DataStore.save(data);
+    if (window.MedoraBridge && task.source === "department-lead-portal") {
+      const saved = window.MedoraBridge.updateStatus("staffTasks", task.id, newStatus, { sourcePortal: "nurse-portal", by: nurseName, note: rationale || "" });
+      if (saved) {
+        window.MedoraBridge.notify({ title: `Task ${newStatus}: ${task.title}`, targetPortal: "department-lead-portal", recordId: task.id, sourcePortal: "nurse-portal" });
+      }
+    }
     DataStore.logActivity("Task Status Changed", `Task '${task.title}' changed to ${newStatus}`, "task");
 
     App.closeModal();
@@ -1791,6 +1855,12 @@ const TasksModule = {
         task.notes = (task.notes ? task.notes + " &bull; " : "") + optionalNote;
       }
       DataStore.save(data);
+      if (window.MedoraBridge && task.source === "department-lead-portal") {
+        const saved = window.MedoraBridge.updateStatus("staffTasks", task.id, newStatus, { sourcePortal: "nurse-portal", by: data.nurseProfile?.name || "Nurse", note: optionalNote || "" });
+        if (saved) {
+          window.MedoraBridge.notify({ title: `Task ${newStatus}: ${task.title}`, targetPortal: "department-lead-portal", recordId: task.id, sourcePortal: "nurse-portal" });
+        }
+      }
       DataStore.logActivity("Task Updated", `Task '${task.title}' updated to ${newStatus}`, "task");
       App.showToast("Task Updated", `'${task.title}' is now ${newStatus}.`, "info");
 
@@ -10989,6 +11059,34 @@ Summary:      ${e.notes}
     }
 
     if (dirty) DataStore.save(data);
+    // Reverse-sync HR leave decisions (Approved / Rejected) from MedoraBridge by stable leave ID
+    if (window.MedoraBridge && Array.isArray(data.nurseLeaves)) {
+      const bridgeLeaves = window.MedoraBridge.list("leaveRequests") || [];
+      for (const bl of bridgeLeaves) {
+        if (!bl || !bl.id) continue;
+        const local = data.nurseLeaves.find(x => x && x.id === bl.id && x.staffId && bl.staffId && x.staffId === bl.staffId);
+        if (!local) continue;
+        if (bl.status === "Approved" && local.status !== "Approved") {
+          local.status = "Approved";
+          local.decisionNote = bl.decisionNote || "Approved by HR";
+          dirty = true;
+        } else if (bl.status === "Rejected" && local.status !== "Rejected") {
+          local.status = "Rejected";
+          local.decisionNote = bl.decisionNote || "Rejected by HR";
+          // Refund reserved balance exactly once
+          if (!local._balanceRefunded && data.leaveBalances) {
+            const k = local.type === "Annual Leave" ? "annual" : (local.type === "Sick Leave" ? "sick" : (local.type === "Casual Leave" ? "casual" : null));
+            if (k && data.leaveBalances[k]) {
+              data.leaveBalances[k].remaining = +(data.leaveBalances[k].remaining + (Number(local.days) || 0)).toFixed(1);
+            }
+            local._balanceRefunded = true;
+          }
+          dirty = true;
+        }
+      }
+      if (dirty) DataStore.save(data);
+    }
+
     return {
       balances: data.leaveBalances,
       requests: data.nurseLeaves,
@@ -11124,31 +11222,68 @@ Summary:      ${e.notes}
     this.getNurseLeaveData();
     const data = DataStore.get();
     const bal = data.leaveBalances;
+    const nurseProf = data.nurseProfile || {};
+    const acctId = nurseProf.employeeId || nurseProf.id || "";
+    const linkedStaffId = (window.MedoraIdentity && acctId)
+      ? window.MedoraIdentity.getLinkedStaffId("nurse-portal", acctId)
+      : null;
 
-    // Balance check & reserve deduction for tracked categories
-    if (type === "Annual Leave") {
-      if (days > bal.annual.remaining) {
-        App.showToast("Insufficient Balance", `Only ${bal.annual.remaining} Annual Leave days remaining.`, "warning");
-        return;
-      }
-      bal.annual.remaining = Math.max(0, +(bal.annual.remaining - days).toFixed(1));
-    } else if (type === "Sick Leave") {
-      if (days > bal.sick.remaining) {
-        App.showToast("Insufficient Balance", `Only ${bal.sick.remaining} Sick Leave days remaining.`, "warning");
-        return;
-      }
-      bal.sick.remaining = Math.max(0, +(bal.sick.remaining - days).toFixed(1));
-    } else if (type === "Casual Leave") {
-      if (days > bal.casual.remaining) {
-        App.showToast("Insufficient Balance", `Only ${bal.casual.remaining} Casual Leave days remaining.`, "warning");
-        return;
-      }
-      bal.casual.remaining = Math.max(0, +(bal.casual.remaining - days).toFixed(1));
+    // Gate leave submission & balance deduction on explicit linked HR identity
+    if (!linkedStaffId) {
+      App.showToast("Account Not Linked", "Your Nurse account is not linked to an HR employee record. Contact Facility Admin/HR before applying for leave.", "warning");
+      return;
     }
 
-    const newId = "LV-" + (100 + data.nurseLeaves.length + 1);
+    // Balance check ONLY (do NOT deduct until MedoraBridge persistence succeeds!)
+    if (type === "Annual Leave" && days > bal.annual.remaining) {
+      App.showToast("Insufficient Balance", `Only ${bal.annual.remaining} Annual Leave days remaining.`, "warning");
+      return;
+    } else if (type === "Sick Leave" && days > bal.sick.remaining) {
+      App.showToast("Insufficient Balance", `Only ${bal.sick.remaining} Sick Leave days remaining.`, "warning");
+      return;
+    } else if (type === "Casual Leave" && days > bal.casual.remaining) {
+      App.showToast("Insufficient Balance", `Only ${bal.casual.remaining} Casual Leave days remaining.`, "warning");
+      return;
+    }
+
+    if (!window.MedoraBridge) {
+      App.showToast("Sync Unavailable", "Shared HR storage is unavailable. Leave request was not submitted and no balance was deducted.", "error");
+      return;
+    }
+    const newId = "LV-" + linkedStaffId.replace(/[^A-Za-z0-9]/g, "") + "-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
+    {
+      const saved = window.MedoraBridge.upsert("leaveRequests", {
+        id: newId,
+        staffId: linkedStaffId,
+        portalAccountId: acctId,
+        staffName: nurseProf.name || linkedStaffId,
+        department: nurseProf.department || "Nursing",
+        leaveType: type,
+        session,
+        reliefNurse,
+        startDate: fromDate,
+        endDate: toDate,
+        durationDays: days,
+        reason,
+        status: "Pending",
+        origin: "nurse-portal"
+      }, "nurse-portal");
+      if (!saved) {
+        App.showToast("Submission Failed", "Could not persist leave request to shared HR queue. No balance was deducted — please retry.", "error");
+        return;
+      }
+      window.MedoraBridge.notify({ title: `New Leave Request: ${nurseProf.name || linkedStaffId} (${days}d ${type})`, targetPortal: "hr-payroll", staffId: linkedStaffId, recordId: newId, sourcePortal: "nurse-portal" });
+    }
+
+    // Deduct balance ONLY after successful HR queue persistence
+    if (type === "Annual Leave") bal.annual.remaining = Math.max(0, +(bal.annual.remaining - days).toFixed(1));
+    else if (type === "Sick Leave") bal.sick.remaining = Math.max(0, +(bal.sick.remaining - days).toFixed(1));
+    else if (type === "Casual Leave") bal.casual.remaining = Math.max(0, +(bal.casual.remaining - days).toFixed(1));
+
     data.nurseLeaves.unshift({
       id: newId,
+      staffId: linkedStaffId,
+      portalAccountId: acctId,
       type,
       fromDate,
       toDate,
@@ -11189,6 +11324,7 @@ Summary:      ${e.notes}
         <div style="background:#FFFFFF; border:1px solid #E5E7EB; border-radius:7px; padding:11px 13px;">
           <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#6B7280; margin-bottom:4px;">Reason &amp; Handover Notes</div>
           <div style="color:#1F2937;">${r.reason}</div>
+          ${r.decisionNote ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;background:${r.status === 'Rejected' ? '#FEF2F2' : '#ECFDF5'};color:${r.status === 'Rejected' ? '#991B1B' : '#065F46'};font-size:12px;"><strong>HR Decision Note:</strong> ${r.decisionNote}</div>` : ''}
           <div style="font-size:11px; color:#9CA3AF; margin-top:8px;">Applied on: ${r.appliedOn || 'Today'}</div>
         </div>
       </div>
@@ -11206,12 +11342,25 @@ Summary:      ${e.notes}
     const r = (data.nurseLeaves || []).find(item => item.id === leaveId);
     if (!r || r.status !== "Pending Approval") return;
 
+    // Persist cancellation to shared HR bridge BEFORE refunding balance
+    if (!window.MedoraBridge) {
+      App.showToast("Sync Unavailable", "Could not cancel leave in shared HR queue. Balance was not refunded.", "error");
+      return;
+    }
+    const updated = window.MedoraBridge.updateStatus("leaveRequests", r.id, "Cancelled", { sourcePortal: "nurse-portal", note: "Cancelled by employee" });
+    if (!updated) {
+      App.showToast("Cancellation Failed", "Could not persist cancellation to HR queue. Balance was not refunded.", "error");
+      return;
+    }
+    window.MedoraBridge.notify({ title: `Leave Cancelled: ${r.id}`, targetPortal: "hr-payroll", staffId: r.staffId || "", recordId: r.id, sourcePortal: "nurse-portal" });
+
     r.status = "Cancelled";
     const bal = data.leaveBalances;
-    if (bal) {
+    if (bal && !r._balanceRefunded) {
       if (r.type === "Annual Leave") bal.annual.remaining = Math.min(bal.annual.total, +(bal.annual.remaining + r.days).toFixed(1));
       if (r.type === "Sick Leave") bal.sick.remaining = Math.min(bal.sick.total, +(bal.sick.remaining + r.days).toFixed(1));
       if (r.type === "Casual Leave") bal.casual.remaining = Math.min(bal.casual.total, +(bal.casual.remaining + r.days).toFixed(1));
+      r._balanceRefunded = true;
     }
 
     DataStore.save(data);
@@ -11224,6 +11373,27 @@ Summary:      ${e.notes}
 
   renderSettings(container, params = {}) {
     if (!container) return;
+    setTimeout(() => {
+      try {
+        if (!window.MedoraSettingsV2) return;
+        let host = container.querySelector("#medoraHrSettingsV2Mount");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "medoraHrSettingsV2Mount";
+          host.style.marginTop = "18px";
+          container.appendChild(host);
+          const np = (DataStore.get && DataStore.get().nurseProfile) || {};
+          window.MedoraSettingsV2.render(host, {
+            name: np.name || "",
+            accountId: np.employeeId || np.id || "",
+            employeeId: np.employeeId || np.id || "",
+            role: np.role || "Nurse",
+            department: np.department || "",
+            email: np.email || ""
+          }, { portal: "nurse-portal", tab: "attendance" });
+        }
+      } catch (_e) {}
+    }, 0);
 
     // Map legacy or direct tab parameters cleanly
     let requestedTab = params.tab || this._settingsSection || "profile";

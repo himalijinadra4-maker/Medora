@@ -14,7 +14,29 @@ window.SettingsPage = (function() {
   let auditSearchTerm = '';
   let auditModuleFilter = 'all';
 
+  
+  function _mountMedoraHrSettingsV2(container) {
+    try {
+      if (!container || !window.MedoraSettingsV2) return;
+      let host = container.querySelector('#medoraHrSettingsV2Mount');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'medoraHrSettingsV2Mount';
+        host.style.marginTop = '18px';
+        const header = document.createElement('div');
+        header.style.cssText = 'font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;';
+        header.textContent = 'HR Profile, Shifts & Leave (Synced)';
+        const inner = document.createElement('div');
+        host.appendChild(header);
+        host.appendChild(inner);
+        container.appendChild(host);
+        window.MedoraSettingsV2.render(inner, (typeof doctor !== 'undefined' && doctor ? { name: doctor.name, employeeId: doctor.id || doctor.employeeId || '', role: 'Doctor', department: doctor.department || 'Clinical Medicine', email: doctor.email || 'doctor@medora.org' } : { name: 'Attending Doctor', employeeId: '', role: 'Doctor', department: 'Clinical Medicine' }), { portal: 'medora-doctor-portal' });
+      }
+    } catch (_e) {}
+  }
+
   function render(container, params = {}) {
+    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
     if (params && params.section) {
       activeSection = params.section;
     }

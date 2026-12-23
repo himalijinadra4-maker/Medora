@@ -14,8 +14,8 @@ window.MedoraProfilePage = (function() {
     const rec = store.getState().receptionist || {};
 
     const avatarHtml = rec.avatar 
-      ? `<img src="${rec.avatar}" alt="${rec.name}" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:2px solid var(--kpi-blue-border);" />`
-      : `<div style="width:72px; height:72px; border-radius:50%; background:var(--sidebar-bg); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; border:2px solid var(--kpi-blue-border);">
+      ? `<img src="${rec.avatar}" alt="${rec.name}" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:2px solid var(--border-color);" />`
+      : `<div style="width:72px; height:72px; border-radius:50%; background:#262626; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; border:2px solid var(--border-color);">
           ${rec.name ? rec.name.split(' ').map(n => n[0]).join('') : 'OC'}
         </div>`;
 
@@ -69,18 +69,18 @@ window.MedoraProfilePage = (function() {
             </div>
 
             <div class="form-group">
-              <label class="form-label">MEDOREA Staff ID (Read Only)</label>
-              <input type="text" class="form-control" value="${rec.staffId || ''}" disabled style="background:var(--app-bg); color:var(--text-secondary);" />
+              <label class="form-label">MEDORA Staff ID (Read Only)</label>
+              <input type="text" class="form-control" value="${rec.staffId || ''}" disabled style="background:#EEEEEE; color:#777777;" />
             </div>
 
             <div class="form-group">
               <label class="form-label">Designated Role (Read Only)</label>
-              <input type="text" class="form-control" value="${rec.role || ''}" disabled style="background:var(--app-bg); color:var(--text-secondary);" />
+              <input type="text" class="form-control" value="${rec.role || ''}" disabled style="background:#EEEEEE; color:#777777;" />
             </div>
 
             <div class="form-group">
               <label class="form-label">Assigned Facility (Read Only)</label>
-              <input type="text" class="form-control" value="St. Jude Medical Center" disabled style="background:var(--app-bg); color:var(--heading-color); font-weight:600;" />
+              <input type="text" class="form-control" value="St. Jude Medical Center" disabled style="background:#EEEEEE; color:#111111; font-weight:600;" />
             </div>
 
             <div class="form-group">
@@ -95,12 +95,12 @@ window.MedoraProfilePage = (function() {
 
             <div class="form-group">
               <label class="form-label">Assigned Shift Schedule (Read Only)</label>
-              <input type="text" class="form-control" value="${rec.shift || '07:30 AM – 04:30 PM (Morning Shift)'}" disabled style="background:var(--app-bg); color:var(--text-secondary);" />
+              <input type="text" class="form-control" value="${rec.shift || '07:30 AM – 04:30 PM (Morning Shift)'}" disabled style="background:#EEEEEE; color:#777777;" />
             </div>
 
             <div class="form-group">
               <label class="form-label">Hire Date / Service Tenure</label>
-              <input type="text" class="form-control" value="${rec.hireDate || '2023-03-15'}" disabled style="background:var(--app-bg); color:var(--text-secondary);" />
+              <input type="text" class="form-control" value="${rec.hireDate || '2023-03-15'}" disabled style="background:#EEEEEE; color:#777777;" />
             </div>
           </div>
 

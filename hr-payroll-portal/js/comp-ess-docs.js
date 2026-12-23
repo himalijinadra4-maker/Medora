@@ -482,12 +482,19 @@ const CompEssDocsModule = {
     const db = DataStore.get();
     const emp = db.staffRecords.find(s => s.id === staffId);
     if (!emp) return;
-    db.attendanceRecords.unshift({
+    // Prevent duplicate active check-in on the same date
+    const existing = db.attendanceRecords.find(a => a.staffId === staffId && a.date === DataStore.TODAY && !a.checkOut);
+    if (existing) {
+      App.showToast("Already Checked In", `Open check-in already exists for ${DataStore.TODAY} at ${existing.checkIn}.`, "warning");
+      return;
+    }
+    const roster = (db.rosters || []).find(r => r.staffId === staffId && r.date === DataStore.TODAY && r.status === "Published");
+    const attRec = {
       id: DataStore.uid("ATT"),
       facility: emp.facility,
       staffId,
       date: DataStore.TODAY,
-      shift: "Morning",
+      shift: roster ? roster.shift : "Unscheduled",
       checkIn: new Date().toTimeString().slice(0, 5),
       checkOut: "",
       source: "GPS Mobile",
@@ -497,20 +504,48 @@ const CompEssDocsModule = {
       verificationStatus: "Pending Verification",
       attendanceStatus: "Checked In",
       correctionHistory: []
-    });
+    };
+    db.attendanceRecords.unshift(attRec);
     DataStore.save();
+    if (window.MedoraBridge) {
+      const savedIn = window.MedoraBridge.upsert("attendanceRecords", Object.assign({}, attRec), "hr-payroll");
+      if (!savedIn) App.showToast("Sync Warning", "Check-in saved locally, shared bridge sync failed.", "warning");
+    }
     App.showToast("Checked In", "Self-service GPS check-in recorded (simulated).", "success");
     Navigation.refresh();
   },
 
   essCheckOut(staffId) {
     const db = DataStore.get();
-    const rec = db.attendanceRecords.find(a => a.staffId === staffId && a.date === DataStore.TODAY && !a.checkOut);
-    if (!rec) { App.showToast("No Active Check-In", "No open check-in found for today.", "warning"); return; }
+    const todayDate = new Date(DataStore.TODAY + "T00:00:00");
+    todayDate.setDate(todayDate.getDate() - 1);
+    const yday = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
+    // Validate yesterday's open check-in against an actual published overnight shift
+    const hasOvernightShift = (d) => {
+      const r = (db.rosters || []).find(x => x.staffId === staffId && x.date === d && x.status === "Published");
+      if (!r) return false;
+      const def = (db.shiftDefinitions || []).find(s => s.name === r.shift || s.code === r.shift || s.id === r.shift);
+      return Boolean(def && (def.endHour > 24 || def.endHour < def.startHour));
+    };
+    const rec = db.attendanceRecords.find(a =>
+      a.staffId === staffId && !a.checkOut && a.attendanceStatus === "Checked In" &&
+      (a.date === DataStore.TODAY || (a.date === yday && hasOvernightShift(yday)))
+    );
+    if (!rec) { App.showToast("No Active Check-In", "No open check-in found for today or a published overnight shift.", "warning"); return; }
     rec.checkOut = new Date().toTimeString().slice(0, 5);
-    rec.workingHours = 8.0;
+    const inTs = new Date(`${rec.date}T${rec.checkIn || "00:00"}:00`);
+    const outTs = new Date(`${DataStore.TODAY}T${rec.checkOut}:00`);
+    let hours = (outTs.getTime() - inTs.getTime()) / 3600000;
+    if (!Number.isFinite(hours) || hours < 0) hours = 0;
+    rec.workingHours = Math.round(hours * 100) / 100;
     rec.attendanceStatus = "Present";
     DataStore.save();
+    if (window.MedoraBridge) {
+      const saved = window.MedoraBridge.upsert("attendanceRecords", Object.assign({}, rec), "hr-payroll");
+      if (saved) {
+        window.MedoraBridge.notify({ title: `Check-Out Recorded (${rec.date})`, targetPortal: "employee", staffId: rec.staffId, recordId: rec.id, sourcePortal: "hr-payroll" });
+      }
+    }
     App.showToast("Checked Out", "Check-out recorded.", "success");
     Navigation.refresh();
   },

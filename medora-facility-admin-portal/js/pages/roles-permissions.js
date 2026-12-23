@@ -204,6 +204,20 @@ window.MedoraRolesPermissionsPage = (function() {
         if (target && !isProtectedSelfRole(target, s)) {
           target.permissions = updated;
           store.addAuditLog('Roles & Permissions', 'Governance', 'Updated', `Updated permission matrix for role ${target.name}.`);
+          if (window.MedoraBridge) {
+            window.MedoraBridge.upsert('permissions', {
+              id: target.id,
+              roleId: target.id,
+              roleName: target.name,
+              permissions: updated
+            }, 'medora-facility-admin-portal');
+            window.MedoraBridge.notify({
+              title: `Permissions Updated: ${target.name}`,
+              targetPortal: 'all',
+              recordId: target.id,
+              sourcePortal: 'medora-facility-admin-portal'
+            });
+          }
         }
       });
       comp.showToast(`Permission matrix saved for ${role.name}.`);

@@ -15,7 +15,29 @@ window.SettingsPage = (function() {
   let auditCategory = 'all';
   let auditDate = 'all';
 
+  
+  function _mountMedoraHrSettingsV2(container) {
+    try {
+      if (!container || !window.MedoraSettingsV2) return;
+      let host = container.querySelector('#medoraHrSettingsV2Mount');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'medoraHrSettingsV2Mount';
+        host.style.marginTop = '18px';
+        const header = document.createElement('div');
+        header.style.cssText = 'font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;';
+        header.textContent = 'HR Profile, Shifts & Leave (Synced)';
+        const inner = document.createElement('div');
+        host.appendChild(header);
+        host.appendChild(inner);
+        container.appendChild(host);
+        window.MedoraSettingsV2.render(inner, (typeof staff !== 'undefined' && staff ? { name: staff.name || 'Imaging Tech', employeeId: staff.id || staff.employeeId || '', role: staff.role || 'Imaging Technologist', department: staff.department || 'Radiology & Imaging', email: staff.email || 'imaging@medora.org' } : { name: 'Imaging Tech', employeeId: '', role: 'Imaging Technologist', department: 'Radiology & Imaging' }), { portal: 'medora-imaging-portal' });
+      }
+    } catch (_e) {}
+  }
+
   function render(container, params = {}) {
+    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
     if (params && params.section) activeSection = params.section;
     const staff = MedoraStore.getStaffProfile();
     const settings = MedoraStore.getState().settings;

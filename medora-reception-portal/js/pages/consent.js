@@ -25,12 +25,9 @@ window.MedoraConsentPage = (function() {
           <h1 class="page-title">Consent Management</h1>
           <p class="page-subtitle">Track general treatment consent, telehealth authorization and missing patient documentation.</p>
         </div>
-        <div class="page-header-actions" style="display:flex; gap:8px;">
-          <button class="btn btn-secondary" id="btn-upload-consent">
-            ${icons.get('paperclip')} Upload Paper Form
-          </button>
-          <button class="btn btn-primary" id="btn-send-consent-link-hub">
-            ${icons.get('messages')} Send Consent Link
+        <div class="page-header-actions">
+          <button class="btn btn-primary" id="btn-upload-consent">
+            ${icons.get('paperclip')} Upload Consent Form
           </button>
         </div>
       </div>
@@ -126,10 +123,6 @@ window.MedoraConsentPage = (function() {
     const uploadBtn = document.getElementById('btn-upload-consent');
     if (uploadBtn) {
       uploadBtn.onclick = () => window.MedoraActions.openUploadConsentModal();
-    }
-    const sendLinkBtn = document.getElementById('btn-send-consent-link-hub');
-    if (sendLinkBtn && window.MedoraConsentManagementPage && window.MedoraConsentManagementPage.openSendConsentLinkModal) {
-      sendLinkBtn.onclick = () => window.MedoraConsentManagementPage.openSendConsentLinkModal();
     }
   }
 

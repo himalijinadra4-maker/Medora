@@ -726,6 +726,23 @@ const AppLayout = {
     } else if (this.settingsTab === "permissions" && typeof PermissionsModule !== "undefined") {
       PermissionsModule.render(document.getElementById("settingsPermissionsMount"));
     }
+    if (window.MedoraSettingsV2 && container) {
+      let host = container.querySelector("#medoraHrSettingsV2Mount");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "medoraHrSettingsV2Mount";
+        host.style.marginTop = "18px";
+        container.appendChild(host);
+        window.MedoraSettingsV2.render(host, {
+          name: s.name || "Insurance Officer",
+          accountId: s.employeeId || s.id || "",
+          employeeId: s.employeeId || s.id || "",
+          role: s.role || "Insurance Officer",
+          department: s.department || "Insurance & TPA",
+          email: s.email || ""
+        }, { portal: "insurance" });
+      }
+    }
     if (window.lucide) lucide.createIcons();
   },
 

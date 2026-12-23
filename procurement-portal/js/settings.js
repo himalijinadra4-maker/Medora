@@ -19,6 +19,27 @@ const SettingsModule = {
   },
 
   render(container, params = {}) {
+    setTimeout(() => {
+      try {
+        if (!container || !window.MedoraSettingsV2) return;
+        let host = container.querySelector("#medoraHrSettingsV2Mount");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "medoraHrSettingsV2Mount";
+          host.style.marginTop = "18px";
+          container.appendChild(host);
+          const prof = (window.DataStore && DataStore.get && DataStore.get().profile) || {};
+          window.MedoraSettingsV2.render(host, {
+            name: prof.name || "Procurement Officer",
+            accountId: prof.employeeId || prof.id || "",
+            employeeId: prof.employeeId || prof.id || "",
+            role: prof.role || "Procurement Officer",
+            department: prof.department || "Procurement & Supply Chain",
+            email: prof.email || ""
+          }, { portal: "procurement-portal" });
+        }
+      } catch (_e) {}
+    }, 0);
     if (!container) return;
     const validTabs = ["profile", "procurement", "leaves", "notifications", "language", "password"];
     const tab = validTabs.includes(params.tab) ? params.tab : (validTabs.includes(this._activeTab) ? this._activeTab : "profile");

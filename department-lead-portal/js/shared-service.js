@@ -725,7 +725,10 @@ const SharedService = {
   },
 
   get() {
-    if (this._cache) return this._cache;
+    if (this._cache) {
+      this.syncTasksFromBridge();
+      return this._cache;
+    }
     try {
       const raw = localStorage.getItem(this.STORAGE_KEY);
       if (raw) {
@@ -770,6 +773,85 @@ const SharedService = {
     data.lastUpdated = new Date().toISOString();
     this.save();
     return data;
+  },
+
+  /** Pull employee task status updates & completion back from MedoraBridge into Department Lead queue (newer timestamp wins). */
+  syncTasksFromBridge() {
+    if (!this._cache || !window.MedoraBridge || this._syncingTasks || !Array.isArray(this._cache.tasks)) return 0;
+    this._syncingTasks = true;
+    let updated = 0;
+    try {
+      const incoming = window.MedoraBridge.list("staffTasks") || [];
+      for (const st of incoming) {
+        if (!st || !st.id) continue;
+        const local = this._cache.tasks.find(t => t && t.id === st.id);
+        if (!local) continue;
+        const stAt = st.updatedAt ? Date.parse(st.updatedAt) : 0;
+        const loAt = local.updatedAt ? Date.parse(local.updatedAt) : 0;
+        if (st.status && local.status !== st.status && stAt >= loAt) {
+          local.status = st.status;
+          local.updatedAt = st.updatedAt || new Date().toISOString();
+          if (st.completedBy) local.completedBy = st.completedBy;
+          if (st.completedAt) local.completedAt = st.completedAt;
+          else if (st.status === "Completed" && !local.completedAt) local.completedAt = local.updatedAt;
+          if (Array.isArray(st.statusHistory) && st.statusHistory.length > 0) {
+            const latest = st.statusHistory[st.statusHistory.length - 1];
+            local.progressUpdates = local.progressUpdates || [];
+            local.timeline = local.timeline || [];
+            if (latest && latest.note) {
+              local.progressUpdates.unshift({ time: latest.at || local.updatedAt, author: latest.by || "Staff", note: latest.note });
+            }
+            local.timeline.unshift({ time: latest.at || local.updatedAt, actor: latest.by || "Staff", action: `Status -> ${st.status}${latest.note ? " — " + latest.note : ""}` });
+          }
+          updated++;
+        }
+      }
+      if (updated > 0) this.save();
+      // Reverse-sync Compliance & Medical Director incident status updates
+      if (Array.isArray(this._cache.incidents)) {
+        const incIncoming = window.MedoraBridge.list("incidents") || [];
+        let incUpdated = 0;
+        for (const inc of incIncoming) {
+          if (!inc || !inc.id) continue;
+          const loc = this._cache.incidents.find(x => x && x.id === inc.id);
+          if (loc && inc.status && loc.status !== inc.status) {
+            const stAt = inc.updatedAt ? Date.parse(inc.updatedAt) : 0;
+            const loAt = loc.updatedAt ? Date.parse(loc.updatedAt) : 0;
+            if (stAt >= loAt) {
+              loc.status = inc.status;
+              loc.updatedAt = inc.updatedAt || new Date().toISOString();
+              incUpdated++;
+            }
+          }
+        }
+        if (incUpdated > 0) this.save();
+      }
+      // Reverse-sync Procurement resourceRequests decisions back to Department Lead
+      const prIncoming = window.MedoraBridge.list("resourceRequests") || [];
+      this._cache.resourceRequests = Array.isArray(this._cache.resourceRequests) ? this._cache.resourceRequests : [];
+      let prUpdated = 0;
+      for (const req of prIncoming) {
+        if (!req || !req.id) continue;
+        const loc = this._cache.resourceRequests.find(x => x && x.id === req.id);
+        if (loc) {
+          const stAt = req.updatedAt ? Date.parse(req.updatedAt) : 0;
+          const loAt = loc.updatedAt ? Date.parse(loc.updatedAt) : 0;
+          if (req.status && loc.status !== req.status && stAt >= loAt) {
+            loc.status = req.status;
+            loc.decisionNote = req.decisionNote || loc.decisionNote || "";
+            loc.approvalHistory = Array.isArray(req.approvalHistory) ? req.approvalHistory : loc.approvalHistory;
+            loc.updatedAt = req.updatedAt || new Date().toISOString();
+            prUpdated++;
+          }
+        } else {
+          this._cache.resourceRequests.unshift(Object.assign({}, req));
+          prUpdated++;
+        }
+      }
+      if (prUpdated > 0) this.save();
+    } catch (_e) {}
+    this._syncingTasks = false;
+    return updated;
   },
 
   getEmployees() {
@@ -1077,6 +1159,34 @@ const SharedService = {
     );
     this.save();
     this._syncPublishedToStaffPortals(weekDates);
+    if (window.MedoraBridge) {
+      weekDates.forEach(iso => {
+        if (!data.roster[iso]) return;
+        Object.keys(data.roster[iso]).forEach(empId => {
+          const cell = data.roster[iso][empId];
+          if (!cell || ["Weekly Off", "Leave", "Unassigned"].includes(cell.shift)) return;
+          const sid = `DL-SHF-${iso}-${empId}`;
+          const sDef = {
+            Morning: { start: "07:00", end: "15:00", hours: 8, overnight: false },
+            Evening: { start: "15:00", end: "23:00", hours: 8, overnight: false },
+            Night: { start: "23:00", end: "07:00", hours: 8, overnight: true },
+            General: { start: "08:00", end: "17:00", hours: 9, overnight: false }
+          }[cell.shift] || {};
+          const saved = window.MedoraBridge.upsert("shifts", Object.assign({
+            id: sid,
+            staffId: empId,
+            date: iso,
+            shift: cell.shift,
+            shiftName: cell.shift,
+            department: cell.area || "Department",
+            status: "Published"
+          }, sDef), "department-lead-portal");
+          if (saved) {
+            window.MedoraBridge.notify({ title: `Roster Published: ${cell.shift} (${iso})`, targetPortal: "employee", staffId: empId, recordId: sid, sourcePortal: "department-lead-portal" });
+          }
+        });
+      });
+    }
     return { ok: true };
   },
 
@@ -1361,7 +1471,7 @@ const SharedService = {
       return { ok: false, message: "Selected staff member is inactive or outside your department." };
     }
     const data = this.get();
-    const id = "TSK-DL-" + String(data.tasks.length + 10).padStart(2, "0");
+    const id = "TSK-DL-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
     const dueIso = `${payload.dueDate}T${payload.dueTime}`;
     const task = {
       id,
@@ -1394,6 +1504,12 @@ const SharedService = {
     data.tasks.unshift(task);
     this.save();
     this._syncTasksToStaffPortals();
+    if (window.MedoraBridge) {
+      const savedTask = window.MedoraBridge.upsert("staffTasks", Object.assign({}, task), "department-lead-portal");
+      if (savedTask) {
+        window.MedoraBridge.notify({ title: `New Task: ${task.taskName}`, targetPortal: "employee", staffId: task.assignedStaffId, recordId: task.id, sourcePortal: "department-lead-portal" });
+      }
+    }
     return { ok: true, task };
   },
 
@@ -1408,6 +1524,10 @@ const SharedService = {
     task.timeline.unshift({ time: new Date().toISOString(), actor: this._operatorLabel(), action: "Task details updated" });
     this.save();
     this._syncTasksToStaffPortals();
+    if (window.MedoraBridge && task) {
+      window.MedoraBridge.upsert("staffTasks", Object.assign({}, task), "department-lead-portal");
+      window.MedoraBridge.notify({ title: `Task Updated: ${task.taskName} (${task.status})`, targetPortal: "employee", staffId: task.assignedStaffId, recordId: task.id, sourcePortal: "department-lead-portal" });
+    }
     return { ok: true };
   },
 
@@ -1431,6 +1551,10 @@ const SharedService = {
     });
     this.save();
     this._syncTasksToStaffPortals();
+    if (window.MedoraBridge && task) {
+      window.MedoraBridge.upsert("staffTasks", Object.assign({}, task), "department-lead-portal");
+      window.MedoraBridge.notify({ title: `Task Updated: ${task.taskName} (${task.status})`, targetPortal: "employee", staffId: task.assignedStaffId, recordId: task.id, sourcePortal: "department-lead-portal" });
+    }
     return { ok: true };
   },
 
@@ -1452,6 +1576,10 @@ const SharedService = {
     });
     this.save();
     this._syncTasksToStaffPortals();
+    if (window.MedoraBridge && task) {
+      window.MedoraBridge.upsert("staffTasks", Object.assign({}, task), "department-lead-portal");
+      window.MedoraBridge.notify({ title: `Task Updated: ${task.taskName} (${task.status})`, targetPortal: "employee", staffId: task.assignedStaffId, recordId: task.id, sourcePortal: "department-lead-portal" });
+    }
     return { ok: true };
   },
 
@@ -1478,6 +1606,10 @@ const SharedService = {
     });
     this.save();
     this._syncTasksToStaffPortals();
+    if (window.MedoraBridge && task) {
+      window.MedoraBridge.upsert("staffTasks", Object.assign({}, task), "department-lead-portal");
+      window.MedoraBridge.notify({ title: `Task Updated: ${task.taskName} (${task.status})`, targetPortal: "employee", staffId: task.assignedStaffId, recordId: task.id, sourcePortal: "department-lead-portal" });
+    }
     return { ok: true };
   },
 
@@ -1845,6 +1977,13 @@ const SharedService = {
 
     data.incidents.unshift(inc);
     this.save();
+    if (window.MedoraBridge) {
+      const savedInc = window.MedoraBridge.upsert("incidents", Object.assign({}, inc), "department-lead-portal");
+      if (savedInc && shouldEscalateNow) {
+        window.MedoraBridge.notify({ title: `Incident Escalated: ${inc.title}`, targetPortal: "medora-compliance-quality-portal", recordId: inc.id, sourcePortal: "department-lead-portal" });
+        window.MedoraBridge.notify({ title: `Incident Escalated: ${inc.title}`, targetPortal: "medical-director-portal", recordId: inc.id, sourcePortal: "department-lead-portal" });
+      }
+    }
     return { ok: true, incident: inc };
   },
 

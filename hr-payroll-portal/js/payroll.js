@@ -1088,6 +1088,11 @@ const PayrollModule = {
     const db = DataStore.get();
     const run = db.payrollRuns.find(r => r.id === runId);
     if (!run) return 0;
+    const isFinalizedRun = run.status === "Finalized" || run.status === "Locked" || run.status === "Paid";
+    if (!isFinalizedRun) {
+      if (notify && window.App) App.showToast("Run Not Finalized", "Finalize or lock the payroll run before generating employee payslips.", "warning");
+      return 0;
+    }
     const staffMap = this.buildStaffIndex();
     const existingKeys = new Set(db.payslips.filter(p => p.runId === runId).map(p => p.staffId));
     const entries = db.payrollEntries.filter(e => e.runId === runId);
@@ -1109,7 +1114,7 @@ const PayrollModule = {
       if (en.bonus > 0) earnings.push({ label: "Bonus", amount: en.bonus });
       if (en.otherEarnings > 0) earnings.push({ label: "Other Earnings", amount: en.otherEarnings });
 
-      db.payslips.unshift({
+      const ps = {
         id: `PSL-${run.period.replace("-", "")}-${en.staffId.replace("EMP-", "")}`,
         runId,
         staffId: en.staffId,
@@ -1123,7 +1128,15 @@ const PayrollModule = {
         totalDeductions: en.deductions,
         netPay: en.netPay,
         generatedAt: DataStore.TODAY
-      });
+      };
+      db.payslips.unshift(ps);
+      const isFinalizedRun = run.status === "Finalized" || run.status === "Locked" || run.status === "Paid";
+      if (window.MedoraBridge && isFinalizedRun) {
+        const savedSlip = window.MedoraBridge.upsert("payslips", Object.assign({}, ps, { status: run.status }), "hr-payroll");
+        if (savedSlip) {
+          window.MedoraBridge.notify({ title: `Payslip Available: ${ps.periodLabel}`, targetPortal: "employee", staffId: ps.staffId, recordId: ps.id, sourcePortal: "hr-payroll" });
+        }
+      }
       created++;
     }
 

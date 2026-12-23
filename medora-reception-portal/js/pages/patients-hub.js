@@ -21,7 +21,6 @@ window.MedoraPatientsHubPage = (function() {
     const docs = store.getFacilityDocuments ? store.getFacilityDocuments() : [];
     const scans = store.getFacilityLegacyScans ? store.getFacilityLegacyScans() : [];
     const duplicateRecords = store.getFacilityDuplicateRecords ? store.getFacilityDuplicateRecords() : [];
-    const tempPatientsCount = patients.filter(p => p.isTemporary).length;
 
     // Map sub-route names to primary internal tabs
     const tabMapping = {
@@ -59,13 +58,7 @@ window.MedoraPatientsHubPage = (function() {
           <h1 class="page-title">Patients & Registration</h1>
           <p class="page-subtitle">Central patient index, demographic records, identity verification, consent forms and administrative documentation.</p>
         </div>
-        <div class="page-header-actions" style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-secondary" id="hub-btn-emergency-registration" title="Rapid Emergency Intake with Auto-Generated Temporary ID">
-            ${icons.get('alertTriangle')} Emergency Registration
-          </button>
-          <button class="btn btn-secondary" id="hub-btn-existing-medora" title="Register an existing Medora patient at St. Jude Medical Center">
-            ${icons.get('identity')} Register Existing Medora Patient
-          </button>
+        <div class="page-header-actions">
           <button class="btn btn-primary" id="hub-btn-new-registration">
             ${icons.get('plus')} New Patient Registration
           </button>
@@ -90,7 +83,7 @@ window.MedoraPatientsHubPage = (function() {
           Legacy Record Scanning <span class="tab-count">${scans.length}</span>
         </button>
         <button class="tab-btn ${currentTab === 'identity' ? 'active' : ''}" data-tab="identity">
-          Patient Identity & Duplicates <span class="tab-count">${duplicateRecords.length + tempPatientsCount}</span>
+          Patient Identity & Duplicates <span class="tab-count">${duplicateRecords.length}</span>
         </button>
       </div>
 
@@ -98,18 +91,10 @@ window.MedoraPatientsHubPage = (function() {
       <div class="hub-content" id="patients-tab-content"></div>
     `;
 
-    // Attach Top Actions (3 Clear Registration Workflows)
+    // Attach Top Action
     const newRegBtn = document.getElementById('hub-btn-new-registration');
     if (newRegBtn) {
       newRegBtn.onclick = () => window.MedoraActions.openRegisterPatientModal();
-    }
-    const existingMedoraBtn = document.getElementById('hub-btn-existing-medora');
-    if (existingMedoraBtn) {
-      existingMedoraBtn.onclick = () => window.MedoraActions.openRegisterExistingMedoraModal();
-    }
-    const emergencyRegBtn = document.getElementById('hub-btn-emergency-registration');
-    if (emergencyRegBtn) {
-      emergencyRegBtn.onclick = () => window.MedoraActions.openEmergencyRegistrationModal();
     }
 
     // Attach Tab Navigation

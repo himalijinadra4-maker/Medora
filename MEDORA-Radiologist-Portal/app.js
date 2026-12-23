@@ -390,9 +390,18 @@ function settings(){
   ];
   const navIcons=['user','bell','lock','settings','shield','appointments','logOut'];
   const nav=[0,1,2,3,5,4,6].map(i=>'<button type="button" class="settings-nav-item '+(i===setting?'active ':'')+(i===6?'danger':'')+'" data-act="'+(i===6?'signout':'setting')+'" data-arg="'+i+'"><span class="row">'+imagingIcon(navIcons[i])+esc(settingsTabs[i])+'</span>'+(i===6?'':imagingIcon('chevronRight'))+'</button>').join('');
+  setTimeout(()=>{
+    try{
+      const host=document.getElementById('radHrSettingsV2Mount');
+      if(host&&window.MedoraSettingsV2){
+        window.MedoraSettingsV2.render(host,{name:staff.name,employeeId:staff.id,role:staff.designation,department:'Radiology & Imaging',email:p.email||'radiology@medora.org',hospital:M.hospital},{portal:'MEDORA-Radiologist-Portal'});
+      }
+    }catch(_e){}
+  },0);
   return head('Settings & Preferences','Radiologist credentials, notification safety rules, authentication, preferences, and audit trail.')+
     '<section class="card profile-summary row between"><div class="row">'+avatar(true)+'<div><div class="row"><h2 class="profile-name">'+staff.name+'</h2>'+badge('Active demo account','green')+'</div><div class="text-sub">'+esc(staff.designation)+' · Staff ID <strong class="text-mono">'+staff.id+'</strong> · Reg <span class="text-mono">'+esc(staff.registration)+'</span></div><div class="text-sub">Department <strong>Radiology &amp; Imaging</strong> · Assigned Center <strong>'+M.hospital+'</strong></div></div></div>'+btn(imagingIcon('upload')+' Update Photo','photo','','btn-sm')+'<input type="file" id="photo" accept="image/png,image/jpeg,image/webp" hidden></section>'+
-    '<div class="settings"><aside class="card settings-nav"><h2>Settings &amp; Governance</h2>'+nav+'</aside><section class="card settings-content"><div class="card-header"><div><h2 class="card-title">'+esc(settingsTabs[setting])+'</h2>'+(setting===0?'<p class="text-sub">Personal contact fields are editable. Institutional registration and facility fields are read-only.</p>':'')+'</div>'+(setting<4?'<button type="submit" form="settings-form" class="btn btn-primary btn-sm">Save Changes</button>':'')+'</div>'+contents[setting]()+'</section></div>';
+    '<div class="settings"><aside class="card settings-nav"><h2>Settings &amp; Governance</h2>'+nav+'</aside><section class="card settings-content"><div class="card-header"><div><h2 class="card-title">'+esc(settingsTabs[setting])+'</h2>'+(setting===0?'<p class="text-sub">Personal contact fields are editable. Institutional registration and facility fields are read-only.</p>':'')+'</div>'+(setting<4?'<button type="submit" form="settings-form" class="btn btn-primary btn-sm">Save Changes</button>':'')+'</div>'+contents[setting]()+'</section></div>'+
+    '<div style="margin-top:18px;"><div style="font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">HR Profile, Shifts &amp; Leave (Synced)</div><div id="radHrSettingsV2Mount"></div></div>';
 }
 function globalSearch(value){
   const slot=document.querySelector('#results');if(!slot)return;

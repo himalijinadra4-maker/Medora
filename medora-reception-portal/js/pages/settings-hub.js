@@ -54,7 +54,7 @@ window.MedoraSettingsHubPage = (function() {
       <!-- Header -->
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 22px;">
         <div>
-          <h1 style="font-size:22px; font-weight:700; color:var(--heading-color); margin:0;">Settings & Preferences</h1>
+          <h1 style="font-size:22px; font-weight:600; color:var(--text-primary); margin:0;">Settings & Preferences</h1>
           <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">
             Manage receptionist profile, notification preferences, regional language, security credentials and workstation logout.
           </div>
@@ -65,12 +65,12 @@ window.MedoraSettingsHubPage = (function() {
       <div class="card" style="margin-bottom: 24px; padding: 20px 24px;">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
           <div style="display:flex; align-items:center; gap: 18px;">
-            <div class="avatar-circle" id="settings-avatar-container" style="width:64px; height:64px; font-size:20px; flex-shrink:0; border-radius:50%; background:var(--sidebar-bg); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; border:2px solid var(--kpi-blue-border); overflow:hidden;">
+            <div class="avatar-circle" id="settings-avatar-container" style="width:64px; height:64px; font-size:20px; flex-shrink:0; border-radius:50%; background:#262626; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; border:2px solid var(--border-color); overflow:hidden;">
               ${receptionist.avatar ? `<img src="${receptionist.avatar}" style="width:100%; height:100%; object-fit:cover;" />` : 'OC'}
             </div>
             <div>
               <div style="display:flex; align-items:center; gap:10px;">
-                <h2 style="font-size:18px; margin:0; font-weight:700; color:var(--heading-color);">${receptionist.name}</h2>
+                <h2 style="font-size:18px; margin:0; font-weight:600; color:var(--text-primary);">${receptionist.name}</h2>
                 <span class="badge badge-mint"><span class="badge-dot"></span>Licensed & Active</span>
                 <span class="badge ${receptionist.roleStatus === 'Inactive' ? 'badge-warning' : 'badge-mint'}">${receptionist.roleStatus === 'Inactive' ? 'Role: Inactive' : 'Role: Active'}</span>
               </div>
@@ -174,7 +174,7 @@ window.MedoraSettingsHubPage = (function() {
               </div>
               <div class="form-group">
                 <label class="form-label">Medora Staff ID (Read-only)</label>
-                <input type="text" class="form-control" id="rec-staff-id" value="${receptionist.staffId || 'REC-2026-014'}" readonly style="background:var(--app-bg); color:var(--text-secondary);" />
+                <input type="text" class="form-control" id="rec-staff-id" value="${receptionist.staffId || 'REC-2026-014'}" readonly style="background:#F3F4F6;" />
               </div>
             </div>
 
@@ -192,7 +192,7 @@ window.MedoraSettingsHubPage = (function() {
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:16px;">
               <div class="form-group">
                 <label class="form-label">Assigned Hospital / Facility (Read-only)</label>
-                <input type="text" class="form-control" id="rec-facility" value="${receptionist.facilityName || 'St. Jude Medical Center'}" readonly style="background:var(--app-bg); color:var(--heading-color); font-weight:600;" />
+                <input type="text" class="form-control" id="rec-facility" value="${receptionist.facilityName || 'St. Jude Medical Center'}" readonly style="background:#F3F4F6;" />
               </div>
               <div class="form-group">
                 <label class="form-label">Department <span class="required">*</span></label>
@@ -207,7 +207,7 @@ window.MedoraSettingsHubPage = (function() {
               </div>
               <div class="form-group">
                 <label class="form-label">Affiliation Status (Read-only)</label>
-                <input type="text" class="form-control" id="rec-affiliation" value="${receptionist.affiliationStatus || 'Licensed & Active'}" readonly style="background:var(--app-bg); color:var(--text-secondary);" />
+                <input type="text" class="form-control" id="rec-affiliation" value="${receptionist.affiliationStatus || 'Licensed & Active'}" readonly style="background:#F3F4F6;" />
               </div>
             </div>
 
@@ -251,7 +251,7 @@ window.MedoraSettingsHubPage = (function() {
 
           <div style="display:flex; flex-direction:column; gap:12px;">
             ${prefs.map(p => `
-              <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--app-bg); border:1px solid var(--border-light); border-radius:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px;">
                 <div>
                   <div style="font-weight:600; font-size:13px; color:var(--text-primary); display:flex; align-items:center; gap:8px;">
                     ${p.label}
@@ -318,7 +318,7 @@ window.MedoraSettingsHubPage = (function() {
               </div>
               <div class="form-group">
                 <label class="form-label">Default Financial Currency (Standardized)</label>
-                <input type="text" class="form-control" id="pref-currency" value="GHS — Ghana Cedi (Demonstration Standard)" disabled style="background:var(--app-bg); color:var(--text-secondary);" />
+                <input type="text" class="form-control" id="pref-currency" value="GHS — Ghana Cedi (Demonstration Standard)" disabled style="background:#F3F4F6;" />
               </div>
             </div>
 
@@ -347,7 +347,7 @@ window.MedoraSettingsHubPage = (function() {
           </div>
 
           <div style="display:flex; flex-direction:column; gap:18px;">
-            <div class="card" style="padding:16px; background:var(--app-bg); border:1px solid var(--border-light);">
+            <div class="card" style="padding:16px; background:#FAFBFB; border:1px solid var(--border-light);">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                 <div>
                   <strong style="font-size:13.5px;">Institutional Two-Factor Authentication (2FA / OTP)</strong>
@@ -385,7 +385,7 @@ window.MedoraSettingsHubPage = (function() {
             </div>
 
             <!-- Workstation Session & Logout Card -->
-            <div class="card" style="padding:16px; background:var(--app-bg); border:1px solid var(--border-light);">
+            <div class="card" style="padding:16px; background:#FAFBFB; border:1px solid var(--border-light);">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
                 <div>
                   <h4 style="font-size:13.5px; margin:0 0 6px 0; font-weight:600;">Workstation Session & Clearance</h4>

@@ -47,7 +47,37 @@ window.MedoraSettingsPage = (function() {
 
   const allSectionIds = [...personalSections, ...facilitySections].map(s => s.id);
 
+  
+  function _mountMedoraHrSettingsV2(container) {
+    try {
+      if (!container || !window.MedoraSettingsV2) return;
+      let host = container.querySelector('#medoraHrSettingsV2Mount');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'medoraHrSettingsV2Mount';
+        host.style.marginTop = '18px';
+        const header = document.createElement('div');
+        header.style.cssText = 'font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;';
+        header.textContent = 'HR Profile, Shifts & Leave (Synced)';
+        const inner = document.createElement('div');
+        host.appendChild(header);
+        host.appendChild(inner);
+        container.appendChild(host);
+        const adm = (window.MedoraStore && window.MedoraStore.getState) ? (window.MedoraStore.getState().adminProfile || {}) : {};
+        window.MedoraSettingsV2.render(inner, {
+          name: adm.name || 'Facility Administrator',
+          accountId: adm.id || adm.employeeId || adm.staffId || '',
+          employeeId: adm.id || adm.employeeId || adm.staffId || '',
+          role: adm.role || 'Facility Administrator',
+          department: adm.department || 'Administration',
+          email: adm.email || ''
+        }, { portal: 'medora-facility-admin-portal' });
+      }
+    } catch (_e) {}
+  }
+
   function render(container, subTab) {
+    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
     if (subTab && allSectionIds.includes(subTab)) {
       activeSection = subTab;
     }

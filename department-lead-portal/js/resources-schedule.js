@@ -681,6 +681,31 @@ const ResourcesScheduleModule = {
     }
 
     App.closeModal();
+    if (window.MedoraBridge && res && res.allocation) {
+      const prof = (window.DataStore && DataStore.getProfile) ? (DataStore.getProfile() || {}) : {};
+      const reqId = "PR-DL-" + (res.allocation.id || Date.now().toString(36).toUpperCase());
+      const savedReq = window.MedoraBridge.upsert("resourceRequests", {
+        id: reqId,
+        department: prof.department || "Department",
+        requestedBy: prof.name || "Department Lead",
+        requestedById: prof.employeeId || prof.id || "",
+        itemName: `${resourceType}: ${resourceId}`,
+        itemDetails: purpose,
+        quantity: 1,
+        reason: notes || purpose,
+        priority: "Normal",
+        status: "Pending Approval",
+        approvalHistory: [{ date: new Date().toISOString().slice(0, 10), actor: prof.name || "Department Lead", action: "Submitted", note: purpose }]
+      }, "department-lead-portal");
+      if (savedReq) {
+        window.MedoraBridge.notify({
+          title: `New Resource Request: ${reqId}`,
+          targetPortal: "procurement-portal",
+          recordId: reqId,
+          sourcePortal: "department-lead-portal"
+        });
+      }
+    }
     App.showToast("Resource Allocated", "Resource booking confirmed.", "success");
     this.render(document.getElementById("mainContent"), { tab: this._tab });
     if (window.lucide) lucide.createIcons();

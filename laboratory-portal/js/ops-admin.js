@@ -2203,6 +2203,27 @@ const OpsAdminModule = {
   //    Covers LAB-P1-002 (Profile), LAB-P1-022 (Audit Log), LAB-P1-023 (Settings)
   // =========================================================================
   renderSettingsArea(container, params = {}) {
+    setTimeout(() => {
+      try {
+        if (!container || !window.MedoraSettingsV2) return;
+        let host = container.querySelector("#medoraHrSettingsV2Mount");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "medoraHrSettingsV2Mount";
+          host.style.marginTop = "18px";
+          container.appendChild(host);
+          const prof = (window.DataStore && DataStore.get && DataStore.get().profile) || {};
+          window.MedoraSettingsV2.render(host, {
+            name: prof.name || "",
+            accountId: prof.employeeId || prof.id || "",
+            employeeId: prof.employeeId || prof.id || "",
+            role: prof.role || "Laboratory",
+            department: prof.department || "",
+            email: prof.email || ""
+          }, { portal: "laboratory-portal", tab: "attendance" });
+        }
+      } catch (_e) {}
+    }, 0);
     this.destroyCharts();
     const rawTab = params.tab || "profile";
     const tabAlias = {

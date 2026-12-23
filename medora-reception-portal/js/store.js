@@ -7,7 +7,7 @@
 window.MedoraStore = (function() {
   'use strict';
 
-  const STORAGE_KEY = 'medora_reception_store_v10';
+  const STORAGE_KEY = 'medora_reception_store_v6';
   let listeners = [];
 
   function normalizeWards(wards) {
@@ -15,77 +15,21 @@ window.MedoraStore = (function() {
     wards.forEach(w => {
       if (!w.wardName) w.wardName = w.name;
       if (!w.name) w.name = w.wardName;
-      if (!w.category) w.category = 'General Ward';
-      if (w.dailyRate === undefined) w.dailyRate = 180.00;
       if (!Array.isArray(w.beds) || w.beds.length === 0) {
-        const total = w.totalBeds || 6;
-        const avail = (w.availableBeds !== undefined) ? w.availableBeds : 3;
+        const total = w.totalBeds || 12;
+        const avail = (w.availableBeds !== undefined) ? w.availableBeds : 4;
         w.beds = [];
         for (let i = 1; i <= total; i++) {
           const isAvail = i <= avail;
           w.beds.push({
             bed: `Bed ${i}`,
-            room: `Room ${Math.ceil(i / 2)}`,
-            category: w.category,
-            dailyRate: w.dailyRate,
+            room: `Room ${Math.ceil(i / 4)}`,
             status: isAvail ? 'Available' : 'Occupied',
             patientName: isAvail ? '' : 'Inpatient Assigned'
           });
         }
-      } else {
-        w.beds.forEach(b => {
-          if (!b.category) b.category = w.category;
-          if (b.dailyRate === undefined) b.dailyRate = w.dailyRate;
-        });
       }
-      w.totalBeds = w.beds.length;
-      w.availableBeds = w.beds.filter(b => b.status === 'Available').length;
-      w.occupiedBeds = w.beds.filter(b => b.status === 'Occupied').length;
-      w.unavailableBeds = w.beds.filter(b => ['Reserved', 'Cleaning', 'Maintenance'].includes(b.status)).length;
     });
-  }
-
-  function calculateAgeFromDob(dobStr) {
-    if (!dobStr) return null;
-    const dob = new Date(dobStr);
-    if (isNaN(dob.getTime())) return null;
-    const now = new Date();
-    let years = now.getFullYear() - dob.getFullYear();
-    let months = now.getMonth() - dob.getMonth();
-    let days = now.getDate() - dob.getDate();
-    if (days < 0) {
-      months--;
-      const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-      days += prevMonth.getDate();
-    }
-    if (months < 0) {
-      years--;
-      months += 12;
-    }
-    if (years > 0) {
-      return { value: years, unit: 'Years', years, display: `${years} yrs` };
-    }
-    if (months > 0) {
-      return { value: months, unit: 'Months', years: 0, display: `${months} mo${months === 1 ? '' : 's'}` };
-    }
-    const safeDays = Math.max(0, days);
-    return { value: safeDays, unit: 'Days', years: 0, display: `${safeDays} day${safeDays === 1 ? '' : 's'}` };
-  }
-
-  function formatPatientAge(p) {
-    if (!p) return 'Unknown';
-    if (p.ageInputMode === 'estimated' || !p.dob) {
-      if (p.ageValue !== undefined && p.ageValue !== null && p.ageValue !== '') {
-        const unit = p.ageUnit || 'Years';
-        return `${p.ageValue} ${unit} (Estimated)`;
-      }
-      if (p.age !== undefined && p.age !== null && p.age !== '') {
-        return `${p.age} yrs (Estimated)`;
-      }
-      return 'Age Unknown';
-    }
-    const calc = calculateAgeFromDob(p.dob);
-    return calc ? calc.display : `${p.age || 0} yrs`;
   }
 
   function formatCurrentTimestamp() {
@@ -257,8 +201,6 @@ window.MedoraStore = (function() {
       queue: JSON.parse(JSON.stringify(data.queue)),
       queueHistory: JSON.parse(JSON.stringify(data.queueHistory || [])),
       admissions: JSON.parse(JSON.stringify(data.admissions)),
-      admissionRequests: JSON.parse(JSON.stringify(data.admissionRequests || [])),
-      transferRequests: JSON.parse(JSON.stringify(data.transferRequests || [])),
       wardsData: JSON.parse(JSON.stringify(data.wardsData)),
       referrals: JSON.parse(JSON.stringify(data.referrals)),
       labAppointments: JSON.parse(JSON.stringify(data.labAppointments)),
@@ -282,8 +224,6 @@ window.MedoraStore = (function() {
       staffNotifications: JSON.parse(JSON.stringify(data.staffNotifications || [])),
       escalations: JSON.parse(JSON.stringify(data.escalations || [])),
       supportTickets: JSON.parse(JSON.stringify((data.supportData && data.supportData.tickets) || [])),
-      universalMedoraRegistry: JSON.parse(JSON.stringify(data.universalMedoraRegistry || [])),
-      facilityPricingCatalog: JSON.parse(JSON.stringify(data.facilityPricingCatalog || {})),
       settings: {
         language: 'English (US & Ghana Healthcare Standard)',
         notifyNewAppointment: true,
@@ -301,21 +241,18 @@ window.MedoraStore = (function() {
         // Safe migration: merge missing seed items by id or token into savedState
         const arrayKeys = [
           'facilities', 'departments', 'doctors', 'patients', 'appointments',
-          'walkins', 'queue', 'admissions', 'admissionRequests', 'transferRequests', 'wardsData', 'referrals',
+          'walkins', 'queue', 'admissions', 'wardsData', 'referrals',
           'labAppointments', 'pharmacyOrders', 'carePrograms', 'identityRecords',
           'duplicateRecords', 'mergeRequests',
           'consentRecords', 'guardians', 'administrativeDocuments', 'legacyScans',
           'invoices', 'careProgramBilling', 'packageBilling', 'subscriptionBilling',
           'conversations', 'notifications', 'auditLogs', 'queueHistory',
-          'clinicalAlerts', 'staffNotifications', 'escalations', 'supportTickets',
-          'universalMedoraRegistry'
+          'clinicalAlerts', 'staffNotifications', 'escalations', 'supportTickets'
         ];
 
         const preserveUserMutationsKeys = [
           'clinicalAlerts', 'staffNotifications', 'notifications', 'conversations', 'auditLogs',
-          'patients', 'consentRecords', 'administrativeDocuments', 'identityRecords',
-          'appointments', 'walkins', 'queue', 'queueHistory', 'admissions', 'admissionRequests', 'transferRequests', 'wardsData',
-          'invoices', 'doctors', 'universalMedoraRegistry'
+          'patients', 'consentRecords', 'administrativeDocuments', 'identityRecords'
         ];
 
         arrayKeys.forEach(key => {
@@ -324,7 +261,7 @@ window.MedoraStore = (function() {
               savedState[key] = JSON.parse(JSON.stringify(defaultState[key]));
             } else {
               defaultState[key].forEach(seedItem => {
-                const idProp = seedItem.id ? 'id' : (seedItem.medoraId ? 'medoraId' : (seedItem.bookingId ? 'bookingId' : (seedItem.token ? 'token' : null)));
+                const idProp = seedItem.id ? 'id' : (seedItem.bookingId ? 'bookingId' : (seedItem.token ? 'token' : null));
                 if (idProp) {
                   const existing = savedState[key].find(item => item[idProp] === seedItem[idProp]);
                   if (!existing) {
@@ -344,10 +281,6 @@ window.MedoraStore = (function() {
             }
           }
         });
-
-        if (!savedState.facilityPricingCatalog || !savedState.facilityPricingCatalog.outpatientServices) {
-          savedState.facilityPricingCatalog = JSON.parse(JSON.stringify(defaultState.facilityPricingCatalog));
-        }
 
         if (!savedState.settings) savedState.settings = defaultState.settings;
         if (!savedState.receptionist) savedState.receptionist = defaultState.receptionist;
@@ -443,24 +376,6 @@ window.MedoraStore = (function() {
     return state.admissions.filter(a => !a.facilityId || a.facilityId === state.activeFacilityId);
   }
 
-  function getFacilityAdmissionRequests() {
-    return (state.admissionRequests || []).filter(r => !r.facilityId || r.facilityId === state.activeFacilityId);
-  }
-
-  function getFacilityTransferRequests() {
-    return (state.transferRequests || []).filter(r => !r.facilityId || r.facilityId === state.activeFacilityId);
-  }
-
-  function getCanonicalDischargeStatus(adm) {
-    if (!adm) return 'Pending Doctor Approval';
-    if (adm.status === 'Discharged' || adm.dischargeStatus === 'Discharged') return 'Discharged';
-    if (adm.dischargeStatus === 'Administrative Processing' || adm.status === 'Administrative Processing') return 'Administrative Processing';
-    if (adm.dischargeStatus === 'Discharge Approved' || adm.status === 'Discharge Approved' || adm.status === 'Ready for Discharge' || adm.clinicalDischargeAuthorized) {
-      return 'Discharge Approved';
-    }
-    return 'Pending Doctor Approval';
-  }
-
   function getFacilityWardsData() {
     return state.wardsData.filter(w => !w.facilityId || w.facilityId === state.activeFacilityId);
   }
@@ -551,13 +466,13 @@ window.MedoraStore = (function() {
     const checkedInPatients = appts.filter(a => a.status === 'Checked-in' || a.status === 'Checked In');
     const newRegToday = patients.filter(p => p.regDate && p.regDate.startsWith(today));
     const admissionsToday = adms.filter(a => a.admissionDate && a.admissionDate.startsWith(today));
-    const pendingPayments = invs.filter(i => i.status === 'Unpaid' || i.status === 'Pending' || i.status === 'Partially Paid');
+    const pendingPayments = invs.filter(i => i.status === 'Pending' || i.status === 'Partially Paid');
     const emergencyAdmissions = adms.filter(a => a.type && a.type.toLowerCase().includes('emergency'));
 
     const pendingIdCount = (idRecs.filter(i => i.verificationStatus === 'Pending' || i.verificationStatus === 'Pending Verification').length) ||
       (patients.filter(p => p.identityStatus === 'Pending Verification').length);
     const dupCount = dupRecs.length;
-    const missingConsentCount = (consentRecs.filter(c => ['Missing', 'Expired', 'Pending Acceptance', 'Pending'].includes(c.status) || ['Missing', 'Expired', 'Pending Acceptance', 'Pending'].includes(c.consentStatus)).length) ||
+    const missingConsentCount = (consentRecs.filter(c => c.status === 'Missing' || c.status === 'Expired').length) ||
       (patients.filter(p => !p.consentSigned).length);
     const pendingRefCount = referrals.filter(r => r.status === 'Pending' || r.status === 'Pending Scheduling' || r.status === 'Awaiting Scheduling').length;
 
@@ -732,59 +647,12 @@ window.MedoraStore = (function() {
     return candidates[0] || doctors[0];
   }
 
-  function generateUniqueHospitalPatientId() {
-    let suffix = Math.floor(10000 + Math.random() * 89999);
-    while (state.patients.some(p => p.hospitalPatientId === `ST-${suffix}` || p.mrn === `MRN-${suffix}`)) {
-      suffix = Math.floor(10000 + Math.random() * 89999);
-    }
-    return { suffix, hospitalPatientId: `ST-${suffix}`, mrn: `MRN-${suffix}` };
-  }
-
-  function generateUniqueMedoraId() {
-    let maxNum = 20;
-    const allIds = [
-      ...(state.patients || []).map(p => p.medoraId),
-      ...(state.universalMedoraRegistry || []).map(r => r.medoraId)
-    ];
-    allIds.forEach(id => {
-      if (id && /^MED-PAT-(\d+)$/.test(id)) {
-        const num = parseInt(id.replace('MED-PAT-', ''), 10);
-        if (num > maxNum) maxNum = num;
-      }
-    });
-    return `MED-PAT-${String(maxNum + 1).padStart(3, '0')}`;
-  }
-
-  function generateNextTempPatientId() {
-    const year = new Date().getFullYear();
-    let maxNum = 0;
-    const checkId = (id) => {
-      if (!id) return;
-      const m = String(id).match(/^TEMP-(\d{4})-(\d+)$/);
-      if (m) {
-        const n = parseInt(m[2], 10);
-        if (n > maxNum) maxNum = n;
-      }
-    };
-    (state.patients || []).forEach(p => {
-      checkId(p.tempPatientId);
-      checkId(p.mrn);
-      checkId(p.hospitalPatientId);
-      if (Array.isArray(p.historicalTempIds)) p.historicalTempIds.forEach(checkId);
-    });
-    (state.identityRecords || []).forEach(r => {
-      checkId(r.tempPatientId);
-      checkId(r.mrn);
-    });
-    return `TEMP-${year}-${String(maxNum + 1).padStart(3, '0')}`;
-  }
-
-  // Patient Registration (Supports DOB vs Estimated Age toggle without fabricating DOB)
+  // Patient Registration
   function registerPatient(patientData) {
-    const { suffix, hospitalPatientId, mrn: newMrn } = generateUniqueHospitalPatientId();
-    const newId = 'P-' + suffix;
-    const newMedoraId = patientData.medoraId || generateUniqueMedoraId();
-    const newHealthId = patientData.healthId || ('MID-GH-' + Math.floor(100000 + Math.random() * 900000));
+    const randomSuffix = Math.floor(10000 + Math.random() * 90000);
+    const newId = 'P-' + randomSuffix;
+    const newMrn = 'MRN-' + randomSuffix;
+    const newHealthId = 'MID-GH-' + Math.floor(100000 + Math.random() * 900000);
     const todayStr = new Date().toISOString().split('T')[0];
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -804,48 +672,15 @@ window.MedoraStore = (function() {
 
     const computedConsentStatus = isConsentConfirmed
       ? 'Verified'
-      : (hasSignedConsentFile ? 'Document Uploaded — Awaiting Confirmation' : 'Pending Acceptance');
-
-    // Age & DOB handling: NEVER fabricate a DOB when Age mode is selected
-    const ageInputMode = patientData.ageInputMode === 'estimated' ? 'estimated' : 'dob';
-    let finalDob = null;
-    let dobVerified = false;
-    let ageNum = null;
-    let ageValue = null;
-    let ageUnit = 'Years';
-    let ageDisplay = 'Unknown';
-
-    if (ageInputMode === 'dob' && patientData.dob) {
-      finalDob = patientData.dob;
-      dobVerified = true;
-      const calc = calculateAgeFromDob(finalDob);
-      ageNum = calc ? calc.years : 0;
-      ageValue = calc ? calc.value : 0;
-      ageUnit = calc ? calc.unit : 'Years';
-      ageDisplay = calc ? calc.display : `${ageNum} yrs`;
-    } else {
-      finalDob = null;
-      dobVerified = false;
-      ageValue = patientData.ageValue !== undefined && patientData.ageValue !== '' ? parseInt(patientData.ageValue, 10) : null;
-      ageUnit = patientData.ageUnit || 'Years';
-      ageNum = ageUnit === 'Years' ? (ageValue || 0) : 0;
-      ageDisplay = ageValue !== null ? `${ageValue} ${ageUnit} (Estimated Age)` : 'Age Unknown';
-    }
+      : (hasSignedConsentFile ? 'Document Uploaded — Awaiting Confirmation' : 'Pending');
 
     const newPatient = {
       id: newId,
       mrn: newMrn,
-      hospitalPatientId,
-      medoraId: newMedoraId,
       healthId: newHealthId,
       name: `${patientData.firstName || ''} ${patientData.lastName || ''}`.trim() || 'Anonymous Patient',
-      dob: finalDob,
-      dobVerified,
-      ageInputMode,
-      age: ageNum,
-      ageValue,
-      ageUnit,
-      ageDisplay,
+      dob: patientData.dob || '1990-01-01',
+      age: patientData.dob ? (2026 - parseInt(patientData.dob.substring(0, 4))) : 30,
       gender: patientData.gender || 'Not Specified',
       phone: patientData.phone || 'No Phone',
       email: patientData.email || 'N/A',
@@ -869,40 +704,11 @@ window.MedoraStore = (function() {
       consentSigned: isConsentConfirmed,
       facilityId: patientData.facilityId || state.activeFacilityId,
       regDate: `${todayStr} ${timeStr}`,
-      registeredBy: `${state.receptionist.name} (${state.receptionist.staffId})`,
       bloodGroupAdminAuthorized: patientData.bloodGroup || 'Administrative Masked',
-      enrolledProgram: patientData.careProgramName || patientData.careProgram || 'None',
-      isNewRegistration: true,
-      registrationFeeBilled: false
+      enrolledProgram: patientData.careProgramName || patientData.careProgram || 'None'
     };
 
     state.patients.unshift(newPatient);
-
-    // Register in demonstration universalMedoraRegistry as well
-    if (!Array.isArray(state.universalMedoraRegistry)) state.universalMedoraRegistry = [];
-    if (!state.universalMedoraRegistry.some(r => r.medoraId === newPatient.medoraId)) {
-      state.universalMedoraRegistry.unshift({
-        medoraId: newPatient.medoraId,
-        healthId: newPatient.healthId,
-        name: newPatient.name,
-        dob: newPatient.dob,
-        dobVerified: newPatient.dobVerified,
-        ageInputMode: newPatient.ageInputMode,
-        age: newPatient.age,
-        ageValue: newPatient.ageValue,
-        ageUnit: newPatient.ageUnit,
-        ageDisplay: newPatient.ageDisplay,
-        gender: newPatient.gender,
-        phone: newPatient.phone,
-        email: newPatient.email,
-        address: newPatient.address,
-        ghanaCardId: newPatient.ghanaCardId,
-        identityStatus: newPatient.identityStatus,
-        facilityAssociations: [
-          { facilityId: 'st-jude', facilityName: 'St. Jude Medical Center', facilityPatientId: newPatient.hospitalPatientId }
-        ]
-      });
-    }
 
     // Save uploaded Ghana Card / Identity documents to administrative documents
     ['front', 'back'].forEach(side => {
@@ -1034,13 +840,11 @@ window.MedoraStore = (function() {
     });
 
     addAuditLog('Patient Registration', 'Register New Patient', `${newPatient.name} (${newPatient.mrn})`, 'Success');
-
-    // Automatically generate applicable Registration Fee for eligible new non-anonymous patients
-    if (newPatient.regType !== 'Anonymous' && !newPatient.isTemporary) {
-      autoGenerateRegistrationCharge(newPatient.id);
-    }
-
     save();
+    if (window.MedoraBridge) {
+      window.MedoraBridge.upsert('patients', Object.assign({}, newPatient, { status: 'Active' }), 'reception');
+      window.MedoraBridge.logAudit({ action: 'Register Patient', recordId: newPatient.id, sourcePortal: 'reception', details: `${newPatient.name} (${newPatient.mrn})` });
+    }
     return newPatient;
   }
 
@@ -1081,559 +885,33 @@ window.MedoraStore = (function() {
     return p;
   }
 
-  // --- EMERGENCY PATIENT REGISTRATION (Temporary Patient ID, Zero Blocking Fields) ---
-  function registerEmergencyPatient(emerData = {}) {
-    const tempPatientId = generateNextTempPatientId();
-    const newId = 'P-' + tempPatientId;
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const arrivalDateTime = (emerData.arrivalDateTime || '').trim() || `${todayStr} ${timeStr}`;
-    const displayName = (emerData.name || '').trim() || 'Unknown Emergency Patient';
-    const estAgeVal = (emerData.estimatedAge !== undefined && emerData.estimatedAge !== '') ? parseInt(emerData.estimatedAge, 10) : null;
-    const estAgeUnit = emerData.estimatedAgeUnit || 'Years';
-    const staffLabel = `${state.receptionist.name} (${state.receptionist.staffId})`;
-
-    const newPatient = {
-      id: newId,
-      mrn: tempPatientId,
-      hospitalPatientId: tempPatientId,
-      tempPatientId,
-      isTemporary: true,
-      medoraId: null,
-      healthId: 'PENDING-VERIFICATION',
-      name: displayName,
-      dob: null,
-      dobVerified: false,
-      ageInputMode: 'estimated',
-      age: estAgeUnit === 'Years' ? (estAgeVal || null) : null,
-      ageValue: estAgeVal,
-      ageUnit: estAgeUnit,
-      ageDisplay: estAgeVal !== null ? `~${estAgeVal} ${estAgeUnit} (Estimated)` : 'Unknown',
-      gender: emerData.gender || 'Unknown',
-      phone: (emerData.phone || '').trim() || 'Not Available',
-      email: '',
-      address: 'Not Available (Emergency Arrival)',
-      arrivalDateTime,
-      emergencyReason: (emerData.reason || '').trim() || 'Emergency Unscheduled Arrival',
-      guardian: {
-        name: (emerData.guardianName || '').trim(),
-        relationship: (emerData.guardianRelationship || '').trim(),
-        phone: (emerData.guardianPhone || '').trim()
-      },
-      emergencyContact: {
-        name: (emerData.emergencyContactName || emerData.guardianName || '').trim() || 'Not Available',
-        relationship: (emerData.emergencyContactRelationship || emerData.guardianRelationship || '').trim() || 'Unknown',
-        phone: (emerData.emergencyContactPhone || emerData.guardianPhone || '').trim() || 'Not Available'
-      },
-      emergencyNotes: (emerData.notes || '').trim(),
-      regType: 'Emergency Temporary',
-      identityStatus: 'Pending Verification',
-      ghanaCardId: 'Not Provided',
-      insurance: { provider: 'Emergency Provisional', policyNumber: `EMERG-${tempPatientId}`, expiry: 'N/A' },
-      consentStatus: 'Emergency Care — Pending Consent',
-      consentSigned: false,
-      facilityId: state.activeFacilityId,
-      regDate: `${todayStr} ${timeStr}`,
-      registeredBy: staffLabel,
-      bloodGroupAdminAuthorized: 'Pending Determination',
-      enrolledProgram: 'None'
-    };
-
-    state.patients.unshift(newPatient);
-
-    // Add to Identity Verification Queue for later reconciliation
-    if (!Array.isArray(state.identityRecords)) state.identityRecords = [];
-    state.identityRecords.unshift({
-      id: 'ID-' + Math.floor(1000 + Math.random() * 9000),
-      facilityId: state.activeFacilityId,
-      patientId: newPatient.id,
-      tempPatientId,
-      isTemporary: true,
-      patientName: newPatient.name,
-      mrn: tempPatientId,
-      healthId: 'PENDING-VERIFICATION',
-      identityRef: 'Temporary Emergency ID',
-      idNumber: tempPatientId,
-      verificationMethod: 'Emergency Rapid Intake',
-      idType: 'Temporary Emergency Record',
-      verificationStatus: 'Pending Verification',
-      status: 'Pending Verification',
-      verifiedBy: 'Unassigned',
-      dateVerified: 'Pending',
-      notes: `Emergency arrival (${arrivalDateTime}): ${newPatient.emergencyReason}. Registered by ${staffLabel}.`
-    });
-
-    // Guardian record if provided
-    if (emerData.guardianName && emerData.guardianName.trim()) {
-      state.guardians.unshift({
-        id: 'GRD-' + Math.floor(100 + Math.random() * 900),
-        facilityId: state.activeFacilityId,
-        patientId: newPatient.id,
-        linkedPatientId: newPatient.id,
-        patientName: newPatient.name,
-        linkedPatientName: newPatient.name,
-        mrn: tempPatientId,
-        guardianName: emerData.guardianName.trim(),
-        name: emerData.guardianName.trim(),
-        relationship: (emerData.guardianRelationship || 'Emergency Companion').trim(),
-        phone: (emerData.guardianPhone || 'Not Provided').trim(),
-        email: 'N/A',
-        legalDocType: 'Emergency Intake Representation',
-        status: 'Pending Verification'
-      });
-    }
-
-    state.notifications.unshift({
-      id: 'NOTIF-EMR-' + Math.floor(1000 + Math.random() * 9000),
-      facilityId: state.activeFacilityId,
-      title: `Emergency Temporary ID Issued: ${tempPatientId}`,
-      category: 'Emergency Registration',
-      desc: `${newPatient.name} (${tempPatientId}) registered for emergency care: ${newPatient.emergencyReason}. Identity Pending Verification.`,
-      priority: 'High',
-      type: 'Priority Alert',
-      time: 'Just now',
-      read: false,
-      acknowledged: false,
-      relatedRoute: 'identity'
-    });
-
-    addAuditLog('Emergency Registration', 'Create Temporary Emergency Patient', `${tempPatientId} (${newPatient.name})`, `Pending Verification · Reason: ${newPatient.emergencyReason}`);
-    save();
-    return newPatient;
-  }
-
-  // --- UPDATE TEMPORARY PATIENT DETAILS (No Existing Medora Account Confirmed) ---
-  function updateTemporaryPatientDetails(patientId, details) {
-    const p = state.patients.find(x => x.id === patientId || x.tempPatientId === patientId || x.mrn === patientId);
-    if (!p) return null;
-
-    const oldTempId = p.tempPatientId || p.mrn;
-    const { hospitalPatientId, mrn: newMrn } = generateUniqueHospitalPatientId();
-    const newMedoraId = generateUniqueMedoraId();
-    const newHealthId = 'MID-GH-' + Math.floor(100000 + Math.random() * 900000);
-    const fullName = `${details.firstName || ''} ${details.lastName || ''}`.trim() || details.name || p.name;
-
-    if (!Array.isArray(p.historicalTempIds)) p.historicalTempIds = [];
-    if (oldTempId && !p.historicalTempIds.includes(oldTempId)) {
-      p.historicalTempIds.push(oldTempId);
-    }
-
-    // Handle DOB vs Estimated Age without fabricating DOB
-    const ageInputMode = details.ageInputMode === 'estimated' ? 'estimated' : 'dob';
-    if (ageInputMode === 'dob' && details.dob) {
-      p.dob = details.dob;
-      p.dobVerified = true;
-      p.ageInputMode = 'dob';
-      const calc = calculateAgeFromDob(details.dob);
-      p.age = calc ? calc.years : 0;
-      p.ageValue = calc ? calc.value : 0;
-      p.ageUnit = calc ? calc.unit : 'Years';
-      p.ageDisplay = calc ? calc.display : `${p.age} yrs`;
-    } else if (details.ageValue !== undefined && details.ageValue !== '') {
-      p.dob = null;
-      p.dobVerified = false;
-      p.ageInputMode = 'estimated';
-      p.ageValue = parseInt(details.ageValue, 10);
-      p.ageUnit = details.ageUnit || 'Years';
-      p.age = p.ageUnit === 'Years' ? p.ageValue : 0;
-      p.ageDisplay = `${p.ageValue} ${p.ageUnit} (Estimated Age)`;
-    }
-
-    p.name = fullName;
-    p.gender = details.gender || p.gender;
-    p.phone = (details.phone || '').trim() || p.phone;
-    p.email = (details.email || '').trim() || p.email;
-    p.address = (details.address || '').trim() || p.address;
-    p.ghanaCardId = (details.ghanaCardId || '').trim() || p.ghanaCardId;
-    if (details.emergencyContactName) {
-      p.emergencyContact = {
-        name: details.emergencyContactName.trim(),
-        relationship: (details.emergencyRelationship || 'Relative').trim(),
-        phone: (details.emergencyPhone || 'N/A').trim()
-      };
-    }
-
-    p.mrn = newMrn;
-    p.hospitalPatientId = hospitalPatientId;
-    p.medoraId = newMedoraId;
-    p.healthId = newHealthId;
-    p.isTemporary = false;
-    p.regType = 'Standard (Converted from Emergency)';
-    const hasIdNum = !!(p.ghanaCardId && p.ghanaCardId !== 'Not Provided' && p.ghanaCardId !== 'Pending Verification');
-    p.identityStatus = (details.markVerified || hasIdNum) ? 'Verified' : 'Pending Verification';
-    p.identityUpdatedAt = formatCurrentTimestamp();
-    p.identityUpdatedBy = `${state.receptionist.name} (${state.receptionist.staffId})`;
-
-    // Propagate updated name & MRN across connected admissions, queue, walkins, appointments, invoices, consents, identityRecords
-    const syncRef = (arr) => {
-      (arr || []).forEach(rec => {
-        if (rec.patientId === p.id || rec.mrn === oldTempId) {
-          rec.patientName = p.name;
-          rec.mrn = p.mrn;
-          if (rec.medoraId !== undefined) rec.medoraId = p.medoraId;
-          rec.historicalTempId = oldTempId;
-        }
-      });
-    };
-    syncRef(state.admissions);
-    syncRef(state.queue);
-    syncRef(state.walkins);
-    syncRef(state.appointments);
-    syncRef(state.invoices);
-    syncRef(state.consentRecords);
-    syncRef(state.administrativeDocuments);
-    (state.wardsData || []).forEach(w => {
-      (w.beds || []).forEach(b => {
-        if (b.patientId === p.id) b.patientName = p.name;
-      });
-    });
-
-    const idRec = (state.identityRecords || []).find(r => r.patientId === p.id || r.tempPatientId === oldTempId);
-    if (idRec) {
-      idRec.patientName = p.name;
-      idRec.mrn = p.mrn;
-      idRec.medoraId = p.medoraId;
-      idRec.healthId = p.healthId;
-      idRec.isTemporary = false;
-      idRec.historicalTempId = oldTempId;
-      idRec.idNumber = p.ghanaCardId || p.mrn;
-      idRec.identityRef = p.ghanaCardId || p.mrn;
-      idRec.verificationStatus = p.identityStatus;
-      idRec.status = p.identityStatus;
-      idRec.verifiedBy = p.identityStatus === 'Verified' ? p.identityUpdatedBy : 'Unassigned';
-      idRec.dateVerified = p.identityStatus === 'Verified' ? p.identityUpdatedAt : 'Pending';
-      idRec.notes = `Updated from Temporary ID ${oldTempId}. Historical reference retained.`;
-    }
-
-    addAuditLog('Patient Identity', 'Update Temporary Patient Details', `${oldTempId} → ${p.name} (${p.hospitalPatientId} / ${p.medoraId})`, `Status: ${p.identityStatus} · Historical Temp ID Preserved`);
-    save();
-    return p;
-  }
-
-  // --- UNIVERSAL MEDORA ID LOOKUP (Authorized Demographics Only — No External Clinical Exposure) ---
-  function lookupUniversalMedoraPatient(queryId) {
-    const clean = (queryId || '').trim().toUpperCase();
-    if (!clean) return { found: false, error: 'Please enter a Universal Medora ID.' };
-
-    const reg = (state.universalMedoraRegistry || []).find(r =>
-      (r.medoraId && r.medoraId.toUpperCase() === clean) ||
-      (r.healthId && r.healthId.toUpperCase() === clean)
-    );
-
-    const localMatch = getFacilityPatients().find(p =>
-      !p.isTemporary &&
-      ((p.medoraId && p.medoraId.toUpperCase() === clean) ||
-       (p.healthId && p.healthId.toUpperCase() === clean))
-    );
-
-    if (!reg && !localMatch) {
-      return { found: false, query: clean };
-    }
-
-    const record = reg ? JSON.parse(JSON.stringify(reg)) : {
-      medoraId: localMatch.medoraId || localMatch.healthId,
-      healthId: localMatch.healthId,
-      name: localMatch.name,
-      dob: localMatch.dob,
-      dobVerified: localMatch.dobVerified !== false && !!localMatch.dob,
-      age: localMatch.age,
-      ageValue: localMatch.ageValue || localMatch.age,
-      ageUnit: localMatch.ageUnit || 'Years',
-      ageDisplay: localMatch.ageDisplay || formatPatientAge(localMatch),
-      gender: localMatch.gender,
-      phone: localMatch.phone,
-      email: localMatch.email,
-      address: localMatch.address,
-      ghanaCardId: localMatch.ghanaCardId,
-      identityStatus: localMatch.identityStatus,
-      facilityAssociations: [
-        { facilityId: 'st-jude', facilityName: 'St. Jude Medical Center', facilityPatientId: localMatch.hospitalPatientId || localMatch.mrn }
-      ]
-    };
-
-    return {
-      found: true,
-      record,
-      alreadyRegisteredLocally: !!localMatch,
-      localPatient: localMatch || null
-    };
-  }
-
-  // --- REGISTER EXISTING MEDORA PATIENT AT ST. JUDE MEDICAL CENTER ---
-  function registerExistingMedoraPatient(medoraId) {
-    const lookup = lookupUniversalMedoraPatient(medoraId);
-    if (!lookup.found) {
-      return { error: `Universal Medora ID "${medoraId}" was not found in the Medora directory.` };
-    }
-    if (lookup.alreadyRegisteredLocally) {
-      return { duplicate: true, patient: lookup.localPatient };
-    }
-
-    const rec = lookup.record;
-    const { suffix, hospitalPatientId, mrn } = generateUniqueHospitalPatientId();
-    const todayStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const staffLabel = `${state.receptionist.name} (${state.receptionist.staffId})`;
-
-    const newPatient = {
-      id: 'P-' + suffix,
-      mrn,
-      hospitalPatientId,
-      medoraId: rec.medoraId,
-      healthId: rec.healthId || ('MID-GH-' + Math.floor(100000 + Math.random() * 900000)),
-      name: rec.name,
-      dob: rec.dob || null,
-      dobVerified: !!rec.dob,
-      ageInputMode: rec.dob ? 'dob' : 'estimated',
-      age: rec.age,
-      ageValue: rec.ageValue || rec.age,
-      ageUnit: rec.ageUnit || 'Years',
-      ageDisplay: rec.ageDisplay || (rec.dob ? `${rec.age} yrs` : `${rec.age} Years (Estimated Age)`),
-      gender: rec.gender || 'Not Specified',
-      phone: rec.phone || 'Not Disclosed',
-      email: rec.email || 'N/A',
-      address: rec.address || 'N/A',
-      emergencyContact: { name: 'To be confirmed at facility', relationship: 'Pending', phone: 'N/A' },
-      regType: 'Existing Medora Patient',
-      identityStatus: rec.identityStatus || 'Verified',
-      ghanaCardId: rec.ghanaCardId || 'Verified via Medora ID',
-      insurance: { provider: 'Self-Pay / To Be Verified', policyNumber: 'PENDING', expiry: 'N/A' },
-      consentStatus: 'Pending Acceptance',
-      consentSigned: false,
-      facilityId: state.activeFacilityId,
-      regDate: `${todayStr} ${timeStr}`,
-      registeredBy: staffLabel,
-      bloodGroupAdminAuthorized: 'Administrative Masked',
-      enrolledProgram: 'None',
-      otherFacilityAssociations: (rec.facilityAssociations || []).slice()
-    };
-
-    state.patients.unshift(newPatient);
-
-    // Append St. Jude Medical Center association to universalMedoraRegistry
-    const regItem = (state.universalMedoraRegistry || []).find(r => r.medoraId === rec.medoraId);
-    if (regItem) {
-      if (!Array.isArray(regItem.facilityAssociations)) regItem.facilityAssociations = [];
-      if (!regItem.facilityAssociations.some(f => f.facilityId === 'st-jude')) {
-        regItem.facilityAssociations.push({
-          facilityId: 'st-jude',
-          facilityName: 'St. Jude Medical Center',
-          facilityPatientId: hospitalPatientId
-        });
-      }
-    }
-
-    state.identityRecords.unshift({
-      id: 'ID-' + Math.floor(1000 + Math.random() * 9000),
-      facilityId: state.activeFacilityId,
-      patientId: newPatient.id,
-      patientName: newPatient.name,
-      mrn: newPatient.mrn,
-      medoraId: newPatient.medoraId,
-      healthId: newPatient.healthId,
-      identityRef: newPatient.ghanaCardId,
-      idNumber: newPatient.ghanaCardId,
-      verificationMethod: 'Universal Medora ID Verification',
-      idType: 'Medora Universal ID',
-      verificationStatus: newPatient.identityStatus,
-      status: newPatient.identityStatus,
-      verifiedBy: staffLabel,
-      dateVerified: `${todayStr} ${timeStr}`,
-      notes: `Registered at St. Jude Medical Center (${hospitalPatientId}) using Universal Medora ID ${newPatient.medoraId}. External clinical records remain isolated.`
-    });
-
-    addAuditLog('Patient Registration', 'Register Existing Medora Patient', `${newPatient.name} (${newPatient.medoraId} → ${hospitalPatientId})`, 'Registered at St. Jude Medical Center');
-    save();
-    return { duplicate: false, patient: newPatient };
-  }
-
-  // --- LINK TEMPORARY EMERGENCY PATIENT TO EXISTING MEDORA ID (Preserves All Records & Historical Temp ID) ---
-  function linkTemporaryToExistingMedora(tempPatientId, medoraId, verificationNotes = '') {
-    const tempPatient = state.patients.find(p => p.id === tempPatientId || p.tempPatientId === tempPatientId || p.mrn === tempPatientId);
-    if (!tempPatient || !tempPatient.isTemporary) {
-      return { error: 'Temporary emergency patient record not found or already reconciled.' };
-    }
-
-    const lookup = lookupUniversalMedoraPatient(medoraId);
-    if (!lookup.found) {
-      return { error: `Medora ID "${medoraId}" not found in registry.` };
-    }
-
-    // Ensure the Medora patient is registered locally at St. Jude Medical Center
-    let targetPatient = lookup.localPatient;
-    if (!targetPatient) {
-      const regRes = registerExistingMedoraPatient(medoraId);
-      if (regRes.error) return regRes;
-      targetPatient = regRes.patient;
-    }
-
-    const oldTempId = tempPatient.tempPatientId || tempPatient.mrn;
-    const oldPatientInternalId = tempPatient.id;
-    const timestamp = formatCurrentTimestamp();
-    const actor = `${state.receptionist.name} (${state.receptionist.staffId})`;
-
-    // Retain historical Temporary Patient ID on target master record
-    if (!Array.isArray(targetPatient.historicalTempIds)) targetPatient.historicalTempIds = [];
-    if (!targetPatient.historicalTempIds.includes(oldTempId)) {
-      targetPatient.historicalTempIds.push(oldTempId);
-    }
-    if (!Array.isArray(targetPatient.emergencyReconciliationHistory)) targetPatient.emergencyReconciliationHistory = [];
-    targetPatient.emergencyReconciliationHistory.unshift({
-      tempPatientId: oldTempId,
-      tempName: tempPatient.name,
-      arrivalDateTime: tempPatient.arrivalDateTime || tempPatient.regDate,
-      emergencyReason: tempPatient.emergencyReason || '',
-      linkedAt: timestamp,
-      linkedBy: actor,
-      notes: verificationNotes || 'Side-by-side identity verification confirmed by reception staff.'
-    });
-
-    // Re-associate ALL connected records (preserving emergency records, consultations, admissions, docs, billing, queue)
-    const reassignRecords = (arr) => {
-      (arr || []).forEach(item => {
-        if (item.patientId === oldPatientInternalId || item.mrn === oldTempId || item.tempPatientId === oldTempId) {
-          item.historicalTempId = oldTempId;
-          item.patientId = targetPatient.id;
-          item.patientName = targetPatient.name;
-          item.mrn = targetPatient.mrn;
-          if (item.medoraId !== undefined) item.medoraId = targetPatient.medoraId;
-          if (item.isTemporary !== undefined) item.isTemporary = false;
-        }
-      });
-    };
-
-    reassignRecords(state.admissions);
-    reassignRecords(state.appointments);
-    reassignRecords(state.queue);
-    reassignRecords(state.walkins);
-    reassignRecords(state.queueHistory);
-    reassignRecords(state.invoices);
-    reassignRecords(state.consentRecords);
-    reassignRecords(state.administrativeDocuments);
-    reassignRecords(state.guardians);
-    reassignRecords(state.notifications);
-    reassignRecords(state.clinicalAlerts);
-
-    (state.wardsData || []).forEach(w => {
-      (w.beds || []).forEach(b => {
-        if (b.patientId === oldPatientInternalId) {
-          b.patientId = targetPatient.id;
-          b.patientName = targetPatient.name;
-        }
-      });
-    });
-
-    // Update temporary identity record to Linked & Reconciled (retain as historical reference)
-    const idRec = (state.identityRecords || []).find(r => r.patientId === oldPatientInternalId || r.tempPatientId === oldTempId);
-    if (idRec) {
-      idRec.isTemporary = false;
-      idRec.linkedToPatientId = targetPatient.id;
-      idRec.linkedToMedoraId = targetPatient.medoraId;
-      idRec.linkedToMrn = targetPatient.mrn;
-      idRec.linkedToName = targetPatient.name;
-      idRec.verificationStatus = 'Linked & Reconciled';
-      idRec.status = 'Linked & Reconciled';
-      idRec.verifiedBy = actor;
-      idRec.dateVerified = timestamp;
-      idRec.notes = `Temporary ID ${oldTempId} linked to ${targetPatient.name} (${targetPatient.medoraId} / ${targetPatient.hospitalPatientId || targetPatient.mrn}). ${verificationNotes || ''}`.trim();
-    }
-
-    // Mark temporary patient stub as archived/linked so it doesn't duplicate active lists while preserving trace
-    tempPatient.isTemporary = false;
-    tempPatient.linkedAndRetired = true;
-    tempPatient.linkedToPatientId = targetPatient.id;
-    tempPatient.linkedToMedoraId = targetPatient.medoraId;
-    tempPatient.linkedAt = timestamp;
-    tempPatient.identityStatus = 'Linked & Reconciled';
-
-    // Remove retired stub from active patients list (trace preserved on targetPatient.historicalTempIds + identityRecords + auditLogs)
-    state.patients = state.patients.filter(p => p.id !== oldPatientInternalId);
-
-    addAuditLog(
-      'Patient Identity',
-      'Link Temporary ID to Medora ID',
-      `${oldTempId} → ${targetPatient.name} (${targetPatient.medoraId} / ${targetPatient.hospitalPatientId || targetPatient.mrn})`,
-      'Records Preserved & Historical Temp ID Retained'
-    );
-    save();
-    return { success: true, targetPatient, historicalTempId: oldTempId };
-  }
-
-  // --- DOCTOR AVAILABILITY & SLOT CALCULATOR ---
-  function getDoctorSlotsForDate(doctorId, dateStr) {
-    const doc = state.doctors.find(d => d.id === doctorId);
-    if (!doc) return [];
-    const todayStr = new Date().toISOString().split('T')[0];
-    const targetDate = dateStr || todayStr;
-    const allSlots = doc.slots || ['08:30 AM', '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '01:30 PM', '02:00 PM', '03:00 PM', '03:30 PM'];
-
-    const apptsOnDate = (state.appointments || []).filter(a =>
-      a.doctorId === doctorId &&
-      a.date === targetDate &&
-      a.status !== 'Cancelled'
-    );
-
-    const unavailableList = Array.isArray(doc.unavailableSlots) ? doc.unavailableSlots : [];
-    const blockedTimes = Array.isArray(doc.blockedSlots) ? doc.blockedSlots : [];
-    const seedBookedToday = (targetDate === todayStr && Array.isArray(doc.bookedSlots)) ? doc.bookedSlots : [];
-
-    return allSlots.map(time => {
-      const unavailObj = unavailableList.find(u => (typeof u === 'string' ? u === time : u.time === time));
-      if (unavailObj || blockedTimes.includes(time)) {
-        return {
-          time,
-          status: 'Unavailable',
-          reason: (unavailObj && unavailObj.reason) || 'Blocked / Unavailable'
-        };
-      }
-      const matchedAppt = apptsOnDate.find(a => a.time === time);
-      if (matchedAppt) {
-        return {
-          time,
-          status: 'Booked',
-          appointmentId: matchedAppt.id,
-          patientName: matchedAppt.patientName,
-          apptStatus: matchedAppt.status
-        };
-      }
-      if (seedBookedToday.includes(time)) {
-        return {
-          time,
-          status: 'Booked',
-          appointmentId: null,
-          patientName: 'Reserved Consultation'
-        };
-      }
-      return { time, status: 'Available' };
-    });
-  }
-
   // Appointment Management
   function bookAppointment(apptData) {
+    // Enforce live Facility Admin permission matrix (ROLE-RECEPTIONIST -> Appointments.create)
+    if (window.MedoraBridge) {
+      const perms = window.MedoraBridge.list('permissions') || [];
+      const recRole = perms.find(r => r && (r.roleId === 'ROLE-RECEPTIONIST' || /reception/i.test(r.roleName || '')));
+      if (recRole && recRole.permissions && recRole.permissions['Appointments'] && recRole.permissions['Appointments'].create === false) {
+        throw new Error('Permission denied: Facility Administrator has disabled Appointment creation for Reception.');
+      }
+    }
     const doctor = state.doctors.find(d => d.id === apptData.doctorId);
     const patient = state.patients.find(p => p.id === apptData.patientId);
 
-    // Availability, Blocked & Double Booking Check
-    const dateSlots = getDoctorSlotsForDate(apptData.doctorId, apptData.date);
-    const slotInfo = dateSlots.find(s => s.time === apptData.time);
-    if (slotInfo && slotInfo.status === 'Unavailable') {
-      throw new Error(`Time slot ${apptData.time} is unavailable (${slotInfo.reason}) for ${doctor ? doctor.name : 'the doctor'}.`);
-    }
-    const existing = state.appointments.find(a =>
+    // Availability & Double Booking Check
+    const existing = state.appointments.find(a => 
       a.doctorId === apptData.doctorId &&
       a.date === apptData.date &&
       a.time === apptData.time &&
       a.status !== 'Cancelled'
     );
 
-    if (existing || (slotInfo && slotInfo.status === 'Booked')) {
-      throw new Error(`Time slot ${apptData.time} is already booked for ${doctor ? doctor.name : 'the doctor'} on ${apptData.date}. Please choose another slot.`);
+    if (existing) {
+      throw new Error(`Time slot ${apptData.time} is already booked for ${doctor ? doctor.name : 'the doctor'}. Please choose another slot.`);
     }
 
     const newAppt = {
       id: 'APT-2026-' + Math.floor(100 + Math.random() * 900),
-      encounterId: 'ENC-2026-' + Math.floor(200 + Math.random() * 799),
       date: apptData.date,
       time: apptData.time,
       patientId: patient ? patient.id : 'P-UNKNOWN',
@@ -1644,17 +922,13 @@ window.MedoraStore = (function() {
       department: doctor ? doctor.department : (apptData.department || 'General Medicine'),
       type: apptData.type || 'In-person Consultation',
       status: 'Scheduled',
-      linkedInvoiceId: null,
-      billingStatus: 'Pending',
       facilityId: state.activeFacilityId,
       notes: apptData.notes || 'Routine consultation booked via Reception Portal.'
     };
 
     state.appointments.unshift(newAppt);
 
-    const todayStr = new Date().toISOString().split('T')[0];
-    if (doctor && apptData.date === todayStr) {
-      if (!Array.isArray(doctor.bookedSlots)) doctor.bookedSlots = [];
+    if (doctor) {
       if (!doctor.bookedSlots.includes(apptData.time)) {
         doctor.bookedSlots.push(apptData.time);
       }
@@ -1671,100 +945,44 @@ window.MedoraStore = (function() {
       }
     }
 
-    addAuditLog('Appointment Management', 'Book Appointment', `${newAppt.id} (${newAppt.patientName})`, `${newAppt.date} ${newAppt.time} — ${newAppt.doctorName}`);
-    autoGenerateConsultationCharge(newAppt.id);
+    addAuditLog('Appointment Management', 'Book Appointment', `${newAppt.id} (${newAppt.patientName})`, 'Confirmed');
     save();
+    if (window.MedoraBridge) {
+      window.MedoraBridge.upsert('appointments', newAppt, 'reception');
+      window.MedoraBridge.notify({ title: 'New Appointment Booked', targetPortal: 'doctor', patientId: newAppt.patientId, recordId: newAppt.id, sourcePortal: 'reception' });
+    }
     return newAppt;
   }
 
-  function rescheduleAppointment(id, newDate, newTime, reason = '') {
+  function rescheduleAppointment(id, newDate, newTime) {
     const appt = state.appointments.find(a => a.id === id);
-    if (!appt) return false;
+    if (appt) {
+      const oldSchedule = `${appt.date} at ${appt.time}`;
+      appt.date = newDate;
+      appt.time = newTime;
+      appt.status = 'Rescheduled';
 
-    const doctor = state.doctors.find(d => d.id === appt.doctorId);
-    const todayStr = new Date().toISOString().split('T')[0];
-
-    // Check if new slot is blocked or already booked by another appointment
-    const targetSlots = getDoctorSlotsForDate(appt.doctorId, newDate);
-    const slotInfo = targetSlots.find(s => s.time === newTime);
-    if (slotInfo && slotInfo.status === 'Unavailable') {
-      throw new Error(`Slot ${newTime} on ${newDate} is unavailable (${slotInfo.reason}).`);
-    }
-    const conflicting = state.appointments.find(a =>
-      a.id !== id &&
-      a.doctorId === appt.doctorId &&
-      a.date === newDate &&
-      a.time === newTime &&
-      a.status !== 'Cancelled'
-    );
-    if (conflicting) {
-      throw new Error(`Slot ${newTime} on ${newDate} is already booked for ${appt.doctorName}. Please select another available slot.`);
-    }
-
-    const oldDate = appt.date;
-    const oldTime = appt.time;
-    const oldSchedule = `${oldDate} at ${oldTime}`;
-
-    // Release previously booked slot from doctor.bookedSlots if it was today and no other active appt holds it
-    if (doctor && Array.isArray(doctor.bookedSlots) && oldDate === todayStr) {
-      const stillBooked = state.appointments.some(a =>
-        a.id !== id && a.doctorId === appt.doctorId && a.date === todayStr && a.time === oldTime && a.status !== 'Cancelled'
-      );
-      if (!stillBooked) {
-        doctor.bookedSlots = doctor.bookedSlots.filter(s => s !== oldTime);
+      // Care Program Coordination (REC-P1-027): Track rescheduled review date
+      if (state.carePrograms && appt.type === 'Care Program Appointment') {
+        const prog = state.carePrograms.find(p => p.patientId === appt.patientId || p.mrn === appt.mrn);
+        if (prog) {
+          prog.nextReviewDate = newDate;
+          prog.status = 'Scheduled Review';
+          prog.lastScheduledTime = newTime;
+        }
       }
+
+      addAuditLog('Appointment Management', 'Reschedule Appointment', `${appt.id} (${appt.patientName})`, `Changed from ${oldSchedule} to ${newDate} at ${newTime}`);
+      save();
+      return true;
     }
-
-    appt.date = newDate;
-    appt.time = newTime;
-    appt.status = 'Rescheduled';
-    if (!Array.isArray(appt.rescheduleHistory)) appt.rescheduleHistory = [];
-    appt.rescheduleHistory.unshift({
-      from: oldSchedule,
-      to: `${newDate} at ${newTime}`,
-      reason: reason || 'Patient / Schedule Request',
-      updatedAt: formatCurrentTimestamp(),
-      updatedBy: `${state.receptionist.name} (${state.receptionist.staffId})`
-    });
-
-    // Reserve new slot on doctor.bookedSlots if today
-    if (doctor && newDate === todayStr) {
-      if (!Array.isArray(doctor.bookedSlots)) doctor.bookedSlots = [];
-      if (!doctor.bookedSlots.includes(newTime)) {
-        doctor.bookedSlots.push(newTime);
-      }
-    }
-
-    if (state.carePrograms && appt.type === 'Care Program Appointment') {
-      const prog = state.carePrograms.find(p => p.patientId === appt.patientId || p.mrn === appt.mrn);
-      if (prog) {
-        prog.nextReviewDate = newDate;
-        prog.status = 'Scheduled Review';
-        prog.lastScheduledTime = newTime;
-      }
-    }
-
-    addAuditLog('Appointment Management', 'Reschedule Appointment', `${appt.id} (${appt.patientName})`, `Released ${oldSchedule} → Booked ${newDate} at ${newTime}`);
-    save();
-    return true;
+    return false;
   }
 
   function cancelAppointment(id, reason) {
     const appt = state.appointments.find(a => a.id === id);
     if (appt) {
       appt.status = 'Cancelled';
-      appt.cancelReason = reason || 'Patient Request';
-      // Release slot on today's doctor.bookedSlots
-      const todayStr = new Date().toISOString().split('T')[0];
-      const doctor = state.doctors.find(d => d.id === appt.doctorId);
-      if (doctor && Array.isArray(doctor.bookedSlots) && appt.date === todayStr) {
-        const stillBooked = state.appointments.some(a =>
-          a.id !== id && a.doctorId === appt.doctorId && a.date === todayStr && a.time === appt.time && a.status !== 'Cancelled'
-        );
-        if (!stillBooked) {
-          doctor.bookedSlots = doctor.bookedSlots.filter(s => s !== appt.time);
-        }
-      }
       addAuditLog('Appointment Management', 'Cancel Appointment', `${appt.id} (${appt.patientName})`, reason || 'Patient Request');
       save();
       return true;
@@ -1783,20 +1001,16 @@ window.MedoraStore = (function() {
     return false;
   }
 
-  function updateQueuePriority(token, priority, reason = '') {
-    const normalizedPrio = priority === 'Routine' ? 'Normal' : priority;
+  function updateQueuePriority(token, priority) {
     const qItem = state.queue.find(q => q.token === token);
     if (qItem) {
-      qItem.priority = normalizedPrio;
-      qItem.priorityReason = (reason || '').trim() || 'Administrative priority update';
-      qItem.priorityUpdatedBy = `${state.receptionist.name} (${state.receptionist.staffId})`;
-      qItem.priorityUpdatedAt = formatCurrentTimestamp();
+      qItem.priority = priority;
     }
     const wlk = state.walkins.find(w => w.token === token);
     if (wlk) {
-      wlk.priority = normalizedPrio;
+      wlk.priority = priority;
     }
-    addAuditLog('Queue Management', 'Administrative Priority Assignment', `Token ${token}`, `Set to ${normalizedPrio}${reason ? ' — ' + reason : ''}`);
+    addAuditLog('Queue Management', 'Priority Assignment', `Token ${token}`, `Set to ${priority}`);
     save();
     return true;
   }
@@ -1804,13 +1018,13 @@ window.MedoraStore = (function() {
   function blockDoctorSlot(doctorId, slot, reason) {
     const doc = state.doctors.find(d => d.id === doctorId);
     if (doc) {
+      if (!doc.bookedSlots) doc.bookedSlots = [];
       if (!doc.blockedSlots) doc.blockedSlots = [];
-      if (!doc.unavailableSlots) doc.unavailableSlots = [];
+      if (!doc.bookedSlots.includes(slot)) {
+        doc.bookedSlots.push(slot);
+      }
       if (!doc.blockedSlots.includes(slot)) {
         doc.blockedSlots.push(slot);
-      }
-      if (!doc.unavailableSlots.some(u => (typeof u === 'string' ? u === slot : u.time === slot))) {
-        doc.unavailableSlots.push({ time: slot, reason: reason || 'Administrative Block' });
       }
       addAuditLog('Doctor Schedule', 'Block Consultation Slot', `${doc.name} — ${slot}`, reason || 'Administrative Block');
       save();
@@ -1819,95 +1033,23 @@ window.MedoraStore = (function() {
     return false;
   }
 
-  function generateNextQueueToken() {
-    let maxNum = 100;
-    const scan = (t) => {
-      if (!t) return;
-      const m = String(t).match(/^Q-(\d+)$/);
-      if (m) {
-        const n = parseInt(m[1], 10);
-        if (n > maxNum) maxNum = n;
-      }
-    };
-    (state.queue || []).forEach(q => scan(q.token));
-    (state.walkins || []).forEach(w => scan(w.token));
-    (state.queueHistory || []).forEach(h => scan(h.token));
-    return `Q-${maxNum + 1}`;
-  }
-
-  function generateQueueToken(tokenData) {
-    const token = generateNextQueueToken();
-    const doctor = state.doctors.find(d => d.id === tokenData.doctorId) || suggestAvailableDoctor(tokenData.department);
-    const patient = state.patients.find(p => p.id === tokenData.patientId || p.mrn === tokenData.patientId);
-    const arrivalTime = (tokenData.arrivalTime || '').trim() || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const priority = tokenData.priority === 'Routine' ? 'Normal' : (tokenData.priority || 'Normal');
-
-    // Prevent duplicate active queue entries for the same patient in the same doctor queue
-    const existingActive = state.queue.find(q =>
-      q.patientId === (patient ? patient.id : tokenData.patientId) &&
-      q.doctorId === (doctor ? doctor.id : tokenData.doctorId) &&
-      ['Waiting', 'Called', 'In Consultation'].includes(q.status)
-    );
-    if (existingActive) {
-      throw new Error(`Patient already has an active queue token (${existingActive.token}) with ${existingActive.doctorName}.`);
-    }
-
-    const entry = {
-      token,
-      patientId: patient ? patient.id : tokenData.patientId,
-      patientName: patient ? patient.name : (tokenData.patientName || 'Patient'),
-      mrn: patient ? patient.mrn : (tokenData.mrn || 'MRN-RECORD'),
-      department: tokenData.department || (doctor ? doctor.department : 'General Medicine'),
-      doctorId: doctor ? doctor.id : 'DOC-101',
-      doctorName: doctor ? doctor.name : 'Attending Physician',
-      room: doctor ? (doctor.room || 'Consulting Room 1') : 'Consulting Room 1',
-      arrivalTime,
-      waitingDuration: 'Just arrived',
-      priority,
-      reason: tokenData.reason || 'Outpatient Queue Token',
-      status: 'Waiting',
-      facilityId: state.activeFacilityId
-    };
-
-    state.queue.push(entry);
-    addAuditLog('Queue Management', 'Generate Queue Token', `Token ${token} (${entry.patientName})`, `${entry.doctorName} · Priority: ${priority}`);
-    save();
-    return entry;
-  }
-
   // Walk-in & Live Queue Management
   function registerWalkin(walkinData) {
-    const token = generateNextQueueToken();
-    const doctor = state.doctors.find(d => d.id === walkinData.doctorId) || suggestAvailableDoctor(walkinData.department);
-    const patient = state.patients.find(p => p.id === walkinData.patientId);
-    const arrivalTime = (walkinData.arrivalTime || '').trim() || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const priority = walkinData.priority === 'Routine' ? 'Normal' : (walkinData.priority || 'Normal');
-
-    // Prevent duplicate active queue entry for same patient & doctor
-    const existingActive = state.queue.find(q =>
-      q.patientId === walkinData.patientId &&
-      q.doctorId === (doctor ? doctor.id : walkinData.doctorId) &&
-      ['Waiting', 'Called', 'In Consultation'].includes(q.status)
-    );
-    if (existingActive) {
-      throw new Error(`${walkinData.patientName} already has active queue token ${existingActive.token} with ${existingActive.doctorName}.`);
-    }
+    const nextTokenNum = 100 + state.walkins.length + 1;
+    const token = 'Q-' + nextTokenNum;
+    const doctor = state.doctors.find(d => d.id === walkinData.doctorId);
 
     const newWalkin = {
-      id: 'WLK-' + token.replace('Q-', ''),
+      id: 'WLK-' + nextTokenNum,
       token,
       patientId: walkinData.patientId,
-      patientName: patient ? patient.name : walkinData.patientName,
-      mrn: patient ? patient.mrn : (walkinData.mrn || 'MRN-RECORD'),
-      arrivalTime,
+      patientName: walkinData.patientName,
+      arrivalTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       department: walkinData.department || (doctor ? doctor.department : 'General Medicine'),
       doctorId: doctor ? doctor.id : 'DOC-101',
       doctorName: doctor ? doctor.name : 'Attending Physician',
-      priority,
+      priority: walkinData.priority || 'Routine',
       status: 'Waiting',
-      encounterId: 'ENC-WLK-' + Math.floor(200 + Math.random() * 799),
-      linkedInvoiceId: null,
-      billingStatus: 'Pending',
       facilityId: state.activeFacilityId,
       reason: walkinData.reason || 'General Walk-in Visit',
       careProgramWalkin: !!walkinData.careProgramWalkin
@@ -1920,27 +1062,29 @@ window.MedoraStore = (function() {
       token,
       patientId: newWalkin.patientId,
       patientName: newWalkin.patientName,
-      mrn: newWalkin.mrn,
       department: newWalkin.department,
       doctorId: newWalkin.doctorId,
       doctorName: newWalkin.doctorName,
-      room: doctor ? (doctor.room || 'Consulting Room 1') : 'Consulting Room 1',
       arrivalTime: newWalkin.arrivalTime,
       waitingDuration: 'Just arrived',
       priority: newWalkin.priority,
-      reason: newWalkin.reason,
       status: 'Waiting',
       facilityId: state.activeFacilityId
     });
 
     if (newWalkin.priority === 'Emergency') {
+      state.activeAlertBanner = {
+        visible: true,
+        id: 'NOTIF-URGENT-' + nextTokenNum,
+        title: `Emergency Walk-in awaiting immediate intake: Token ${token}`,
+        detail: `${newWalkin.patientName} registered with Emergency Priority flag. Clinical team notified.`,
+        relatedRoute: 'queue'
+      };
       state.notifications.unshift({
-        id: 'NOTIF-URGENT-' + token.replace('Q-', ''),
-        facilityId: state.activeFacilityId,
-        title: `Emergency Queue Token Issued: ${token}`,
-        desc: `${newWalkin.patientName} queued with Emergency Priority for ${newWalkin.doctorName}.`,
+        id: 'NOTIF-URGENT-' + nextTokenNum,
+        title: `Emergency Walk-in: Token ${token}`,
+        desc: `${newWalkin.patientName} requires emergency reception intake & room placement.`,
         type: 'Priority Alert',
-        priority: 'High',
         time: 'Just now',
         read: false,
         acknowledged: false,
@@ -1948,221 +1092,154 @@ window.MedoraStore = (function() {
       });
     }
 
-    addAuditLog('Walk-in Management', 'Register Walk-in', `Token ${token} (${newWalkin.patientName})`, `Doctor: ${newWalkin.doctorName} · Priority: ${newWalkin.priority}`);
-    autoGenerateConsultationCharge(newWalkin.id);
+    addAuditLog('Walk-in Management', 'Register Walk-in', `Token ${token} (${newWalkin.patientName})`, `Priority: ${newWalkin.priority}`);
     save();
     return newWalkin;
   }
 
-  function getDoctorActiveConsultation(doctorId, excludeToken = null) {
-    return (state.queue || []).find(q =>
-      (!q.facilityId || q.facilityId === state.activeFacilityId) &&
-      q.doctorId === doctorId &&
-      q.token !== excludeToken &&
-      (q.status === 'Called' || q.status === 'In Consultation' || q.status === 'Serving')
-    ) || null;
-  }
-
-  function callNextPatient(doctorId = null) {
-    const waitingItems = state.queue.filter(q =>
-      (!q.facilityId || q.facilityId === state.activeFacilityId) &&
-      q.status === 'Waiting' &&
-      (!doctorId || q.doctorId === doctorId)
+  function callNextPatient() {
+    const facilityQueues = state.queue.filter(q => 
+      (!q.facilityId || q.facilityId === state.activeFacilityId) && 
+      q.status === 'Waiting'
     );
 
-    if (waitingItems.length === 0) {
-      return { called: null, reason: 'No waiting patients in queue.' };
+    if (facilityQueues.length === 0) {
+      return null;
     }
 
-    // Prioritize Emergency > Priority > Normal/Routine, preserving FIFO arrival order within same priority
-    const pMap = { Emergency: 3, Priority: 2, Urgent: 2, Normal: 1, Routine: 1 };
-    const sorted = waitingItems.slice().sort((a, b) => (pMap[b.priority] || 1) - (pMap[a.priority] || 1));
+    // Prioritize Emergency, then Priority / Urgent, then Routine
+    facilityQueues.sort((a, b) => {
+      const pMap = { Emergency: 3, Priority: 2, Urgent: 2, Routine: 1 };
+      return (pMap[b.priority] || 1) - (pMap[a.priority] || 1);
+    });
 
-    // Respect single active consultation per doctor — pick first eligible patient whose doctor is free!
-    const eligible = sorted.find(q => !getDoctorActiveConsultation(q.doctorId, q.token));
-    if (!eligible) {
-      const busyDocs = [...new Set(sorted.map(q => q.doctorName))].join(', ');
-      return {
-        called: null,
-        blocked: true,
-        reason: `Cannot call next patient: assigned doctor(s) (${busyDocs}) already have an active Called or In Consultation patient. Complete or mark No Show on an active consultation first.`
-      };
+    const nextPatient = facilityQueues[0];
+
+    // Mark current serving patients as In Progress
+    state.queue.forEach(q => {
+      if (q.status === 'Serving') {
+        q.status = 'In Progress';
+      }
+    });
+
+    nextPatient.status = 'Serving';
+
+    // Sync to Walk-ins
+    const wlk = state.walkins.find(w => w.token === nextPatient.token);
+    if (wlk) {
+      wlk.status = 'Now Serving';
     }
 
-    eligible.status = 'Called';
-    eligible.calledAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    const wlk = state.walkins.find(w => w.token === eligible.token);
-    if (wlk) wlk.status = 'Called';
-
-    addAuditLog('Queue Management', 'Call Next Patient', `Token ${eligible.token} (${eligible.patientName})`, `Called for ${eligible.doctorName} (${eligible.department})`);
+    addAuditLog('Queue Management', 'Call Next Patient', `Token ${nextPatient.token} (${nextPatient.patientName})`, `Serving in ${nextPatient.department}`);
     save();
-    return { called: eligible };
+    return nextPatient;
   }
 
   function updateQueueStatus(token, status) {
     const item = state.queue.find(q => q.token === token);
-    if (!item) return { ok: false, error: 'Queue entry not found.' };
-
-    const canonicalStatus = status === 'Serving' ? 'Called' : status;
-
-    // Prevent creating a second active consultation for the SAME doctor (different doctors remain independent!)
-    if (canonicalStatus === 'Called' || canonicalStatus === 'In Consultation') {
-      const activeForDoctor = getDoctorActiveConsultation(item.doctorId, token);
-      if (activeForDoctor) {
-        return {
-          ok: false,
-          blocked: true,
-          error: `${item.doctorName} already has an active consultation (${activeForDoctor.token} — ${activeForDoctor.patientName}, Status: ${activeForDoctor.status}). Complete that consultation before calling another patient for the same doctor.`
-        };
+    if (item) {
+      if (status === 'Serving') {
+        state.queue.forEach(q => {
+          if (q.status === 'Serving' && q.token !== token) {
+            q.status = 'In Progress';
+          }
+        });
       }
+      item.status = status;
+      const wlk = state.walkins.find(w => w.token === token);
+      if (wlk) {
+        wlk.status = status;
+      }
+      addAuditLog('Queue Management', 'Update Queue Status', `Token ${token}`, `Status: ${status}`);
+      save();
     }
-
-    item.status = canonicalStatus;
-    if (canonicalStatus === 'Called') {
-      item.calledAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } else if (canonicalStatus === 'In Consultation') {
-      item.consultationStartedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } else if (canonicalStatus === 'Completed' || canonicalStatus === 'No Show') {
-      item.completedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      if (!Array.isArray(state.queueHistory)) state.queueHistory = [];
-      state.queueHistory.unshift({
-        id: 'QH-' + Math.floor(1000 + Math.random() * 9000),
-        token: item.token,
-        patientId: item.patientId,
-        patientName: item.patientName,
-        mrn: item.mrn || 'MRN-RECORD',
-        department: item.department,
-        doctorId: item.doctorId,
-        doctorName: item.doctorName,
-        date: new Date().toISOString().split('T')[0],
-        arrivalTime: item.arrivalTime || '08:30 AM',
-        consultationTime: item.consultationStartedAt || item.calledAt || 'N/A',
-        checkoutTime: item.completedAt,
-        waitingDuration: item.waitingDuration || '10 mins',
-        priority: item.priority || 'Normal',
-        status: canonicalStatus,
-        finalStatus: canonicalStatus,
-        facilityId: state.activeFacilityId
-      });
-    }
-
-    const wlk = state.walkins.find(w => w.token === token);
-    if (wlk) wlk.status = canonicalStatus;
-
-    addAuditLog('Queue Management', 'Update Queue Status', `Token ${token} (${item.patientName})`, `Status → ${canonicalStatus}`);
-    save();
-    return { ok: true, item };
   }
 
   function transferQueue(token, newDepartment, doctorId, reason, priority) {
     const item = state.queue.find(q => q.token === token);
-    if (!item) return { ok: false, error: 'Queue entry not found.' };
-    if (!['Waiting', 'Called'].includes(item.status)) {
-      return { ok: false, error: `Only Waiting or Called patients can be transferred (current status: ${item.status}).` };
+    if (item) {
+      const oldDept = item.department;
+      item.previousDepartment = oldDept;
+      item.department = newDepartment;
+      if (doctorId) {
+        const doc = state.doctors.find(d => d.id === doctorId);
+        if (doc) {
+          item.doctorId = doc.id;
+          item.doctorName = doc.name;
+        }
+      }
+      if (priority) {
+        item.priority = priority;
+      }
+      item.transferReason = reason || 'Departmental Transfer';
+      item.transferredAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      item.status = 'Waiting';
+
+      // Sync to walkins if this was a walkin
+      const wlk = state.walkins.find(w => w.token === token);
+      if (wlk) {
+        wlk.department = newDepartment;
+        if (doctorId && item.doctorName) {
+          wlk.doctorId = doctorId;
+          wlk.doctorName = item.doctorName;
+        }
+        if (priority) wlk.priority = priority;
+        wlk.status = 'Waiting';
+      }
+
+      // Save to queue history
+      if (!state.queueHistory) state.queueHistory = [];
+      state.queueHistory.unshift({
+        token: item.token,
+        patientName: item.patientName,
+        mrn: item.mrn || 'MRN-RECORD',
+        fromDepartment: oldDept,
+        toDepartment: newDepartment,
+        reason: reason || 'Queue Transfer',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        facilityId: state.activeFacilityId
+      });
+
+      addAuditLog('Queue Management', 'Transfer Queue', `Token ${token} (${item.patientName})`, `Transferred from ${oldDept} to ${newDepartment}. Reason: ${item.transferReason}`);
+      save();
+      return true;
     }
-
-    const oldDept = item.department;
-    const oldDoctorName = item.doctorName;
-    const oldDoctorId = item.doctorId;
-
-    const doc = doctorId ? state.doctors.find(d => d.id === doctorId) : suggestAvailableDoctor(newDepartment);
-    if (!doc) return { ok: false, error: 'Please select a valid available destination doctor.' };
-    if (doc.id === oldDoctorId && (!newDepartment || newDepartment === oldDept)) {
-      return { ok: false, error: 'Please select a different destination doctor.' };
-    }
-
-    const targetDept = newDepartment || doc.department;
-    const normalizedPrio = priority === 'Routine' ? 'Normal' : (priority || item.priority);
-    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    // Preserve transfer history in queueHistory without creating duplicate active queue entries
-    if (!Array.isArray(state.queueHistory)) state.queueHistory = [];
-    state.queueHistory.unshift({
-      id: 'QH-TRF-' + Math.floor(1000 + Math.random() * 9000),
-      token: item.token,
-      patientId: item.patientId,
-      patientName: item.patientName,
-      mrn: item.mrn || 'MRN-RECORD',
-      department: `${oldDept} → ${targetDept}`,
-      doctorId: oldDoctorId,
-      doctorName: `${oldDoctorName} → ${doc.name}`,
-      date: new Date().toISOString().split('T')[0],
-      arrivalTime: item.arrivalTime || nowTime,
-      consultationTime: 'Transferred',
-      checkoutTime: nowTime,
-      waitingDuration: item.waitingDuration || '0 mins',
-      priority: normalizedPrio,
-      status: 'Transferred',
-      finalStatus: `Transferred to ${doc.name}`,
-      reason: reason || 'Doctor Queue Transfer',
-      facilityId: state.activeFacilityId
-    });
-
-    // Update existing queue entry in place (preserves original visit & token, zero duplicates!)
-    item.previousDoctor = oldDoctorName;
-    item.previousDepartment = oldDept;
-    item.doctorId = doc.id;
-    item.doctorName = doc.name;
-    item.room = doc.room || item.room;
-    item.department = targetDept;
-    item.priority = normalizedPrio;
-    item.transferReason = reason || 'Doctor Queue Transfer';
-    item.transferredAt = nowTime;
-    item.wasTransferred = true;
-    item.status = 'Waiting';
-
-    const wlk = state.walkins.find(w => w.token === token);
-    if (wlk) {
-      wlk.department = targetDept;
-      wlk.doctorId = doc.id;
-      wlk.doctorName = doc.name;
-      wlk.priority = normalizedPrio;
-      wlk.status = 'Waiting';
-    }
-
-    addAuditLog('Queue Management', 'Transfer to Another Doctor', `Token ${token} (${item.patientName})`, `${oldDoctorName} (${oldDept}) → ${doc.name} (${targetDept}). Reason: ${item.transferReason}`);
-    save();
-    return { ok: true, item };
+    return false;
   }
 
-  // Check-in / Check-out (Strictly separate from Inpatient Discharge!)
+  // Check-in / Check-out
   function completeCheckin(appointmentId) {
     const appt = state.appointments.find(a => a.id === appointmentId);
     if (appt) {
-      const now = new Date();
       appt.status = 'Checked-in';
-      appt.checkinDate = now.toISOString().split('T')[0];
-      appt.checkinTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const doctor = state.doctors.find(d => d.id === appt.doctorId);
+      const patient = state.patients.find(p => p.id === appt.patientId);
 
-      // Ensure single queue entry exists (no duplicates)
-      const existingQueue = state.queue.find(q =>
-        q.patientId === appt.patientId &&
-        q.doctorId === appt.doctorId &&
-        ['Waiting', 'Called', 'In Consultation'].includes(q.status)
-      );
+      // Also ensure queue representation exists
+      const existingQueue = state.queue.find(q => q.patientId === appt.patientId && q.status === 'Waiting');
       if (!existingQueue) {
-        const token = generateNextQueueToken();
+        const token = 'Q-' + Math.floor(110 + state.queue.length);
         state.queue.push({
           token,
           patientId: appt.patientId,
           patientName: appt.patientName,
-          mrn: appt.mrn || 'MRN-RECORD',
           department: appt.department,
           doctorId: appt.doctorId,
           doctorName: appt.doctorName,
-          room: doctor ? (doctor.room || 'Consulting Room 1') : 'Consulting Room 1',
-          arrivalTime: appt.checkinTime,
+          arrivalTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           waitingDuration: '0 mins',
-          priority: 'Normal',
+          priority: 'Routine',
           status: 'Waiting',
           facilityId: state.activeFacilityId
         });
       }
 
-      addAuditLog('Check-in / Check-out', 'Complete Outpatient Check-in', `${appt.id} (${appt.patientName})`, `Arrived ${appt.checkinDate} ${appt.checkinTime}`);
+      addAuditLog('Check-in / Check-out', 'Complete Patient Check-in', `${appt.id} (${appt.patientName})`, 'Checked-in (Visit Slip Issued)');
       save();
+      if (window.MedoraBridge) {
+        window.MedoraBridge.upsert('appointments', appt, 'reception');
+        window.MedoraBridge.updateStatus('appointments', appt.id, 'Checked-in', { sourcePortal: 'reception', by: state.receptionist?.name || 'Reception', note: 'Patient checked in at front desk' });
+        window.MedoraBridge.notify({ title: `Patient Checked In: ${appt.patientName}`, targetPortal: 'doctor', patientId: appt.patientId, recordId: appt.id, sourcePortal: 'reception' });
+      }
       return true;
     }
     return false;
@@ -2171,672 +1248,117 @@ window.MedoraStore = (function() {
   function completeCheckout(appointmentId) {
     const appt = state.appointments.find(a => a.id === appointmentId);
     if (appt) {
-      const now = new Date();
       appt.status = 'Completed Visit';
-      appt.checkoutDate = now.toISOString().split('T')[0];
-      appt.checkoutTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      // Mark matching outpatient queue item completed (NEVER touches inpatient admissions!)
-      const qItem = state.queue.find(q => q.patientId === appt.patientId && !['Completed', 'No Show'].includes(q.status));
+      // Mark matching queue item completed
+      const qItem = state.queue.find(q => q.patientId === appt.patientId && q.status !== 'Completed');
       if (qItem) {
         qItem.status = 'Completed';
       }
 
-      if (!Array.isArray(state.queueHistory)) state.queueHistory = [];
-      state.queueHistory.unshift({
+      // Add to queueHistory
+      if (!state.queueHistory) state.queueHistory = [];
+      const historyItem = {
         id: 'QH-' + Math.floor(1000 + Math.random() * 9000),
-        token: qItem ? qItem.token : appt.id,
+        token: qItem ? qItem.token : ('Q-' + Math.floor(100 + Math.random() * 900)),
         patientId: appt.patientId,
         patientName: appt.patientName,
         mrn: appt.mrn || 'MRN-RECORD',
         department: appt.department,
         doctorId: appt.doctorId,
         doctorName: appt.doctorName,
-        date: appt.checkoutDate,
-        arrivalTime: appt.checkinTime || (qItem ? qItem.arrivalTime : '08:30 AM'),
+        date: new Date().toISOString().split('T')[0],
+        arrivalTime: qItem ? qItem.arrivalTime : '08:30 AM',
         consultationTime: appt.time,
-        checkoutTime: appt.checkoutTime,
-        waitingDuration: qItem ? qItem.waitingDuration : '15 mins',
-        totalDuration: '45 mins',
-        priority: qItem ? qItem.priority : 'Normal',
+        checkoutTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        waitingDuration: qItem ? qItem.waitingDuration : '20 mins',
+        totalDuration: '55 mins',
+        priority: qItem ? qItem.priority : 'Routine',
         status: 'Completed Visit',
-        finalStatus: 'Outpatient Check-out Completed',
+        finalStatus: 'Completed Consultation',
         billingStatus: 'Cleared',
         facilityId: appt.facilityId || state.activeFacilityId
-      });
+      };
+      state.queueHistory.unshift(historyItem);
 
-      addAuditLog('Check-in / Check-out', 'Complete Outpatient Check-out', `${appt.id} (${appt.patientName})`, `Checked out ${appt.checkoutDate} ${appt.checkoutTime} (Outpatient only — inpatient status unchanged)`);
+      addAuditLog('Check-in / Check-out', 'Complete Visit Check-out', `${appt.id} (${appt.patientName})`, 'Administrative Checkout Completed');
       save();
       return true;
     }
     return false;
   }
 
-  // --- ADMISSION, BED AVAILABILITY, TRANSFER & DISCHARGE MANAGEMENT ---
-  function getFacilityPricingCatalog() {
-    const fallback = (window.MedoraData && window.MedoraData.facilityPricingCatalog) || {
-      currency: 'GHS',
-      outpatientServices: [],
-      inpatientServices: [],
-      bedRates: { 'General Ward': 180, 'Semi-Private Rooms': 320, 'Private Rooms': 550, 'Emergency / Observation': 280 },
-      configuredPaymentMethods: ['Cash', 'Mobile Money', 'Card Terminal', 'Bank Transfer']
-    };
-    return JSON.parse(JSON.stringify(state.facilityPricingCatalog || fallback));
-  }
-
-  function updateBedStatus(wardName, bedNumber, newStatus) {
-    const allowed = ['Available', 'Occupied', 'Reserved', 'Cleaning', 'Maintenance'];
-    if (!allowed.includes(newStatus)) return false;
-    const ward = (state.wardsData || []).find(w => w.wardName === wardName || w.name === wardName);
-    if (!ward) return false;
-    const bedObj = (ward.beds || []).find(b => b.bed === bedNumber);
-    if (!bedObj) return false;
-    if (bedObj.status === 'Occupied' && newStatus !== 'Occupied') {
-      throw new Error(`Bed ${bedNumber} is currently occupied by ${bedObj.patientName || 'an admitted patient'}. Transfer or discharge the patient first.`);
-    }
-    bedObj.status = newStatus;
-    if (newStatus !== 'Occupied') {
-      bedObj.patientId = null;
-      bedObj.patientName = '';
-      bedObj.admissionId = null;
-    }
-    normalizeWards(state.wardsData);
-    addAuditLog('Admissions & Beds', 'Update Bed Status', `${ward.wardName} — ${bedNumber}`, `Status → ${newStatus}`);
-    save();
-    return true;
-  }
-
-  function calculateAdmissionBill(admissionId) {
-    const adm = (state.admissions || []).find(a => a.id === admissionId);
-    if (!adm) return null;
-
-    const pricing = getFacilityPricingCatalog();
-    const patient = (state.patients || []).find(p => p.id === adm.patientId) || {};
-    const bedPeriods = Array.isArray(adm.bedOccupancyHistory) && adm.bedOccupancyHistory.length
-      ? adm.bedOccupancyHistory
-      : [{
-          ward: adm.ward,
-          category: adm.wardCategory || 'General Ward',
-          bed: adm.bed,
-          dailyRate: (pricing.bedRates && pricing.bedRates[adm.wardCategory]) || 180.00,
-          startDate: (adm.admissionDate || '').split(' ')[0] || new Date().toISOString().split('T')[0],
-          endDate: adm.dischargeDate ? adm.dischargeDate.split(' ')[0] : null,
-          billableDays: 1,
-          active: adm.status !== 'Discharged'
-        }];
-
-    let bedChargesTotal = 0;
-    const bedLineItems = bedPeriods.map(p => {
-      const days = Math.max(1, parseInt(p.billableDays, 10) || 1);
-      const rate = parseFloat(p.dailyRate) || (pricing.bedRates && pricing.bedRates[p.category]) || 180.00;
-      const amount = days * rate;
-      bedChargesTotal += amount;
-      return {
-        category: 'Bed & Room',
-        description: `${p.category || p.ward} (${p.bed}) — ${p.startDate}${p.endDate ? ' to ' + p.endDate : ' (Active)'}`,
-        qty: `${days} day${days === 1 ? '' : 's'}`,
-        unitPrice: rate,
-        amount
-      };
-    });
-
-    // Deduplicate recorded services by serviceRecordId to prevent double billing
-    // Distinguish Ordered / Cancelled (non-billable) vs Completed / Billable services
-    const seenIds = new Set();
-    const serviceLineItems = [];
-    const nonBillableServices = [];
-    let servicesTotal = 0;
-    let consultationChargesTotal = 0;
-    let diagnosticChargesTotal = 0;
-    let procedureChargesTotal = 0;
-    let otherChargesTotal = 0;
-
-    (adm.recordedServices || []).forEach(s => {
-      const key = s.serviceRecordId || `${s.category}|${s.description}|${s.date}`;
-      if (seenIds.has(key)) return;
-      seenIds.add(key);
-      const qty = Math.max(1, parseInt(s.qty, 10) || 1);
-      const unitPrice = parseFloat(s.unitPrice) || 0;
-      const status = s.serviceStatus || 'Completed';
-      const isBillable = status === 'Completed' || status === 'Billable';
-      const amount = isBillable ? (qty * unitPrice) : 0;
-
-      const entry = {
-        serviceRecordId: key,
-        patientId: s.patientId || adm.patientId,
-        admissionId: s.admissionId || adm.id,
-        code: s.code || '',
-        category: s.category || 'Inpatient Service',
-        description: s.description,
-        qty: String(qty),
-        unitPrice,
-        amount,
-        date: s.date || '',
-        serviceDateTime: s.serviceDateTime || s.date || '',
-        serviceStatus: status,
-        isBillable
-      };
-
-      if (!isBillable) {
-        nonBillableServices.push(entry);
-        return;
-      }
-
-      servicesTotal += amount;
-      const catLow = (entry.category || '').toLowerCase();
-      if (catLow.includes('consult')) consultationChargesTotal += amount;
-      else if (catLow.includes('lab') || catLow.includes('radiol') || catLow.includes('diag')) diagnosticChargesTotal += amount;
-      else if (catLow.includes('proc') || catLow.includes('surg')) procedureChargesTotal += amount;
-      else otherChargesTotal += amount;
-
-      serviceLineItems.push(entry);
-    });
-
-    const totalCharges = bedChargesTotal + servicesTotal;
-    const linkedInv = (state.invoices || []).find(i => i.admissionId === adm.id || i.id === adm.linkedInvoiceId);
-    const paymentsRecorded = linkedInv ? (parseFloat(linkedInv.paidAmount) || 0) : (parseFloat(adm.depositPaid) || 0);
-    const outstandingBalance = Math.max(0, totalCharges - paymentsRecorded);
-    const paymentStatus = outstandingBalance <= 0.009 ? 'Paid' : (paymentsRecorded > 0 ? 'Partially Paid' : 'Unpaid');
-    const activePeriod = bedPeriods.find(p => p.active) || bedPeriods[bedPeriods.length - 1];
-    const currentDailyBedRate = activePeriod ? (parseFloat(activePeriod.dailyRate) || 180.00) : ((pricing.bedRates && pricing.bedRates[adm.wardCategory]) || 180.00);
-
-    return {
-      admissionId: adm.id,
-      invoiceId: linkedInv ? linkedInv.id : (adm.linkedInvoiceId || `INV-DIS-${adm.id.replace('ADM-', '')}`),
-      isFinalized: !!(linkedInv && linkedInv.isDischargeBill),
-      patientId: adm.patientId,
-      patientName: adm.patientName,
-      medoraId: patient.medoraId || adm.medoraId || null,
-      hospitalPatientId: patient.hospitalPatientId || adm.hospitalPatientId || adm.mrn || patient.mrn || adm.patientId,
-      mrn: adm.mrn || patient.mrn || adm.patientId,
-      assignedDoctor: adm.doctorName,
-      ward: adm.ward,
-      room: adm.room || 'Room 1',
-      bed: adm.bed,
-      currentDailyBedRate,
-      admissionStatus: adm.status,
-      dischargeStatus: getCanonicalDischargeStatus(adm),
-      admissionDate: adm.admissionDate,
-      dischargeDate: adm.actualDischargeDate || adm.dischargeDate || adm.proposedDischargeDate || 'Inpatient (Active)',
-      totalStayDays: bedPeriods.reduce((s, p) => s + (Math.max(1, parseInt(p.billableDays, 10) || 1)), 0),
-      bedPeriods,
-      bedLineItems,
-      serviceLineItems,
-      nonBillableServices,
-      allRecordedServices: [...serviceLineItems, ...nonBillableServices],
-      allLineItems: [...bedLineItems, ...serviceLineItems],
-      bedChargesTotal,
-      consultationChargesTotal,
-      diagnosticChargesTotal,
-      procedureChargesTotal,
-      otherChargesTotal,
-      servicesTotal,
-      totalCharges,
-      paymentsRecorded,
-      outstandingBalance,
-      paymentStatus,
-      policyNote: pricing.billingPolicyNote
-    };
-  }
-
-  function syncAdmissionInvoice(admissionId, isDischargeBill = false) {
-    const adm = (state.admissions || []).find(a => a.id === admissionId);
-    if (!adm) return null;
-    const calc = calculateAdmissionBill(admissionId);
-    if (!calc) return null;
-
-    let inv = (state.invoices || []).find(i => i.admissionId === admissionId || i.id === adm.linkedInvoiceId);
-    const todayStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    if (inv) {
-      inv.totalAmount = calc.totalCharges;
-      inv.paidAmount = calc.paymentsRecorded;
-      inv.outstandingAmount = calc.outstandingBalance;
-      inv.status = calc.paymentStatus;
-      inv.isDischargeBill = inv.isDischargeBill || isDischargeBill;
-      inv.billingType = inv.isDischargeBill
-        ? `Consolidated Final Discharge Bill (${adm.id})`
-        : `Inpatient Charges (${adm.id} — ${adm.ward})`;
-      inv.lineItems = calc.allLineItems;
-    } else {
-      inv = {
-        id: 'INV-2026-' + Math.floor(200 + Math.random() * 790),
-        facilityId: state.activeFacilityId,
-        billingCategory: 'Inpatient',
-        admissionId: adm.id,
-        isDischargeBill,
-        patientId: adm.patientId,
-        patientName: adm.patientName,
-        mrn: calc.mrn,
-        medoraId: calc.medoraId,
-        billingType: isDischargeBill ? `Consolidated Final Discharge Bill (${adm.id})` : `Inpatient Admission Charges (${adm.id})`,
-        dateIssued: `${todayStr} ${timeStr}`,
-        invoiceDate: `${todayStr} ${timeStr}`,
-        date: todayStr,
-        paymentDate: calc.paymentsRecorded > 0 ? todayStr : 'Pending',
-        paymentReference: calc.paymentsRecorded > 0 ? `PAY-${Date.now().toString().slice(-5)}` : 'Pending',
-        totalAmount: calc.totalCharges,
-        paidAmount: calc.paymentsRecorded,
-        outstandingAmount: calc.outstandingBalance,
-        status: calc.paymentStatus,
-        paymentMethod: calc.paymentsRecorded > 0 ? 'Cash' : 'Pending Collection',
-        recordedBy: `${state.receptionist.name} (${state.receptionist.staffId})`,
-        cashier: `${state.receptionist.name} (${state.receptionist.staffId})`,
-        lineItems: calc.allLineItems
-      };
-      state.invoices.unshift(inv);
-      adm.linkedInvoiceId = inv.id;
-    }
-    return inv;
-  }
-
-  function addInpatientServiceCharge(admissionId, serviceCode, qty = 1, serviceStatus = 'Completed') {
-    const adm = (state.admissions || []).find(a => a.id === admissionId);
-    if (!adm) throw new Error('Admission record not found.');
-    const pricing = getFacilityPricingCatalog();
-    const srv = (pricing.inpatientServices || []).find(s => s.code === serviceCode);
-    if (!srv) throw new Error('Selected service not found in administrator pricing catalog.');
-
-    const todayStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    if (!Array.isArray(adm.recordedServices)) adm.recordedServices = [];
-
-    // Prevent duplicate billing of identical active/completed service record on the same day
-    const duplicateSameDay = adm.recordedServices.find(s => s.code === serviceCode && s.date === todayStr && s.serviceStatus !== 'Cancelled');
-    if (duplicateSameDay) {
-      throw new Error(`"${srv.description}" is already recorded on ${todayStr} for ${adm.id}. Duplicate billing is prevented.`);
-    }
-
-    const validStatuses = ['Ordered', 'Completed', 'Cancelled', 'Billable'];
-    const cleanStatus = validStatuses.includes(serviceStatus) ? serviceStatus : 'Completed';
-    const cleanQty = Math.max(1, parseInt(qty, 10) || 1);
-
-    const record = {
-      serviceRecordId: `SRV-${adm.id}-${Date.now().toString().slice(-4)}`,
-      patientId: adm.patientId,
-      admissionId: adm.id,
-      code: srv.code,
-      category: srv.category,
-      description: srv.description,
-      qty: cleanQty,
-      unitPrice: srv.unitPrice, // Strictly from read-only admin catalog
-      amount: (cleanStatus === 'Completed' || cleanStatus === 'Billable') ? (cleanQty * srv.unitPrice) : 0,
-      date: todayStr,
-      serviceDateTime: `${todayStr} ${timeStr}`,
-      serviceStatus: cleanStatus
-    };
-    adm.recordedServices.push(record);
-    const existingInv = (state.invoices || []).find(i => i.admissionId === admissionId || i.id === adm.linkedInvoiceId);
-    syncAdmissionInvoice(admissionId, !!(existingInv && existingInv.isDischargeBill));
-    addAuditLog('Inpatient Billing', 'Record Inpatient Service', `${adm.id} — ${srv.description} [${cleanStatus}]`, `Unit GHS ${srv.unitPrice.toFixed(2)} × ${cleanQty}`);
-    save();
-    return record;
-  }
-
-  function updateInpatientServiceStatus(admissionId, serviceRecordId, newStatus) {
-    const adm = (state.admissions || []).find(a => a.id === admissionId);
-    if (!adm || !Array.isArray(adm.recordedServices)) throw new Error('Admission or service record not found.');
-    const rec = adm.recordedServices.find(s => s.serviceRecordId === serviceRecordId);
-    if (!rec) throw new Error('Service record not found.');
-    const validStatuses = ['Ordered', 'Completed', 'Cancelled', 'Billable'];
-    if (!validStatuses.includes(newStatus)) throw new Error('Invalid service status.');
-    rec.serviceStatus = newStatus;
-    rec.amount = (newStatus === 'Completed' || newStatus === 'Billable') ? ((parseInt(rec.qty, 10) || 1) * (parseFloat(rec.unitPrice) || 0)) : 0;
-    const existingInv = (state.invoices || []).find(i => i.admissionId === admissionId || i.id === adm.linkedInvoiceId);
-    syncAdmissionInvoice(admissionId, !!(existingInv && existingInv.isDischargeBill));
-    addAuditLog('Inpatient Billing', 'Update Service Billing Status', `${adm.id} — ${rec.serviceRecordId}`, `Status -> ${newStatus}`);
-    save();
-    return rec;
-  }
-
-  function generateFinalDischargeBill(admissionId) {
-    const adm = (state.admissions || []).find(a => a.id === admissionId);
-    if (!adm) throw new Error('Admission record not found.');
-    if (!adm.clinicalDischargeAuthorized) {
-      throw new Error('Cannot generate final discharge bill: clinical discharge approval from the attending doctor is required first.');
-    }
-    const existingInv = (state.invoices || []).find(i => (i.admissionId === admissionId || i.id === adm.linkedInvoiceId) && i.isDischargeBill);
-    if (existingInv) {
-      const synced = syncAdmissionInvoice(admissionId, true);
-      save();
-      return { existing: true, invoice: synced, bill: calculateAdmissionBill(admissionId) };
-    }
-    const inv = syncAdmissionInvoice(admissionId, true);
-    addAuditLog('Inpatient Billing', 'Generate Final Discharge Bill', `${inv.id} (${adm.id} — ${adm.patientName})`, `Consolidated Total: GHS ${inv.totalAmount.toFixed(2)}`);
-    save();
-    return { existing: false, invoice: inv, bill: calculateAdmissionBill(admissionId) };
-  }
-
+  // Admission & Bed Management
   function createAdmissionRequest(admData) {
     const newAdmId = 'ADM-2026-' + Math.floor(100 + Math.random() * 900);
-    const pricing = getFacilityPricingCatalog();
-    const todayStr = new Date().toISOString().split('T')[0];
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const admissionDateStr = (admData.admissionDateTime || '').trim() || `${todayStr} ${timeStr}`;
+    const newAdm = {
+      id: newAdmId,
+      patientId: admData.patientId,
+      patientName: admData.patientName,
+      admissionDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      type: admData.type || 'Routine Inpatient Request',
+      ward: admData.ward,
+      room: admData.room,
+      bed: admData.bed,
+      guardian: admData.guardian || 'Verified Primary Contact',
+      careProgram: admData.careProgram || 'None',
+      emergencyContactVerified: admData.emergencyContactVerified !== false,
+      status: 'Active',
+      facilityId: state.activeFacilityId,
+      dischargeCoordination: 'Under Active Admission'
+    };
 
-    // Verify bed is strictly Available (prevents double allocation!)
-    let matchedWard = null;
-    let matchedBed = null;
-    (state.wardsData || []).forEach(w => {
-      if (w.wardName === admData.ward || w.name === admData.ward) {
-        const b = (w.beds || []).find(x => x.bed === admData.bed);
-        if (b) {
-          matchedWard = w;
-          matchedBed = b;
+    // Mark bed occupied in wardsData
+    state.wardsData.forEach(w => {
+      if (w.wardName === admData.ward) {
+        const targetBed = w.beds.find(b => b.bed === admData.bed);
+        if (targetBed) {
+          if (targetBed.status === 'Occupied') {
+            throw new Error(`Selected bed ${admData.bed} is already occupied. Please select an available bed.`);
+          }
+          targetBed.status = 'Occupied';
+          targetBed.patientName = admData.patientName;
         }
       }
     });
 
-    if (!matchedBed) {
-      throw new Error(`Selected bed ${admData.bed} could not be located in ${admData.ward}.`);
-    }
-    if (matchedBed.status !== 'Available') {
-      throw new Error(`Bed ${admData.bed} is currently ${matchedBed.status} and cannot be allocated. Please select an Available bed.`);
-    }
-
-    const patient = (state.patients || []).find(p => p.id === admData.patientId) || {};
-    const wardCategory = matchedBed.category || (matchedWard && matchedWard.category) || 'General Ward';
-    const dailyRate = parseFloat(matchedBed.dailyRate) || (pricing.bedRates && pricing.bedRates[wardCategory]) || 180.00;
-    const isEmer = (admData.type || '').toLowerCase().includes('emergency');
-
-    const newAdm = {
-      id: newAdmId,
-      admissionRequestId: admData.admissionRequestId || null,
-      sourceAppointmentId: admData.sourceAppointmentId || null,
-      sourceEncounterId: admData.sourceEncounterId || null,
-      clinicalReason: (admData.clinicalReason || '').trim() || '',
-      patientId: admData.patientId,
-      patientName: admData.patientName,
-      mrn: patient.mrn || admData.mrn || admData.patientId,
-      hospitalPatientId: patient.hospitalPatientId || patient.mrn || admData.mrn || admData.patientId,
-      medoraId: patient.medoraId || admData.medoraId || null,
-      isTemporary: !!patient.isTemporary || !!admData.isTemporary,
-      tempPatientId: patient.tempPatientId || null,
-      admissionDate: admissionDateStr,
-      type: isEmer ? 'Emergency' : 'Planned',
-      admissionCategory: isEmer ? 'Emergency' : 'Planned',
-      doctorId: admData.doctorId || 'DOC-101',
-      doctorName: admData.doctorName || 'Attending Physician',
-      department: admData.department || 'General Medicine',
-      ward: matchedWard.wardName || admData.ward,
-      wardCategory,
-      room: matchedBed.room || admData.room || 'Room 1',
-      bed: matchedBed.bed,
-      expectedDuration: admData.expectedDuration || '2–3 Days',
-      guardian: (admData.guardian || '').trim() || (isEmer ? 'Not Available (Emergency Intake)' : 'On File'),
-      careProgram: admData.careProgram || 'None',
-      emergencyContactVerified: !!admData.emergencyContactVerified,
-      notes: (admData.notes || '').trim(),
-      status: 'Admitted',
-      dischargeStatus: 'Pending Doctor Approval',
-      clinicalDischargeAuthorized: false,
-      dischargeCoordination: 'Active inpatient stay (Pending Doctor Approval for discharge)',
-      bedOccupancyHistory: [
-        {
-          ward: matchedWard.wardName || admData.ward,
-          category: wardCategory,
-          bed: matchedBed.bed,
-          dailyRate,
-          startDate: admissionDateStr.split(' ')[0] || todayStr,
-          endDate: null,
-          billableDays: 1,
-          active: true
-        }
-      ],
-      transferHistory: [],
-      recordedServices: (isEmer && !admData.sourceAppointmentId && !admData.sourceEncounterId) ? [
-        { serviceRecordId: `SRV-${newAdmId}-1`, patientId: admData.patientId, admissionId: newAdmId, code: 'OPD-EMR-01', category: 'Consultation', description: 'Emergency Admission Assessment', qty: 1, unitPrice: 180.00, amount: 180.00, date: todayStr, serviceDateTime: `${todayStr} ${timeStr}`, serviceStatus: 'Completed' }
-      ] : [],
-      depositPaid: 0.00,
-      facilityId: state.activeFacilityId
-    };
-
-    // Mark bed occupied
-    matchedBed.status = 'Occupied';
-    matchedBed.patientId = newAdm.patientId;
-    matchedBed.patientName = newAdm.isTemporary ? `${newAdm.patientName} (${newAdm.mrn})` : newAdm.patientName;
-    matchedBed.admissionId = newAdm.id;
-    normalizeWards(state.wardsData);
-
     state.admissions.unshift(newAdm);
-    syncAdmissionInvoice(newAdm.id, false);
-
-    addAuditLog('Admissions & Beds', 'Create Admission & Allocate Bed', `${newAdm.id} (${newAdm.patientName})`, `${newAdm.type} · ${newAdm.ward} / ${newAdm.bed} (GHS ${dailyRate.toFixed(2)}/day)`);
+    addAuditLog('Admissions', 'Create Admission', `${newAdm.id} (${newAdm.patientName})`, `Assigned to ${admData.ward} — ${admData.bed}`);
     save();
     return newAdm;
   }
 
-  function processAdmissionRequest(requestId, admData) {
-    const req = (state.admissionRequests || []).find(r => r.id === requestId);
-    if (!req) throw new Error('Doctor admission request not found.');
-    if (req.status !== 'Pending') {
-      throw new Error(`Admission request ${requestId} has already been processed (Status: ${req.status}).`);
-    }
+  function transferBed(admissionId, newWard, newRoom, newBed) {
+    const adm = state.admissions.find(a => a.id === admissionId);
+    if (!adm) return false;
 
-    const newAdm = createAdmissionRequest({
-      ...admData,
-      admissionRequestId: req.id,
-      sourceAppointmentId: req.sourceAppointmentId || null,
-      sourceEncounterId: req.sourceEncounterId || null,
-      clinicalReason: req.clinicalReason,
-      patientId: req.patientId,
-      patientName: req.patientName,
-      mrn: req.mrn,
-      medoraId: req.medoraId,
-      doctorId: admData.doctorId || req.requestingDoctorId,
-      doctorName: admData.doctorName || req.requestingDoctorName,
-      department: admData.department || req.department,
-      type: admData.type || req.admissionType,
-      expectedDuration: admData.expectedDuration || req.expectedDuration
+    // Release old bed
+    state.wardsData.forEach(w => {
+      const b = w.beds.find(b => b.bed === adm.bed);
+      if (b) {
+        b.status = 'Available';
+        delete b.patientName;
+      }
     });
 
-    req.status = 'Admitted';
-    req.linkedAdmissionId = newAdm.id;
-    req.processedAt = formatCurrentTimestamp();
-    req.processedBy = `${state.receptionist.name} (${state.receptionist.staffId})`;
-    req.assignedWard = newAdm.ward;
-    req.assignedRoom = newAdm.room;
-    req.assignedBed = newAdm.bed;
-
-    addAuditLog('Admissions & Beds', 'Process Doctor Admission Request', `${req.id} → ${newAdm.id} (${req.patientName})`, `Bed ${newAdm.bed} in ${newAdm.ward} assigned; preserved original doctor request`);
-    save();
-    return { request: req, admission: newAdm };
-  }
-
-  function processTransferRequest(transferReqId, newWard, newRoom, newBed, transferDateTime = '', notes = '') {
-    const req = (state.transferRequests || []).find(r => r.id === transferReqId);
-    if (!req) throw new Error('Doctor transfer request not found.');
-    if (req.status !== 'Pending') {
-      throw new Error(`Transfer request ${transferReqId} is already ${req.status}. Duplicate transfer prevented.`);
-    }
-
-    const reasonText = notes ? `${req.transferReason} — ${notes}` : req.transferReason;
-    transferBed(req.admissionId, newWard, newRoom, newBed, reasonText, transferDateTime);
-
-    const adm = (state.admissions || []).find(a => a.id === req.admissionId);
-    if (adm && Array.isArray(adm.transferHistory) && adm.transferHistory.length) {
-      adm.transferHistory[0].transferRequestId = req.id;
-      adm.transferHistory[0].requestedByDoctor = req.requestingDoctorName;
-    }
-
-    req.status = 'Completed';
-    req.completedAt = (transferDateTime || '').trim() || formatCurrentTimestamp();
-    req.completedBy = `${state.receptionist.name} (${state.receptionist.staffId})`;
-    req.destinationWard = newWard;
-    req.destinationRoom = newRoom;
-    req.destinationBed = newBed;
-
-    addAuditLog('Admissions & Beds', 'Process Doctor Transfer Request', `${req.id} (${req.admissionId} · ${req.patientName})`, `Transferred to ${newWard} / ${newBed}; Request Completed`);
-    save();
-    return { request: req, admission: adm };
-  }
-
-  function beginAdministrativeDischarge(admissionId) {
-    const adm = (state.admissions || []).find(a => a.id === admissionId);
-    if (!adm) throw new Error('Admission record not found.');
-    const curStatus = getCanonicalDischargeStatus(adm);
-    if (curStatus === 'Pending Doctor Approval' || !adm.clinicalDischargeAuthorized) {
-      throw new Error('Cannot process discharge: doctor clinical discharge approval is required first. Receptionists cannot approve clinical discharge.');
-    }
-    if (curStatus === 'Discharged') {
-      return { admission: adm, invoice: syncAdmissionInvoice(admissionId, true) };
-    }
-    if (curStatus === 'Discharge Approved') {
-      adm.status = 'Administrative Processing';
-      adm.dischargeStatus = 'Administrative Processing';
-      adm.processingStartedAt = formatCurrentTimestamp();
-      adm.processingStartedBy = `${state.receptionist.name} (${state.receptionist.staffId})`;
-      adm.dischargeCoordination = `Administrative discharge processing started by ${adm.processingStartedBy}`;
-      addAuditLog('Admissions & Beds', 'Start Administrative Discharge Processing', `${adm.id} (${adm.patientName})`, 'Status → Administrative Processing');
-    }
-    const inv = syncAdmissionInvoice(admissionId, true);
-    save();
-    return { admission: adm, invoice: inv };
-  }
-
-  function transferBed(admissionId, newWard, newRoom, newBed, transferReason = '', transferDateTime = '') {
-    const adm = state.admissions.find(a => a.id === admissionId);
-    if (!adm) throw new Error('Admission record not found.');
-    if (adm.status === 'Discharged') throw new Error('Cannot transfer a discharged patient.');
-
-    // Validate destination bed is strictly Available (prevents double allocation!)
-    let destWard = null;
-    let destBed = null;
-    (state.wardsData || []).forEach(w => {
-      if (w.wardName === newWard || w.name === newWard) {
-        const b = (w.beds || []).find(x => x.bed === newBed);
+    // Occupy new bed
+    state.wardsData.forEach(w => {
+      if (w.wardName === newWard) {
+        const b = w.beds.find(b => b.bed === newBed);
         if (b) {
-          destWard = w;
-          destBed = b;
+          b.status = 'Occupied';
+          b.patientName = adm.patientName;
         }
       }
     });
 
-    if (!destBed) throw new Error(`Destination bed ${newBed} not found in ${newWard}.`);
-    if (destBed.status !== 'Available') {
-      throw new Error(`Destination bed ${newBed} is ${destBed.status}. Only Available beds can be allocated.`);
-    }
+    const oldLocation = `${adm.ward} / ${adm.bed}`;
+    adm.ward = newWard;
+    adm.room = newRoom;
+    adm.bed = newBed;
 
-    const oldWard = adm.ward;
-    const oldBed = adm.bed;
-    const todayStr = new Date().toISOString().split('T')[0];
-    const nowStamp = (transferDateTime || '').trim() || formatCurrentTimestamp();
-
-    // Update previous bed status to Cleaning (per hospital turnover process)
-    (state.wardsData || []).forEach(w => {
-      const b = (w.beds || []).find(x => x.bed === oldBed && (w.wardName === oldWard || w.name === oldWard));
-      if (b) {
-        b.status = 'Cleaning';
-        b.patientId = null;
-        b.patientName = '';
-        b.admissionId = null;
-        b.notes = `Vacated by transfer (${adm.id}) — awaiting housekeeping clearance`;
-      }
-    });
-
-    // Occupy destination bed
-    destBed.status = 'Occupied';
-    destBed.patientId = adm.patientId;
-    destBed.patientName = adm.isTemporary ? `${adm.patientName} (${adm.mrn})` : adm.patientName;
-    destBed.admissionId = adm.id;
-    normalizeWards(state.wardsData);
-
-    // Close previous bed occupancy period & open new period with destination bed's configured daily rate
-    const pricing = getFacilityPricingCatalog();
-    const newCategory = destBed.category || (destWard && destWard.category) || 'General Ward';
-    const newRate = parseFloat(destBed.dailyRate) || (pricing.bedRates && pricing.bedRates[newCategory]) || 180.00;
-
-    if (!Array.isArray(adm.bedOccupancyHistory)) adm.bedOccupancyHistory = [];
-    const activePeriod = adm.bedOccupancyHistory.find(p => p.active);
-    if (activePeriod) {
-      activePeriod.active = false;
-      activePeriod.endDate = nowStamp.split(' ')[0] || todayStr;
-      activePeriod.billableDays = Math.max(1, parseInt(activePeriod.billableDays, 10) || 1);
-    }
-    adm.bedOccupancyHistory.push({
-      ward: destWard.wardName || newWard,
-      category: newCategory,
-      bed: destBed.bed,
-      dailyRate: newRate,
-      startDate: nowStamp.split(' ')[0] || todayStr,
-      endDate: null,
-      billableDays: 1,
-      active: true
-    });
-
-    if (!Array.isArray(adm.transferHistory)) adm.transferHistory = [];
-    adm.transferHistory.unshift({
-      id: 'TRF-' + Math.floor(100 + Math.random() * 900),
-      date: nowStamp,
-      fromWard: oldWard,
-      fromBed: oldBed,
-      toWard: destWard.wardName || newWard,
-      toBed: destBed.bed,
-      reason: (transferReason || '').trim() || 'Administrative Ward / Room Transfer',
-      recordedBy: `${state.receptionist.name} (${state.receptionist.staffId})`
-    });
-
-    adm.ward = destWard.wardName || newWard;
-    adm.wardCategory = newCategory;
-    adm.room = destBed.room || newRoom;
-    adm.bed = destBed.bed;
-
-    // Recalculate inpatient billing automatically
-    syncAdmissionInvoice(adm.id, adm.status === 'Ready for Discharge');
-
-    addAuditLog('Admissions & Beds', 'Patient Ward / Bed Transfer', `${adm.id} (${adm.patientName})`, `${oldWard} (${oldBed} → Cleaning) to ${adm.ward} (${adm.bed}, GHS ${newRate.toFixed(2)}/day)`);
+    addAuditLog('Admissions', 'Transfer Patient Bed', `${adm.id} (${adm.patientName})`, `Transferred from ${oldLocation} to ${newWard} / ${newBed}`);
     save();
     return true;
-  }
-
-  function completeAdministrativeDischarge(admissionId, dischargeDateTime = '') {
-    const adm = (state.admissions || []).find(a => a.id === admissionId);
-    if (!adm) throw new Error('Admission record not found.');
-    if (!adm.clinicalDischargeAuthorized) {
-      throw new Error('Administrative discharge blocked: an authorized clinical discharge decision from the attending physician is required first.');
-    }
-    if (adm.status === 'Discharged' || adm.dischargeStatus === 'Discharged') {
-      throw new Error('This admission has already been discharged.');
-    }
-
-    const nowStamp = (dischargeDateTime || '').trim() || formatCurrentTimestamp();
-    const staffLabel = `${state.receptionist.name} (${state.receptionist.staffId})`;
-    adm.status = 'Discharged';
-    adm.dischargeStatus = 'Discharged';
-    adm.dischargeDate = nowStamp;
-    adm.actualDischargeDate = nowStamp;
-    adm.dischargedBy = staffLabel;
-    adm.dischargeCoordination = `Administrative discharge completed by ${staffLabel} on ${nowStamp}`;
-
-    // Close active bed occupancy period
-    if (Array.isArray(adm.bedOccupancyHistory)) {
-      adm.bedOccupancyHistory.forEach(p => {
-        if (p.active) {
-          p.active = false;
-          p.endDate = nowStamp.split(' ')[0];
-        }
-      });
-    }
-
-    // Move bed to Cleaning turnover status
-    (state.wardsData || []).forEach(w => {
-      const b = (w.beds || []).find(x => x.bed === adm.bed && (w.wardName === adm.ward || w.name === adm.ward));
-      if (b) {
-        b.status = 'Cleaning';
-        b.patientId = null;
-        b.patientName = '';
-        b.admissionId = null;
-        b.notes = `Discharged (${adm.id}) — awaiting turnover cleaning`;
-      }
-    });
-    normalizeWards(state.wardsData);
-
-    // Finalize consolidated discharge bill (NEVER auto-marks unpaid invoices as Paid!)
-    const inv = syncAdmissionInvoice(adm.id, true);
-
-    addAuditLog('Admissions & Beds', 'Complete Administrative Discharge', `${adm.id} (${adm.patientName})`, `Discharged ${nowStamp} by ${staffLabel} · Bed ${adm.bed} → Cleaning · Invoice ${inv ? inv.id + ' (' + inv.status + ')' : ''}`);
-    save();
-    return { admission: adm, invoice: inv };
   }
 
   // Referrals
@@ -2977,969 +1499,47 @@ window.MedoraStore = (function() {
     return newMerge;
   }
 
-  // =========================================================================
-  // OPD BILLING RULES, RECEPTION CASHIER SESSION & CENTRAL BILLING HANDOFF
-  // =========================================================================
-  function getFacilityBillingRules() {
-    const pricing = getFacilityPricingCatalog();
-    const defaults = {
-      appointmentBookingFeeEnabled: false,
-      registrationFeeAppliesToNewPatientsOnly: true,
-      allowStandardAndFollowupTogether: false,
-      allowPartialOpdPayments: true,
-      opdQueuePolicy: {
-        requirePaymentBeforeQueue: false,
-        allowApprovedCredit: true,
-        emergencyAlwaysExempt: true,
-        policyNote: 'Emergency visits and approved credit accounts are always exempt; standard OPD queue payment timing follows configured hospital billing rules.'
-      }
-    };
-    const merged = Object.assign({}, defaults, pricing.billingRules || {}, state.billingPolicyOverrides || {});
-    return JSON.parse(JSON.stringify(merged));
-  }
-
-  function setFacilityBillingRuleForDemo(ruleKey, value) {
-    const allowedKeys = ['appointmentBookingFeeEnabled', 'registrationFeeAppliesToNewPatientsOnly', 'allowStandardAndFollowupTogether', 'allowPartialOpdPayments'];
-    if (!allowedKeys.includes(ruleKey)) return false;
-    if (!state.billingPolicyOverrides) state.billingPolicyOverrides = {};
-    state.billingPolicyOverrides[ruleKey] = !!value;
-    save();
-    return true;
-  }
-
-  function getReceptionCashierSession() {
-    const pricing = getFacilityPricingCatalog();
-    const cfg = pricing.receptionCashierConfig || {};
-    const defCashier = cfg.defaultCashier || { name: 'Sarah Boateng', staffId: 'CSH-2026-004', role: 'Reception Cashier' };
-    const defCounter = cfg.defaultCounter || 'Reception Counter 1 (OPD Front Desk)';
-    const defShift = cfg.activeShift || {
-      shiftId: 'SHF-2026-AM-01',
-      label: 'SHF-2026-AM-01 (07:30 AM – 04:30 PM Morning Shift)',
-      startedAt: `${new Date().toISOString().split('T')[0]} 07:30 AM`,
-      status: 'Open'
-    };
-
-    const current = state.activeCashierSession || {};
-    const cashierName = current.cashierName || defCashier.name;
-    const cashierStaffId = current.cashierStaffId || defCashier.staffId;
-    const cashierRole = current.cashierRole || defCashier.role;
-    return {
-      cashierName,
-      cashierStaffId,
-      cashierRole,
-      cashierLabel: `${cashierName} (${cashierStaffId})`,
-      counter: current.counter || defCounter,
-      shiftId: current.shiftId || defShift.shiftId,
-      shiftLabel: current.shiftLabel || defShift.label,
-      shiftStatus: current.shiftStatus || defShift.status || 'Open',
-      authorizedCashiers: cfg.authorizedCashiers || [defCashier],
-      paymentCounters: cfg.paymentCounters || [defCounter]
-    };
-  }
-
-  function setReceptionCashierSession(updates = {}) {
-    const cur = getReceptionCashierSession();
-    const pricing = getFacilityPricingCatalog();
-    const cfg = pricing.receptionCashierConfig || {};
-    const cashiers = cfg.authorizedCashiers || [];
-    let matched = null;
-    if (updates.cashierStaffId) {
-      matched = cashiers.find(c => c.staffId === updates.cashierStaffId);
-    } else if (updates.cashierName) {
-      matched = cashiers.find(c => c.name === updates.cashierName);
-    }
-    state.activeCashierSession = {
-      cashierName: matched ? matched.name : (updates.cashierName || cur.cashierName),
-      cashierStaffId: matched ? matched.staffId : (updates.cashierStaffId || cur.cashierStaffId),
-      cashierRole: matched ? matched.role : (updates.cashierRole || cur.cashierRole),
-      counter: updates.counter || cur.counter,
-      shiftId: updates.shiftId || cur.shiftId,
-      shiftLabel: updates.shiftLabel || cur.shiftLabel,
-      shiftStatus: updates.shiftStatus || cur.shiftStatus
-    };
-    save();
-    return getReceptionCashierSession();
-  }
-
-  function getConfiguredConsultationService(consultationType = 'In-person Consultation', department = 'General Medicine') {
-    const pricing = getFacilityPricingCatalog();
-    const services = pricing.outpatientServices || [];
-    const typeLow = (consultationType || '').toLowerCase();
-    const deptLow = (department || '').toLowerCase();
-
-    if (typeLow.includes('follow-up') || typeLow.includes('follow up')) {
-      return services.find(s => s.code === 'OPD-FUP-01') || { code: 'OPD-FUP-01', category: 'Follow-up Consultation Fee', description: 'Follow-up Outpatient Consultation', unitPrice: 80.00 };
-    }
-    if (typeLow.includes('tele')) {
-      return services.find(s => s.code === 'OPD-TEL-01') || { code: 'OPD-TEL-01', category: 'OPD Consultation Fee', description: 'Teleconsultation Session', unitPrice: 120.00 };
-    }
-    if (typeLow.includes('emergency') || deptLow.includes('emergency')) {
-      return services.find(s => s.code === 'OPD-EMR-01') || { code: 'OPD-EMR-01', category: 'OPD Consultation Fee', description: 'Emergency Triage Assessment', unitPrice: 180.00 };
-    }
-    const isSpecialistDept = deptLow.includes('cardio') || deptLow.includes('ortho') || deptLow.includes('neuro') || deptLow.includes('pedi');
-    if (isSpecialistDept) {
-      return services.find(s => s.code === 'OPD-CON-02') || { code: 'OPD-CON-02', category: 'OPD Consultation Fee', description: 'Specialist Doctor Consultation', unitPrice: 250.00 };
-    }
-    return services.find(s => s.code === 'OPD-CON-01') || { code: 'OPD-CON-01', category: 'OPD Consultation Fee', description: 'General Doctor Consultation', unitPrice: 150.00 };
-  }
-
-  function resolveApplicableOpdCharges({ patient = {}, record = {}, sourceKind = 'appointment' } = {}) {
-    const pricing = getFacilityPricingCatalog();
-    const services = pricing.outpatientServices || [];
-    const rules = getFacilityBillingRules();
-    const consultationType = sourceKind === 'walkin'
-      ? (record.priority === 'Emergency' ? 'Emergency Walk-in Consultation' : 'In-person Consultation (Walk-in)')
-      : (record.type || 'In-person Consultation');
-    const typeLow = consultationType.toLowerCase();
-    const isFollowup = typeLow.includes('follow-up') || typeLow.includes('follow up');
-
-    const applicableCharges = [];
-    const addedCodes = new Set();
-
-    function pushSrv(srv, chargeCategory) {
-      if (!srv || addedCodes.has(srv.code)) return;
-      addedCodes.add(srv.code);
-      applicableCharges.push({
-        code: srv.code,
-        category: chargeCategory || srv.category,
-        description: srv.description,
-        qty: 1,
-        unitPrice: parseFloat(srv.unitPrice) || 0,
-        amount: parseFloat(srv.unitPrice) || 0
-      });
-    }
-
-    // 1. Follow-up Consultation Fee OR Standard OPD Consultation Fee (mutually exclusive unless policy explicitly permits both)
-    if (isFollowup) {
-      const fupSrv = services.find(s => s.code === 'OPD-FUP-01') || { code: 'OPD-FUP-01', category: 'Follow-up Consultation Fee', description: 'Follow-up Outpatient Consultation', unitPrice: 80.00 };
-      pushSrv(fupSrv, 'Follow-up Consultation Fee');
-      if (rules.allowStandardAndFollowupTogether) {
-        const stdSrv = getConfiguredConsultationService('In-person Consultation', record.department);
-        pushSrv(stdSrv, 'OPD Consultation Fee');
-      }
-    } else {
-      const consultSrv = getConfiguredConsultationService(consultationType, record.department);
-      pushSrv(consultSrv, 'OPD Consultation Fee');
-    }
-
-    // 2. Appointment Booking Fee — ONLY when configured/enabled by hospital AND scheduled appointment (not walk-in)
-    if (sourceKind === 'appointment' && rules.appointmentBookingFeeEnabled === true) {
-      const bkgSrv = services.find(s => s.code === 'OPD-BKG-01') || { code: 'OPD-BKG-01', category: 'Appointment Booking Fee', description: 'Hospital Appointment Booking Fee', unitPrice: 25.00 };
-      pushSrv(bkgSrv, 'Appointment Booking Fee');
-    }
-
-    // 3. Registration Fee — ONLY when patient is a new non-anonymous/non-temporary registration and registration fee has not already been billed
-    const hasExistingRegInv = patient && patient.id && (state.invoices || []).some(i =>
-      i.patientId === patient.id &&
-      (i.chargeKey === `REG:${patient.id}` || (Array.isArray(i.lineItems) && i.lineItems.some(l => l.code === 'OPD-REG-01')))
-    );
-    const isRegEligible = !!(
-      patient &&
-      patient.isNewRegistration === true &&
-      !patient.registrationFeeBilled &&
-      !hasExistingRegInv &&
-      !patient.isTemporary &&
-      patient.regType !== 'Anonymous'
-    );
-    if (isRegEligible) {
-      const regSrv = services.find(s => s.code === 'OPD-REG-01') || { code: 'OPD-REG-01', category: 'Registration Fee', description: 'New Patient Registration Fee', unitPrice: 50.00 };
-      pushSrv(regSrv, 'Registration Fee');
-    }
-
-    const totalPayable = applicableCharges.reduce((sum, c) => sum + c.amount, 0);
-    return {
-      applicableCharges,
-      serviceCodes: applicableCharges.map(c => c.code),
-      totalPayable,
-      includesFollowup: addedCodes.has('OPD-FUP-01'),
-      includesStandardConsultation: addedCodes.has('OPD-CON-01') || addedCodes.has('OPD-CON-02') || addedCodes.has('OPD-TEL-01') || addedCodes.has('OPD-EMR-01'),
-      includesBookingFee: addedCodes.has('OPD-BKG-01'),
-      includesRegistrationFee: addedCodes.has('OPD-REG-01')
-    };
-  }
-
-  function getQueueBillingEligibility(record = {}, paymentStatus = 'Pending', patient = {}) {
-    const rules = getFacilityBillingRules();
-    const isEmergency = (record.priority === 'Emergency') || ((record.type || '').toLowerCase().includes('emergency'));
-    const hasCredit = !!(patient && (patient.creditApproved || (patient.insurance && patient.insurance.provider && !patient.insurance.provider.toLowerCase().includes('self-pay') && !patient.insurance.provider.toLowerCase().includes('unspecified'))));
-
-    if (paymentStatus === 'Paid') {
-      return { eligible: true, code: 'CLEARED_PAID', label: 'Cleared — Paid' };
-    }
-    if (isEmergency && rules.opdQueuePolicy && rules.opdQueuePolicy.emergencyAlwaysExempt) {
-      return { eligible: true, code: 'EXEMPT_EMERGENCY', label: 'Exempt — Emergency Priority' };
-    }
-    if (paymentStatus === 'Partially Paid' && rules.allowPartialOpdPayments) {
-      return { eligible: true, code: 'ELIGIBLE_PARTIAL', label: 'Eligible — Partially Paid' };
-    }
-    if (hasCredit && rules.opdQueuePolicy && rules.opdQueuePolicy.allowApprovedCredit) {
-      return { eligible: true, code: 'EXEMPT_CREDIT', label: 'Eligible — Approved Credit / Insured' };
-    }
-    if (rules.opdQueuePolicy && rules.opdQueuePolicy.requirePaymentBeforeQueue) {
-      return { eligible: false, code: 'HOLD_UNPAID', label: 'Payment Required Before Queue' };
-    }
-    return { eligible: true, code: 'PENDING_ALLOWED', label: 'Payment Pending (Policy Permitted)' };
-  }
-
-  function autoGenerateRegistrationCharge(patientId) {
-    const patient = (state.patients || []).find(p => p.id === patientId);
-    if (!patient) return null;
-    if (patient.isTemporary || patient.regType === 'Anonymous') return null;
-
-    const chargeKey = `REG:${patient.id}`;
-    const existing = (state.invoices || []).find(i =>
-      i.patientId === patient.id &&
-      (i.chargeKey === chargeKey || (Array.isArray(i.lineItems) && i.lineItems.some(l => l.code === 'OPD-REG-01')))
-    );
-    if (existing) {
-      patient.registrationFeeBilled = true;
-      return { existing: true, invoice: existing };
-    }
-
-    const inv = generateInvoice({
-      billingCategory: 'Outpatient',
-      chargeKey,
-      serviceDepartment: 'Registration Desk',
-      consultationType: 'New Patient Registration',
-      patientId: patient.id,
-      patientName: patient.name,
-      mrn: patient.mrn,
-      billingType: 'Registration Fee — New Patient Registration',
-      serviceCodes: ['OPD-REG-01'],
-      paidImmediate: false,
-      autoGenerated: true
-    });
-    patient.registrationFeeBilled = true;
-    patient.registrationInvoiceId = inv.id;
-    return { existing: false, invoice: inv };
-  }
-
-  function autoGenerateConsultationCharge(apptOrWalkinId) {
-    const info = getConsultationBillingInfo(apptOrWalkinId);
-    if (!info) return null;
-    if (info.record && (info.record.status === 'Cancelled' || info.record.status === 'Missed')) return null;
-    if (info.invoice) {
-      return { existing: true, invoice: info.invoice, info };
-    }
-    return generateConsultationBill(apptOrWalkinId, { paidImmediate: false, autoGenerated: true });
-  }
-
-  function ensureAutoGeneratedOpdCharges() {
-    let createdCount = 0;
-    const appts = getFacilityAppointments();
-    appts.forEach(a => {
-      if (a.status === 'Cancelled' || a.status === 'Missed') return;
-      const res = autoGenerateConsultationCharge(a.id);
-      if (res && !res.existing) createdCount++;
-    });
-    const walkins = getFacilityWalkins();
-    walkins.forEach(w => {
-      if (w.status === 'Cancelled' || w.status === 'No Show') return;
-      const res = autoGenerateConsultationCharge(w.id);
-      if (res && !res.existing) createdCount++;
-    });
-    const patients = getFacilityPatients();
-    patients.forEach(p => {
-      if (p.isNewRegistration && !p.registrationFeeBilled && !p.isTemporary && p.regType !== 'Anonymous') {
-        const res = autoGenerateRegistrationCharge(p.id);
-        if (res && !res.existing) createdCount++;
-      }
-    });
-    if (createdCount > 0) save();
-    return createdCount;
-  }
-
-  function getConsultationBillingInfo(apptOrWalkinId) {
-    if (!apptOrWalkinId) return null;
-    let sourceKind = 'appointment';
-    let record = (state.appointments || []).find(a => a.id === apptOrWalkinId || (a.encounterId && a.encounterId === apptOrWalkinId));
-    if (!record) {
-      sourceKind = 'walkin';
-      record = (state.walkins || []).find(w => w.id === apptOrWalkinId || (w.encounterId && w.encounterId === apptOrWalkinId));
-    }
-    if (!record) return null;
-
-    const patient = (state.patients || []).find(p => p.id === record.patientId || p.mrn === record.mrn) || {};
-    const consultationType = sourceKind === 'walkin'
-      ? (record.priority === 'Emergency' ? 'Emergency Walk-in Consultation' : 'In-person Consultation (Walk-in)')
-      : (record.type || 'In-person Consultation');
-    const configuredService = getConfiguredConsultationService(consultationType, record.department);
-    const resolved = resolveApplicableOpdCharges({ patient, record, sourceKind });
-    const encounterId = record.encounterId || `ENC-${record.id}`;
-    const chargeKey = `${sourceKind === 'walkin' ? 'WLK' : 'APT'}:${record.id}`;
-
-    const inv = (state.invoices || []).find(i =>
-      (i.billingCategory || 'Outpatient') === 'Outpatient' && (
-        (i.chargeKey && i.chargeKey === chargeKey) ||
-        (record.linkedInvoiceId && i.id === record.linkedInvoiceId) ||
-        (i.appointmentId && i.appointmentId === record.id) ||
-        (encounterId && i.encounterId && i.encounterId === encounterId)
-      )
-    ) || null;
-
-    const applicableCharges = (inv && Array.isArray(inv.lineItems) && inv.lineItems.length) ? inv.lineItems : resolved.applicableCharges;
-    const totalAmount = inv ? (parseFloat(inv.totalAmount) || 0) : resolved.totalPayable;
-    const paidAmount = inv ? (parseFloat(inv.paidAmount) || 0) : 0;
-    const outstandingBalance = inv ? Math.max(0, parseFloat((totalAmount - paidAmount).toFixed(2))) : resolved.totalPayable;
-    const rawStatus = inv ? inv.status : 'Pending';
-    const paymentStatus = rawStatus === 'Paid' ? 'Paid' : (rawStatus === 'Partially Paid' ? 'Partially Paid' : 'Pending');
-    const queueEligibility = getQueueBillingEligibility(record, paymentStatus, patient);
-
-    return {
-      found: true,
-      sourceKind,
-      recordId: record.id,
-      chargeKey,
-      record,
-      patient,
-      patientId: record.patientId,
-      patientName: record.patientName || patient.name,
-      mrn: record.mrn || patient.mrn || record.patientId,
-      hospitalPatientId: patient.hospitalPatientId || record.mrn || patient.mrn || record.patientId,
-      medoraId: patient.medoraId || null,
-      encounterId,
-      doctorId: record.doctorId || null,
-      doctorName: record.doctorName || 'Attending Physician',
-      department: record.department || 'General Medicine',
-      consultationType,
-      appointmentDateTime: sourceKind === 'walkin' ? `${new Date().toISOString().split('T')[0]} ${record.arrivalTime || ''}`.trim() : `${record.date || ''} ${record.time || ''}`.trim(),
-      configuredService,
-      applicableCharges,
-      consultationFee: configuredService.unitPrice,
-      invoice: inv,
-      invoiceId: inv ? inv.id : null,
-      receiptNumber: inv ? (inv.receiptNumber || null) : null,
-      totalAmount,
-      paidAmount,
-      outstandingBalance,
-      paymentStatus,
-      queueEligibility,
-      failedAttemptsCount: inv && Array.isArray(inv.paymentAttempts) ? inv.paymentAttempts.filter(a => a.status === 'Failed').length : 0,
-      doctorPortalBillingSnapshot: {
-        appointmentId: record.id,
-        encounterId,
-        consultationFee: configuredService.unitPrice,
-        totalPayable: totalAmount,
-        invoiceReference: inv ? inv.id : null,
-        receiptNumber: inv ? (inv.receiptNumber || null) : null,
-        paymentStatus,
-        queueEligibility: queueEligibility.label,
-        readOnlyForDoctor: true
-      }
-    };
-  }
-
-  function generateConsultationBill(apptOrWalkinId, options = {}) {
-    const info = getConsultationBillingInfo(apptOrWalkinId);
-    if (!info) throw new Error('Outpatient consultation record not found.');
-
-    // Duplicate prevention: return existing invoice instead of creating another charge
-    if (info.invoice) {
-      return { existing: true, invoice: info.invoice, info };
-    }
-
-    const extraCodes = Array.isArray(options.extraServiceCodes) ? options.extraServiceCodes : [];
-    const baseCodes = info.applicableCharges.map(c => c.code).filter(Boolean);
-    const serviceCodes = [...baseCodes, ...extraCodes];
-    const chargeLabels = info.applicableCharges.map(c => c.category || c.description).join(' + ');
-
-    const newInv = generateInvoice({
-      billingCategory: 'Outpatient',
-      chargeKey: info.chargeKey,
-      appointmentId: info.recordId,
-      encounterId: info.encounterId,
-      doctorId: info.doctorId,
-      doctorName: info.doctorName,
-      serviceDepartment: info.department,
-      consultationType: info.consultationType,
-      patientId: info.patientId,
-      patientName: info.patientName,
-      mrn: info.mrn,
-      billingType: `${chargeLabels} — ${info.department}`,
-      serviceCodes,
-      paymentMethod: options.paymentMethod || 'Cash',
-      paidImmediate: !!options.paidImmediate,
-      autoGenerated: !!options.autoGenerated
-    });
-
-    // If registration fee was included in this invoice, mark patient registrationFeeBilled = true
-    if (serviceCodes.includes('OPD-REG-01') && info.patient && info.patient.id) {
-      const pRef = (state.patients || []).find(p => p.id === info.patient.id);
-      if (pRef) pRef.registrationFeeBilled = true;
-    }
-
-    info.record.linkedInvoiceId = newInv.id;
-    info.record.encounterId = info.encounterId;
-    info.record.billingStatus = newInv.status === 'Unpaid' ? 'Pending' : newInv.status;
-    info.record.paymentStatus = info.record.billingStatus;
-    info.record.doctorPortalBillingSnapshot = getConsultationBillingInfo(apptOrWalkinId).doctorPortalBillingSnapshot;
-
-    // Update any matching active queue entry in-place (never duplicate queue entries)
-    const matchingQ = (state.queue || []).find(q =>
-      (q.appointmentId && q.appointmentId === info.recordId) ||
-      (q.patientId === info.patientId && q.doctorId === info.doctorId && q.status !== 'Completed')
-    );
-    if (matchingQ) {
-      const updatedInfo = getConsultationBillingInfo(apptOrWalkinId);
-      matchingQ.invoiceId = newInv.id;
-      matchingQ.paymentStatus = updatedInfo.paymentStatus;
-      matchingQ.queueBillingEligibility = updatedInfo.queueEligibility.label;
-      matchingQ.doctorPortalBillingSnapshot = updatedInfo.doctorPortalBillingSnapshot;
-    }
-
-    save();
-    return { existing: false, invoice: newInv, info: getConsultationBillingInfo(apptOrWalkinId) };
-  }
-
-  function getFacilityPaymentHistory(billingTypeFilter = 'All') {
-    const invs = getFacilityInvoices();
-    const txns = [];
-    invs.forEach(inv => {
-      const catCode = inv.billingCategory === 'Inpatient' ? 'IPD' : 'OPD';
-      if (billingTypeFilter === 'OPD' && catCode !== 'OPD') return;
-      if (billingTypeFilter === 'IPD' && catCode !== 'IPD') return;
-
-      if (Array.isArray(inv.paymentHistory) && inv.paymentHistory.length > 0) {
-        inv.paymentHistory.forEach(ph => {
-          txns.push({
-            paymentReference: ph.reference || inv.paymentReference || 'PAY-RECORDED',
-            receiptNumber: ph.receiptNumber || inv.receiptNumber || `REC-${inv.id.replace('INV-', '')}`,
-            invoiceId: inv.id,
-            patientId: inv.patientId,
-            patientName: inv.patientName,
-            mrn: inv.mrn,
-            billingCategory: inv.billingCategory || 'Outpatient',
-            billingTypeCode: catCode,
-            billingType: inv.billingType,
-            serviceDepartment: ph.serviceDepartment || inv.serviceDepartment || 'General Medicine',
-            collectingCounter: ph.collectingCounter || inv.collectingCounter || 'Reception Counter 1 (OPD Front Desk)',
-            shiftId: ph.shiftId || inv.shiftId || 'SHF-2026-AM-01',
-            amount: parseFloat(ph.amount) || 0,
-            totalInvoiceAmount: parseFloat(inv.totalAmount) || 0,
-            outstandingAmount: parseFloat(inv.outstandingAmount) || 0,
-            date: ph.date || inv.paymentDate || inv.date,
-            method: ph.method || inv.paymentMethod || 'Cash',
-            recordedBy: ph.recordedBy || inv.recordedBy || inv.cashier || 'Sarah Boateng (CSH-2026-004)',
-            status: inv.status,
-            txnStatus: ph.status || 'Confirmed',
-            admissionId: inv.admissionId || null,
-            appointmentId: inv.appointmentId || null,
-            facilityId: inv.facilityId
-          });
-        });
-      } else if ((parseFloat(inv.paidAmount) || 0) > 0) {
-        txns.push({
-          paymentReference: inv.paymentReference || 'PAY-RECORDED',
-          receiptNumber: inv.receiptNumber || `REC-${inv.id.replace('INV-', '')}`,
-          invoiceId: inv.id,
-          patientId: inv.patientId,
-          patientName: inv.patientName,
-          mrn: inv.mrn,
-          billingCategory: inv.billingCategory || 'Outpatient',
-          billingTypeCode: catCode,
-          billingType: inv.billingType,
-          serviceDepartment: inv.serviceDepartment || 'General Medicine',
-          collectingCounter: inv.collectingCounter || 'Reception Counter 1 (OPD Front Desk)',
-          shiftId: inv.shiftId || 'SHF-2026-AM-01',
-          amount: parseFloat(inv.paidAmount) || 0,
-          totalInvoiceAmount: parseFloat(inv.totalAmount) || 0,
-          outstandingAmount: parseFloat(inv.outstandingAmount) || 0,
-          date: inv.paymentDate || inv.date,
-          method: inv.paymentMethod || 'Cash',
-          recordedBy: inv.recordedBy || inv.cashier || 'Sarah Boateng (CSH-2026-004)',
-          status: inv.status,
-          txnStatus: 'Confirmed',
-          admissionId: inv.admissionId || null,
-          appointmentId: inv.appointmentId || null,
-          facilityId: inv.facilityId
-        });
-      }
-    });
-    return txns;
-  }
-
-  function ensureCentralBillingState() {
-    if (!state.centralBilling || typeof state.centralBilling !== 'object') {
-      state.centralBilling = {
-        patientLedger: [],
-        receiptHistory: [],
-        failedPayments: [],
-        handoffLog: []
-      };
-    }
-    if (!Array.isArray(state.centralBilling.patientLedger)) state.centralBilling.patientLedger = [];
-    if (!Array.isArray(state.centralBilling.receiptHistory)) state.centralBilling.receiptHistory = [];
-    if (!Array.isArray(state.centralBilling.failedPayments)) state.centralBilling.failedPayments = [];
-    if (!Array.isArray(state.centralBilling.handoffLog)) state.centralBilling.handoffLog = [];
-    return state.centralBilling;
-  }
-
-  function syncPaymentToCentralBilling(inv, txn) {
-    const cb = ensureCentralBillingState();
-    const ledgerId = `LDG-${inv.id}-${txn.reference}`;
-    if (!cb.patientLedger.some(l => l.ledgerId === ledgerId)) {
-      cb.patientLedger.unshift({
-        ledgerId,
-        facilityId: inv.facilityId || state.activeFacilityId,
-        patientId: inv.patientId,
-        patientName: inv.patientName,
-        mrn: inv.mrn,
-        invoiceId: inv.id,
-        billingTypeCode: inv.billingCategory === 'Inpatient' ? 'IPD' : 'OPD',
-        paymentReference: txn.reference,
-        receiptNumber: txn.receiptNumber,
-        serviceDepartment: txn.serviceDepartment,
-        collectingCounter: txn.collectingCounter,
-        cashier: txn.recordedBy,
-        shiftId: txn.shiftId,
-        debit: 0,
-        credit: txn.amount,
-        balanceAfter: inv.outstandingAmount,
-        timestamp: txn.date
-      });
-    }
-    if (!cb.receiptHistory.some(r => r.receiptNumber === txn.receiptNumber)) {
-      cb.receiptHistory.unshift({
-        receiptNumber: txn.receiptNumber,
-        paymentReference: txn.reference,
-        invoiceId: inv.id,
-        facilityId: inv.facilityId || state.activeFacilityId,
-        patientId: inv.patientId,
-        patientName: inv.patientName,
-        mrn: inv.mrn,
-        billingTypeCode: inv.billingCategory === 'Inpatient' ? 'IPD' : 'OPD',
-        amount: txn.amount,
-        method: txn.method,
-        serviceDepartment: txn.serviceDepartment,
-        collectingCounter: txn.collectingCounter,
-        cashier: txn.recordedBy,
-        shiftId: txn.shiftId,
-        issuedAt: txn.date
-      });
-    }
-    cb.handoffLog.unshift({
-      id: `HND-${Date.now().toString().slice(-5)}`,
-      invoiceId: inv.id,
-      paymentReference: txn.reference,
-      receiptNumber: txn.receiptNumber,
-      serviceDepartment: txn.serviceDepartment,
-      collectingCounter: txn.collectingCounter,
-      cashier: txn.recordedBy,
-      shiftId: txn.shiftId,
-      syncedModules: ['Central Patient Ledger', 'Invoice Management', 'Payment History', 'Receipt History', 'Billing Dashboard', 'Department-wise Collections', 'Reception Counter Collections', 'Cashier Shift Records', 'Outstanding Payments', 'Audit Logs'],
-      timestamp: txn.date
-    });
-  }
-
-  function getCentralBillingSnapshot() {
-    const cb = ensureCentralBillingState();
-    const invs = getFacilityInvoices();
-    const txns = getFacilityPaymentHistory('All');
-    const facId = state.activeFacilityId;
-
-    // Department-wise Collections (keyed strictly by original serviceDepartment)
-    const deptMap = {};
-    // Reception Counter Collections (keyed strictly by actual collectingCounter)
-    const counterMap = {};
-    // Cashier Shift Records
-    const shiftMap = {};
-
-    txns.forEach(t => {
-      const dept = t.serviceDepartment || 'General Medicine';
-      if (!deptMap[dept]) deptMap[dept] = { department: dept, opdAmount: 0, ipdAmount: 0, totalAmount: 0, txnCount: 0 };
-      deptMap[dept].totalAmount = parseFloat((deptMap[dept].totalAmount + t.amount).toFixed(2));
-      if (t.billingTypeCode === 'OPD') deptMap[dept].opdAmount = parseFloat((deptMap[dept].opdAmount + t.amount).toFixed(2));
-      else deptMap[dept].ipdAmount = parseFloat((deptMap[dept].ipdAmount + t.amount).toFixed(2));
-      deptMap[dept].txnCount++;
-
-      const ctr = t.collectingCounter || 'Reception Counter 1 (OPD Front Desk)';
-      if (!counterMap[ctr]) counterMap[ctr] = { counter: ctr, totalAmount: 0, txnCount: 0, methods: {} };
-      counterMap[ctr].totalAmount = parseFloat((counterMap[ctr].totalAmount + t.amount).toFixed(2));
-      counterMap[ctr].txnCount++;
-      counterMap[ctr].methods[t.method] = parseFloat(((counterMap[ctr].methods[t.method] || 0) + t.amount).toFixed(2));
-
-      const sKey = `${t.shiftId || 'SHF-2026-AM-01'}|${t.recordedBy}|${ctr}`;
-      if (!shiftMap[sKey]) {
-        shiftMap[sKey] = { shiftId: t.shiftId || 'SHF-2026-AM-01', cashier: t.recordedBy, counter: ctr, totalCollected: 0, txnCount: 0, failedCount: 0 };
-      }
-      shiftMap[sKey].totalCollected = parseFloat((shiftMap[sKey].totalCollected + t.amount).toFixed(2));
-      shiftMap[sKey].txnCount++;
-    });
-
-    const failedList = cb.failedPayments.filter(f => !f.facilityId || f.facilityId === facId);
-    failedList.forEach(f => {
-      const sKey = `${f.shiftId || 'SHF-2026-AM-01'}|${f.cashier}|${f.collectingCounter}`;
-      if (!shiftMap[sKey]) {
-        shiftMap[sKey] = { shiftId: f.shiftId || 'SHF-2026-AM-01', cashier: f.cashier, counter: f.collectingCounter, totalCollected: 0, txnCount: 0, failedCount: 0 };
-      }
-      shiftMap[sKey].failedCount++;
-    });
-
-    const totalBilled = invs.reduce((s, i) => s + (parseFloat(i.totalAmount) || 0), 0);
-    const totalCollected = invs.reduce((s, i) => s + (parseFloat(i.paidAmount) || 0), 0);
-    const totalOutstanding = invs.reduce((s, i) => s + Math.max(0, (parseFloat(i.totalAmount) || 0) - (parseFloat(i.paidAmount) || 0)), 0);
-    const opdCollected = txns.filter(t => t.billingTypeCode === 'OPD').reduce((s, t) => s + t.amount, 0);
-    const ipdCollected = txns.filter(t => t.billingTypeCode === 'IPD').reduce((s, t) => s + t.amount, 0);
-
-    // Unified Patient Ledger & Receipt History (combining seeded paid invoices + live handoff records)
-    const ledgerSeen = new Set();
-    const patientLedger = [];
-    cb.patientLedger.filter(l => !l.facilityId || l.facilityId === facId).forEach(l => {
-      ledgerSeen.add(l.paymentReference);
-      patientLedger.push(l);
-    });
-    txns.forEach(t => {
-      if (!ledgerSeen.has(t.paymentReference)) {
-        ledgerSeen.add(t.paymentReference);
-        patientLedger.push({
-          ledgerId: `LDG-${t.invoiceId}-${t.paymentReference}`,
-          facilityId: facId,
-          patientId: t.patientId,
-          patientName: t.patientName,
-          mrn: t.mrn,
-          invoiceId: t.invoiceId,
-          billingTypeCode: t.billingTypeCode,
-          paymentReference: t.paymentReference,
-          receiptNumber: t.receiptNumber,
-          serviceDepartment: t.serviceDepartment,
-          collectingCounter: t.collectingCounter,
-          cashier: t.recordedBy,
-          shiftId: t.shiftId,
-          debit: 0,
-          credit: t.amount,
-          balanceAfter: t.outstandingAmount,
-          timestamp: t.date
-        });
-      }
-    });
-
-    const receiptSeen = new Set();
-    const receiptHistory = [];
-    cb.receiptHistory.filter(r => !r.facilityId || r.facilityId === facId).forEach(r => {
-      receiptSeen.add(r.receiptNumber);
-      receiptHistory.push(r);
-    });
-    txns.forEach(t => {
-      if (!receiptSeen.has(t.receiptNumber)) {
-        receiptSeen.add(t.receiptNumber);
-        receiptHistory.push({
-          receiptNumber: t.receiptNumber,
-          paymentReference: t.paymentReference,
-          invoiceId: t.invoiceId,
-          facilityId: facId,
-          patientId: t.patientId,
-          patientName: t.patientName,
-          mrn: t.mrn,
-          billingTypeCode: t.billingTypeCode,
-          amount: t.amount,
-          method: t.method,
-          serviceDepartment: t.serviceDepartment,
-          collectingCounter: t.collectingCounter,
-          cashier: t.recordedBy,
-          shiftId: t.shiftId,
-          issuedAt: t.date
-        });
-      }
-    });
-
-    const outstandingInvoices = invs.filter(i => ((parseFloat(i.totalAmount) || 0) - (parseFloat(i.paidAmount) || 0)) > 0.009);
-
-    return {
-      facilityId: facId,
-      billingDashboard: {
-        totalBilled: parseFloat(totalBilled.toFixed(2)),
-        totalCollected: parseFloat(totalCollected.toFixed(2)),
-        totalOutstanding: parseFloat(totalOutstanding.toFixed(2)),
-        opdCollected: parseFloat(opdCollected.toFixed(2)),
-        ipdCollected: parseFloat(ipdCollected.toFixed(2)),
-        invoiceCount: invs.length,
-        outstandingCount: outstandingInvoices.length,
-        receiptCount: receiptHistory.length,
-        failedPaymentCount: failedList.length
-      },
-      patientLedger,
-      invoiceManagement: invs,
-      paymentHistory: txns,
-      receiptHistory,
-      departmentCollections: Object.values(deptMap),
-      counterCollections: Object.values(counterMap),
-      cashierShifts: Object.values(shiftMap),
-      outstandingPayments: outstandingInvoices,
-      failedPayments: failedList,
-      auditLogs: getFacilityAuditLogs().filter(a => (a.module || '').toLowerCase().includes('billing') || (a.module || '').toLowerCase().includes('payment')),
-      handoffLog: cb.handoffLog
-    };
-  }
-
-  // Billing & Invoices (Read-only admin pricing, no unconfirmed discount/refund/tax rules)
+  // Billing & Invoices
   function generateInvoice(invData) {
-    // Prevent duplicate outpatient invoice for the same chargeKey / appointment / encounter
-    if ((invData.billingCategory || 'Outpatient') === 'Outpatient') {
-      const existing = (state.invoices || []).find(i =>
-        (i.billingCategory || 'Outpatient') === 'Outpatient' &&
-        ((invData.chargeKey && i.chargeKey === invData.chargeKey) ||
-         (invData.appointmentId && i.appointmentId === invData.appointmentId) ||
-         (invData.encounterId && i.encounterId === invData.encounterId))
-      );
-      if (existing) return existing;
-    }
-
-    const pricing = getFacilityPricingCatalog();
-    let lineItems = [];
-    let finalAmount = 0;
-
-    if (Array.isArray(invData.serviceCodes) && invData.serviceCodes.length > 0) {
-      const catalog = [...(pricing.outpatientServices || []), ...(pricing.inpatientServices || [])];
-      const seen = new Set();
-      invData.serviceCodes.forEach(code => {
-        if (seen.has(code)) return; // Prevent duplicate billing of same service
-        seen.add(code);
-        const srv = catalog.find(s => s.code === code);
-        if (srv) {
-          lineItems.push({
-            code: srv.code,
-            category: srv.category,
-            description: srv.description,
-            qty: 1,
-            unitPrice: srv.unitPrice,
-            amount: srv.unitPrice
-          });
-          finalAmount += srv.unitPrice;
-        }
-      });
-    } else {
-      finalAmount = parseFloat(invData.amount) || 150.00;
-      lineItems = [{
-        description: invData.billingType || 'General Doctor Consultation',
-        qty: 1,
-        unitPrice: finalAmount,
-        amount: finalAmount
-      }];
-    }
-
-    const todayStr = new Date().toISOString().substring(0, 10);
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const session = getReceptionCashierSession();
-    const staffLabel = session.cashierLabel;
-    const patient = (state.patients || []).find(p => p.id === invData.patientId) || {};
-    const paidImmediate = !!invData.paidImmediate;
-    const paidAmount = paidImmediate ? finalAmount : 0.00;
-    const outstandingAmount = Math.max(0, finalAmount - paidAmount);
-    const status = outstandingAmount <= 0.009 ? 'Paid' : (paidAmount > 0 ? 'Partially Paid' : 'Unpaid');
-    const payRef = paidImmediate ? ('PAY-2026-' + Math.floor(1000 + Math.random() * 8999)) : 'Pending';
-    const receiptNum = paidImmediate ? ('REC-2026-' + Math.floor(1000 + Math.random() * 8999)) : null;
-    const serviceDept = invData.serviceDepartment || 'General Medicine';
-
+    const rawAmount = parseFloat(invData.amount) || 200.00;
+    const discountAmount = parseFloat(invData.discountAmount) || 0.00;
+    const finalAmount = Math.max(0, rawAmount - discountAmount);
     const newInv = {
-      id: 'INV-2026-' + Math.floor(200 + Math.random() * 790),
-      billingCategory: invData.billingCategory || 'Outpatient',
-      chargeKey: invData.chargeKey || null,
-      autoGenerated: !!invData.autoGenerated,
-      admissionId: invData.admissionId || null,
-      appointmentId: invData.appointmentId || null,
-      encounterId: invData.encounterId || null,
-      doctorId: invData.doctorId || null,
-      doctorName: invData.doctorName || null,
-      serviceDepartment: serviceDept,
-      consultationType: invData.consultationType || null,
+      id: 'INV-2026-' + Math.floor(100 + Math.random() * 900),
       patientId: invData.patientId,
-      hospitalPatientId: patient.hospitalPatientId || invData.mrn || patient.mrn || invData.patientId,
-      patientName: invData.patientName || patient.name || 'Patient',
-      mrn: invData.mrn || patient.mrn || 'MRN-RECORD',
-      medoraId: patient.medoraId || null,
-      billingType: invData.billingType || (lineItems.map(l => l.description).join(', ')),
-      dateIssued: `${todayStr} ${timeStr}`,
-      invoiceDate: `${todayStr} ${timeStr}`,
-      date: todayStr,
-      paymentDate: paidImmediate ? `${todayStr} ${timeStr}` : 'Pending',
-      paymentReference: payRef,
-      receiptNumber: receiptNum,
-      collectingCounter: session.counter,
-      shiftId: session.shiftId,
+      patientName: invData.patientName,
+      mrn: invData.mrn || 'MRN-RECORD',
+      billingType: invData.billingType || 'General Consultation Fee',
+      date: new Date().toISOString().substring(0, 10),
+      subtotalAmount: rawAmount,
+      discountAmount: discountAmount,
+      discountReason: invData.discountReason || '',
       totalAmount: finalAmount,
-      paidAmount,
-      outstandingAmount,
-      status,
-      paymentMethod: paidImmediate ? (invData.paymentMethod || 'Cash') : 'Pending Collection',
-      recordedBy: staffLabel,
-      cashier: paidImmediate ? staffLabel : 'Unassigned',
-      lineItems,
-      paymentHistory: paidImmediate ? [{
-        reference: payRef,
-        receiptNumber: receiptNum,
-        date: `${todayStr} ${timeStr}`,
-        amount: paidAmount,
-        method: invData.paymentMethod || 'Cash',
-        status: 'Confirmed',
-        serviceDepartment: serviceDept,
-        collectingCounter: session.counter,
-        shiftId: session.shiftId,
-        recordedBy: staffLabel
-      }] : [],
-      paymentAttempts: [],
+      paidAmount: invData.paidImmediate ? finalAmount : 0.00,
+      outstandingAmount: invData.paidImmediate ? 0.00 : finalAmount,
+      status: invData.paidImmediate ? 'Paid' : 'Pending',
+      paymentMethod: invData.paymentMethod || 'Cash',
       facilityId: state.activeFacilityId
     };
     state.invoices.unshift(newInv);
-    if (paidImmediate && newInv.paymentHistory[0]) {
-      syncPaymentToCentralBilling(newInv, newInv.paymentHistory[0]);
-    }
-    addAuditLog('Billing & Payments', invData.autoGenerated ? 'Auto-Generate Applicable Charge' : 'Generate Invoice', `${newInv.id} (${newInv.billingCategory} · ${serviceDept} · GHS ${newInv.totalAmount.toFixed(2)})`, `Status: ${newInv.status}`);
+    addAuditLog('Billing & Payments', 'Generate Invoice', `${newInv.id} (GHS ${newInv.totalAmount.toFixed(2)})`, `Status: ${newInv.status}`);
     save();
     return newInv;
   }
 
-  function receivePayment(invoiceId, paymentMethod, amountPaid, customPaymentRef = '', customDateTime = '', cashierOptions = {}) {
+  function receivePayment(invoiceId, paymentMethod, amountPaid) {
     const inv = state.invoices.find(i => i.id === invoiceId);
     if (inv) {
-      const parsed = parseFloat(amountPaid);
-      const currentOutstanding = Math.max(0, parseFloat(((parseFloat(inv.totalAmount) || 0) - (parseFloat(inv.paidAmount) || 0)).toFixed(2)));
-      if (currentOutstanding <= 0.009) {
-        return { ok: false, error: 'Invoice is already fully paid.' };
-      }
-      const amt = (!isNaN(parsed) && parsed > 0) ? Math.min(parsed, currentOutstanding) : currentOutstanding;
-      const rules = getFacilityBillingRules();
-      if (amt < currentOutstanding - 0.009 && !rules.allowPartialOpdPayments && (inv.billingCategory || 'Outpatient') === 'Outpatient') {
-        return { ok: false, error: 'Partial payments are not permitted under the configured OPD billing policy.' };
-      }
-
-      const stamp = (customDateTime || '').trim() || formatCurrentTimestamp();
-      const session = getReceptionCashierSession();
-      const cashierLabel = cashierOptions.cashierLabel || session.cashierLabel;
-      const counter = cashierOptions.collectingCounter || session.counter;
-      const shiftId = cashierOptions.shiftId || session.shiftId;
-      const serviceDepartment = inv.serviceDepartment || 'General Medicine';
-      const payRef = (customPaymentRef || '').trim() || ('PAY-2026-' + Math.floor(1000 + Math.random() * 8999));
-      const receiptNumber = 'REC-2026-' + Math.floor(1000 + Math.random() * 8999);
-
-      inv.paidAmount = parseFloat(((parseFloat(inv.paidAmount) || 0) + amt).toFixed(2));
-      inv.outstandingAmount = Math.max(0, parseFloat((inv.totalAmount - inv.paidAmount).toFixed(2)));
-      inv.status = inv.outstandingAmount <= 0.009 ? 'Paid' : (inv.paidAmount > 0 ? 'Partially Paid' : 'Unpaid');
-      inv.paymentMethod = paymentMethod || 'Cash';
-      inv.paymentDate = stamp;
-      inv.paymentReference = payRef;
-      inv.receiptNumber = receiptNumber;
-      inv.collectingCounter = counter;
-      inv.shiftId = shiftId;
-      inv.recordedBy = cashierLabel;
-      inv.cashier = cashierLabel;
-
-      const txn = {
-        reference: payRef,
-        receiptNumber,
-        date: stamp,
-        amount: amt,
-        method: inv.paymentMethod,
-        status: 'Confirmed',
-        serviceDepartment,
-        collectingCounter: counter,
-        shiftId,
-        recordedBy: cashierLabel
-      };
-
-      if (!Array.isArray(inv.paymentHistory)) inv.paymentHistory = [];
-      inv.paymentHistory.unshift(txn);
-
-      // Sync payment to all 10 Central Billing records
-      syncPaymentToCentralBilling(inv, txn);
-
-      // Sync payment status back to linked appointment, walk-in, and existing Doctor Queue entry (no duplicates!)
-      if (inv.appointmentId || inv.encounterId) {
-        const cleanStatus = inv.status === 'Unpaid' ? 'Pending' : inv.status;
-        const linkedAppt = (state.appointments || []).find(a => a.id === inv.appointmentId || (inv.encounterId && a.encounterId === inv.encounterId));
-        if (linkedAppt) {
-          linkedAppt.linkedInvoiceId = inv.id;
-          linkedAppt.billingStatus = cleanStatus;
-          linkedAppt.paymentStatus = cleanStatus;
-          linkedAppt.receiptNumber = receiptNumber;
-          linkedAppt.lastPaymentReference = payRef;
-          const refreshedInfo = getConsultationBillingInfo(linkedAppt.id);
-          if (refreshedInfo) linkedAppt.doctorPortalBillingSnapshot = refreshedInfo.doctorPortalBillingSnapshot;
-        }
-        const linkedWalkin = (state.walkins || []).find(w => w.id === inv.appointmentId || (inv.encounterId && w.encounterId === inv.encounterId));
-        if (linkedWalkin) {
-          linkedWalkin.linkedInvoiceId = inv.id;
-          linkedWalkin.billingStatus = cleanStatus;
-          linkedWalkin.paymentStatus = cleanStatus;
-          linkedWalkin.receiptNumber = receiptNumber;
-          linkedWalkin.lastPaymentReference = payRef;
-        }
-        // Update matching active Doctor Queue entry in-place (NEVER create duplicate queue item)
-        const matchingQueueItem = (state.queue || []).find(q =>
-          (q.appointmentId && q.appointmentId === inv.appointmentId) ||
-          (q.patientId === inv.patientId && (!inv.doctorId || q.doctorId === inv.doctorId) && q.status !== 'Completed')
-        );
-        if (matchingQueueItem) {
-          const patientRec = (state.patients || []).find(p => p.id === inv.patientId) || {};
-          const elig = getQueueBillingEligibility(linkedAppt || linkedWalkin || matchingQueueItem, cleanStatus, patientRec);
-          matchingQueueItem.invoiceId = inv.id;
-          matchingQueueItem.paymentStatus = cleanStatus;
-          matchingQueueItem.receiptNumber = receiptNumber;
-          matchingQueueItem.queueBillingEligibility = elig.label;
-          matchingQueueItem.doctorPortalBillingSnapshot = {
-            appointmentId: inv.appointmentId || null,
-            encounterId: inv.encounterId || null,
-            invoiceReference: inv.id,
-            receiptNumber,
-            paymentStatus: cleanStatus,
-            queueEligibility: elig.label,
-            readOnlyForDoctor: true
-          };
-        }
-      }
-
-      // Sync deposit/payment back to admission if linked (IPD)
-      if (inv.admissionId) {
-        const adm = (state.admissions || []).find(a => a.id === inv.admissionId);
-        if (adm) adm.depositPaid = inv.paidAmount;
-      }
-
-      addAuditLog('Billing & Payments', 'Collect Payment & Sync Central Billing', `${inv.id} (${payRef} / ${receiptNumber} · GHS ${amt.toFixed(2)})`, `Dept: ${serviceDepartment} · Counter: ${counter} · Cashier: ${cashierLabel} · Shift: ${shiftId} · Status: ${inv.status}`);
+      const amt = parseFloat(amountPaid) || inv.outstandingAmount;
+      inv.paidAmount += amt;
+      inv.outstandingAmount = Math.max(0, inv.totalAmount - inv.paidAmount);
+      inv.status = inv.outstandingAmount === 0 ? 'Paid' : 'Partial Payment';
+      inv.paymentMethod = paymentMethod;
+      addAuditLog('Billing & Payments', 'Receive Payment', `${inv.id} (GHS ${amt.toFixed(2)})`, `Method: ${paymentMethod}`);
       save();
-      return { ok: true, invoice: inv, paymentReference: payRef, receiptNumber, transaction: txn };
+      return true;
     }
-    return { ok: false, error: 'Invoice not found.' };
-  }
-
-  function recordFailedPayment(invoiceId, paymentMethod, attemptedAmount, failureReason = 'Payment gateway / terminal declined', customPaymentRef = '', customDateTime = '', cashierOptions = {}) {
-    const inv = state.invoices.find(i => i.id === invoiceId);
-    if (!inv) return { ok: false, error: 'Invoice not found.' };
-
-    const stamp = (customDateTime || '').trim() || formatCurrentTimestamp();
-    const session = getReceptionCashierSession();
-    const cashierLabel = cashierOptions.cashierLabel || session.cashierLabel;
-    const counter = cashierOptions.collectingCounter || session.counter;
-    const shiftId = cashierOptions.shiftId || session.shiftId;
-    const failRef = (customPaymentRef || '').trim() || ('FAIL-2026-' + Math.floor(1000 + Math.random() * 8999));
-    const amt = parseFloat(attemptedAmount) || parseFloat(inv.outstandingAmount) || 0;
-
-    const attempt = {
-      reference: failRef,
-      invoiceId: inv.id,
-      facilityId: inv.facilityId || state.activeFacilityId,
-      patientId: inv.patientId,
-      patientName: inv.patientName,
-      amount: amt,
-      method: paymentMethod || 'Mobile Money',
-      status: 'Failed',
-      failureReason: failureReason || 'Transaction declined',
-      receiptNumber: null, // Strictly NO receipt generated for failed payment!
-      serviceDepartment: inv.serviceDepartment || 'General Medicine',
-      collectingCounter: counter,
-      cashier: cashierLabel,
-      shiftId,
-      date: stamp
-    };
-
-    if (!Array.isArray(inv.paymentAttempts)) inv.paymentAttempts = [];
-    inv.paymentAttempts.unshift(attempt);
-    inv.lastFailedAttempt = attempt;
-
-    const cb = ensureCentralBillingState();
-    cb.failedPayments.unshift(attempt);
-
-    addAuditLog('Billing & Payments', 'Failed Payment Attempt', `${inv.id} (${failRef} · GHS ${amt.toFixed(2)})`, `Method: ${attempt.method} · Reason: ${attempt.failureReason} · No receipt generated · Balance unchanged`);
-    save();
-    return { ok: true, failed: true, attempt, invoice: inv };
+    return false;
   }
 
   function recordCareProgramPayment(id, paymentMethod) {
@@ -4420,10 +2020,6 @@ window.MedoraStore = (function() {
   function verifyConsentDocument(id) {
     const record = (state.consentRecords || []).find(c => c.id === id);
     if (record) {
-      if (record.isDigitalLink) {
-        console.warn('Receptionists cannot accept or verify a digital consent link on behalf of the patient.');
-        return null;
-      }
       record.status = 'Verified Valid';
       record.consentStatus = 'Verified';
       record.documentStatus = 'Uploaded & Signed';
@@ -4433,89 +2029,6 @@ window.MedoraStore = (function() {
       return record;
     }
     return null;
-  }
-
-  // --- DIGITAL CONSENT LINK WORKFLOW (Receptionists NEVER accept on behalf of patient) ---
-  function generateNextConsentLinkRef() {
-    const year = new Date().getFullYear();
-    let maxNum = 5;
-    (state.consentRecords || []).forEach(c => {
-      const m = String(c.requestRef || c.id || '').match(/^CSL-\d{4}-(\d+)$/);
-      if (m) {
-        const n = parseInt(m[1], 10);
-        if (n > maxNum) maxNum = n;
-      }
-    });
-    return `CSL-${year}-${String(maxNum + 1).padStart(3, '0')}`;
-  }
-
-  function sendDigitalConsentLink(linkData) {
-    const patient = (state.patients || []).find(p => p.id === linkData.patientId || p.mrn === linkData.patientId);
-    const requestRef = generateNextConsentLinkRef();
-    const nowStamp = formatCurrentTimestamp();
-    const todayStr = new Date().toISOString().split('T')[0];
-    const staffLabel = `${state.receptionist.name} (${state.receptionist.staffId})`;
-    const categories = Array.isArray(linkData.permittedCategories) && linkData.permittedCategories.length
-      ? linkData.permittedCategories
-      : ['Demographics & Contact', 'Appointment & Visit Coordination'];
-
-    // Status MUST always start as Pending Acceptance (NEVER auto-accepted!)
-    const newRecord = {
-      id: requestRef,
-      requestRef,
-      isDigitalLink: true,
-      facilityId: state.activeFacilityId,
-      relevantFacility: 'St. Jude Medical Center',
-      patientId: patient ? patient.id : linkData.patientId,
-      patientName: patient ? patient.name : (linkData.patientName || 'Patient'),
-      mrn: patient ? patient.mrn : (linkData.mrn || linkData.patientId),
-      consentType: linkData.consentType || 'General Healthcare Treatment Consent',
-      type: linkData.consentType || 'General Healthcare Treatment Consent',
-      consentPurpose: (linkData.consentPurpose || '').trim() || 'Treatment & Facility Care Coordination',
-      relatedService: (linkData.consentPurpose || '').trim() || 'Facility Care Coordination',
-      permittedCategories: categories,
-      deliveryMethod: linkData.deliveryMethod || 'SMS',
-      recipientContact: (linkData.recipientContact || '').trim() || (patient ? (patient.phone || patient.email) : 'Verified Contact'),
-      sentAt: nowStamp,
-      acceptedAt: null,
-      status: 'Pending Acceptance',
-      consentStatus: 'Pending Acceptance',
-      documentStatus: 'Digital Link Sent (Awaiting Patient)',
-      signedDate: 'Pending Patient Acceptance',
-      dateRequested: todayStr,
-      dateReceived: 'Pending',
-      expiryDate: '7 Days from Dispatch',
-      witness: `Sent by ${staffLabel}`,
-      documentRef: `${requestRef} (Digital Link)`,
-      docRef: `${requestRef} (Digital Link)`,
-      resendCount: 0,
-      simulatedLinkUrl: `https://consent.medora.demo/verify/${requestRef}`,
-      notes: 'Simulated digital consent link dispatched. Actual SMS/email delivery and patient authentication require backend integration.'
-    };
-
-    if (!Array.isArray(state.consentRecords)) state.consentRecords = [];
-    state.consentRecords.unshift(newRecord);
-    addAuditLog('Consent Management', 'Send Digital Consent Link (Simulated)', `${requestRef} (${newRecord.patientName})`, `Sent via ${newRecord.deliveryMethod} → Pending Acceptance`);
-    save();
-    return newRecord;
-  }
-
-  function resendDigitalConsentLink(consentId) {
-    const record = (state.consentRecords || []).find(c => c.id === consentId || c.requestRef === consentId);
-    if (!record) return null;
-    if (record.consentStatus === 'Accepted' || record.status === 'Accepted') {
-      return { blocked: true, reason: 'Consent has already been accepted by the patient.' };
-    }
-    const nowStamp = formatCurrentTimestamp();
-    record.sentAt = nowStamp;
-    record.status = 'Pending Acceptance';
-    record.consentStatus = 'Pending Acceptance';
-    record.documentStatus = 'Digital Link Resent (Awaiting Patient)';
-    record.resendCount = (record.resendCount || 0) + 1;
-    record.lastResentBy = `${state.receptionist.name} (${state.receptionist.staffId})`;
-    addAuditLog('Consent Management', 'Resend Digital Consent Link (Simulated)', `${record.requestRef || record.id} (${record.patientName})`, `Resent #${record.resendCount} via ${record.deliveryMethod || 'SMS'}`);
-    save();
-    return { blocked: false, record };
   }
 
   // 28. Technical Support Requests
@@ -4561,9 +2074,6 @@ window.MedoraStore = (function() {
     getFacilitySubscriptionBilling,
     getFacilityWalkins,
     getFacilityAdmissions,
-    getFacilityAdmissionRequests,
-    getFacilityTransferRequests,
-    getCanonicalDischargeStatus,
     getFacilityWardsData,
     getFacilityDepartments,
     getFacilityReferrals,
@@ -4595,8 +2105,6 @@ window.MedoraStore = (function() {
     uploadConsentForm,
     requestMissingConsent,
     verifyConsentDocument,
-    sendDigitalConsentLink,
-    resendDigitalConsentLink,
     getSupportTickets,
     addSupportTicket,
     getOnlineStatus,
@@ -4604,43 +2112,6 @@ window.MedoraStore = (function() {
     toggleOnlineStatus,
     checkDuplicatePatient,
     suggestAvailableDoctor,
-    calculateAgeFromDob,
-    formatPatientAge,
-    generateNextTempPatientId,
-    registerEmergencyPatient,
-    updateTemporaryPatientDetails,
-    lookupUniversalMedoraPatient,
-    registerExistingMedoraPatient,
-    linkTemporaryToExistingMedora,
-    getDoctorSlotsForDate,
-    generateQueueToken,
-    getDoctorActiveConsultation,
-    getFacilityPricingCatalog,
-    getFacilityBillingRules,
-    setFacilityBillingRuleForDemo,
-    getReceptionCashierSession,
-    setReceptionCashierSession,
-    getConfiguredConsultationService,
-    resolveApplicableOpdCharges,
-    getQueueBillingEligibility,
-    autoGenerateRegistrationCharge,
-    autoGenerateConsultationCharge,
-    ensureAutoGeneratedOpdCharges,
-    getConsultationBillingInfo,
-    generateConsultationBill,
-    getFacilityPaymentHistory,
-    getCentralBillingSnapshot,
-    recordFailedPayment,
-    updateBedStatus,
-    calculateAdmissionBill,
-    syncAdmissionInvoice,
-    addInpatientServiceCharge,
-    updateInpatientServiceStatus,
-    generateFinalDischargeBill,
-    processAdmissionRequest,
-    processTransferRequest,
-    beginAdministrativeDischarge,
-    completeAdministrativeDischarge,
     getUnreadNotificationsCount,
     getPendingAlertsCount,
     getDashboardStats,

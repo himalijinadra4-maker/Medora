@@ -600,6 +600,24 @@ const ProcurementModule = {
       });
     }
     DataStore.save();
+    if (window.MedoraBridge && r.source === "MedoraBridge") {
+      const savedPr = window.MedoraBridge.upsert("resourceRequests", {
+        id: r.id,
+        status: newStatus,
+        approvalHistory: r.approvalHistory,
+        decisionNote: reasonNote || `Status updated to ${newStatus}.`,
+        decidedBy: user.name || "Procurement Officer",
+        decidedAt: new Date().toISOString()
+      }, "procurement-portal");
+      if (savedPr) {
+        window.MedoraBridge.notify({
+          title: `Resource Request ${newStatus}: ${r.id}`,
+          targetPortal: "department-lead-portal",
+          recordId: r.id,
+          sourcePortal: "procurement-portal"
+        });
+      }
+    }
     DataStore.logActivity("PR Updated", `${r.id} marked ${newStatus} by ${user.name}.`);
     Navigation.updateSidebarBadges();
     App.showToast("Request Updated", `${r.id} is now ${newStatus}.`, "success");

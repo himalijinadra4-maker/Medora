@@ -2224,16 +2224,32 @@ const RosteringAttendanceLeaveModule = {
     const facility = this.rosterState.facilityFilter || DataStore.getActiveFacility();
     const staffId = document.getElementById("asgStaff").value;
     const emp = db.staffRecords.find(s => s.id === staffId);
-    db.rosters.push({
+    const newRoster = {
       id: DataStore.uid("ROS"),
       facility,
       department: emp ? emp.department : "General Medicine",
       staffId,
+      staffName: emp ? emp.fullName : staffId,
       date: document.getElementById("asgDate").value,
       shift: document.getElementById("asgShift").value,
       status: "Draft"
-    });
+    };
+    db.rosters.push(newRoster);
     DataStore.save();
+    if (window.MedoraBridge) {
+      const def = (db.shiftDefinitions || []).find(d => d.name === newRoster.shift || d.code === newRoster.shift || d.id === newRoster.shift);
+      const pad2 = n => String(((n % 24) + 24) % 24).padStart(2, "0") + ":00";
+      const enriched = Object.assign({}, newRoster, def ? {
+        shiftId: def.id,
+        shiftName: `${def.name} Shift (${def.time})`,
+        start: pad2(def.startHour),
+        end: pad2(def.endHour),
+        hours: def.hours,
+        overnight: def.endHour > 24 || def.endHour < def.startHour
+      } : {});
+      window.MedoraBridge.upsert("shifts", enriched, "hr-payroll");
+      // Do NOT notify employee on Draft shift creation — notify only upon Publish in publishRoster()
+    }
     App.closeModal();
     App.showToast("Shift Assigned", "Draft shift added and checked against constraints.", "success");
     Navigation.refresh();
@@ -2275,6 +2291,10 @@ const RosteringAttendanceLeaveModule = {
     }
     db.rosters = db.rosters.filter(r => r.id !== rosterId);
     DataStore.save();
+    if (window.MedoraBridge && target) {
+      window.MedoraBridge.updateStatus("shifts", rosterId, "Cancelled", { sourcePortal: "hr-payroll", note: correctionReason || "Shift removed by HR" });
+      window.MedoraBridge.notify({ title: `Shift Cancelled: ${target.shift} (${target.date})`, targetPortal: "employee", staffId: target.staffId, recordId: rosterId, sourcePortal: "hr-payroll" });
+    }
     DataStore.logAudit("Rostering", "Removed Shift", `Removed roster entry ${rosterId}${correctionReason ? ` — Reason: ${correctionReason}` : ""}`);
     App.showToast("Shift Removed", "Roster updated and conflicts re-evaluated.", "info");
     Navigation.refresh();
@@ -2322,6 +2342,24 @@ const RosteringAttendanceLeaveModule = {
         }
         if (!firstPublishedShiftId) firstPublishedShiftId = r.id;
         notifiedStaff.add(r.staffId);
+        if (window.MedoraBridge) {
+          const emp = db.staffRecords.find(s => s.id === r.staffId);
+          const def = (db.shiftDefinitions || []).find(d => d.name === r.shift || d.code === r.shift || d.id === r.shift);
+          const pad2 = n => String(((n % 24) + 24) % 24).padStart(2, "0") + ":00";
+          const enriched = Object.assign({}, r, { staffName: emp ? emp.fullName : r.staffId }, def ? {
+            shiftId: def.id,
+            shiftName: `${def.name} Shift (${def.time})`,
+            start: pad2(def.startHour),
+            end: pad2(def.endHour),
+            hours: def.hours,
+            overnight: def.endHour > 24 || def.endHour < def.startHour,
+            publishedAt: r.publishedAt || pubStamp
+          } : {});
+          const savedShift = window.MedoraBridge.upsert("shifts", enriched, "hr-payroll");
+          if (wasDraft && savedShift) {
+            window.MedoraBridge.notify({ title: `Shift Published: ${r.shift} (${r.date})`, targetPortal: "employee", recordId: r.id, staffId: r.staffId, sourcePortal: "hr-payroll" });
+          }
+        }
         pubCount++;
       }
     }
@@ -2618,7 +2656,7 @@ const RosteringAttendanceLeaveModule = {
     let hours = ((oh * 60 + om) - (ih * 60 + im)) / 60;
     if (hours < 0) hours += 24;
 
-    db.attendanceRecords.unshift({
+    const attRec = {
       id: DataStore.uid("ATT"),
       facility,
       staffId,
@@ -2633,8 +2671,15 @@ const RosteringAttendanceLeaveModule = {
       verificationStatus: "Verified",
       attendanceStatus: "Present",
       correctionHistory: [{ at: DataStore.TODAY, by: Auth.getCurrentUser().name, reason: document.getElementById("maReason").value }]
-    });
+    };
+    db.attendanceRecords.unshift(attRec);
     DataStore.save();
+    if (window.MedoraBridge) {
+      const savedAtt = window.MedoraBridge.upsert("attendanceRecords", Object.assign({}, attRec), "hr-payroll");
+      if (savedAtt) {
+        window.MedoraBridge.notify({ title: `Attendance Recorded (${attRec.date})`, targetPortal: "employee", staffId: attRec.staffId, recordId: attRec.id, sourcePortal: "hr-payroll" });
+      }
+    }
     App.closeModal();
     App.showToast("Attendance Recorded", "Manual attendance saved with audit trail.", "success");
     Navigation.refresh();
@@ -2687,6 +2732,12 @@ const RosteringAttendanceLeaveModule = {
       ex.resolutionNote = reason;
     });
     DataStore.save();
+    if (window.MedoraBridge && rec) {
+      const savedCorr = window.MedoraBridge.upsert("attendanceRecords", Object.assign({}, rec), "hr-payroll");
+      if (savedCorr) {
+        window.MedoraBridge.notify({ title: `Attendance Corrected (${rec.date})`, targetPortal: "employee", staffId: rec.staffId, recordId: rec.id, sourcePortal: "hr-payroll" });
+      }
+    }
     App.closeModal();
     App.showToast("Attendance Corrected", "Original record preserved in correction history.", "success");
     Navigation.refresh();
@@ -3405,6 +3456,11 @@ const RosteringAttendanceLeaveModule = {
     }
 
     DataStore.save();
+    if (window.MedoraBridge) {
+      window.MedoraBridge.upsert("leaveRequests", Object.assign({}, lv), "hr-payroll");
+      window.MedoraBridge.updateStatus("leaveRequests", lv.id, "Approved", { sourcePortal: "hr-payroll", by: lv.decisionBy, note: lv.decisionNote });
+      window.MedoraBridge.notify({ title: `Leave Approved: ${lv.id}`, targetPortal: "employee", staffId: lv.staffId, recordId: lv.id, sourcePortal: "hr-payroll" });
+    }
     DataStore.logAudit("Leave", "Approved Leave Request", `Approved ${lv.id} (${lv.durationDays}d) and synced roster availability`);
     App.showToast("Leave Approved", "Leave balance updated and roster conflicts synchronized.", "success");
     App.closeDrawer();
@@ -3433,6 +3489,11 @@ const RosteringAttendanceLeaveModule = {
     if (bal) bal.pending = Math.max(0, bal.pending - lv.durationDays);
 
     DataStore.save();
+    if (window.MedoraBridge) {
+      window.MedoraBridge.upsert("leaveRequests", Object.assign({}, lv), "hr-payroll");
+      window.MedoraBridge.updateStatus("leaveRequests", lv.id, "Rejected", { sourcePortal: "hr-payroll", by: lv.decisionBy, note });
+      window.MedoraBridge.notify({ title: `Leave Rejected: ${lv.id}`, targetPortal: "employee", staffId: lv.staffId, recordId: lv.id, sourcePortal: "hr-payroll" });
+    }
     DataStore.logAudit("Leave", "Rejected Leave Request", `Rejected ${lv.id}: ${note}`);
     App.showToast("Leave Rejected", "Request rejected with reason logged.", "info");
     App.closeDrawer();

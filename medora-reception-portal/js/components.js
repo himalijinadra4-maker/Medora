@@ -123,12 +123,12 @@ window.MedoraComponents = (function() {
       return dupCount > 0 ? { text: dupCount, urgent: true } : null;
     }
     if (key === 'billing') {
-      const pending = state.invoices ? state.invoices.filter(i => i.status === 'Unpaid' || i.status === 'Pending' || i.status === 'Partially Paid').length : 0;
+      const pending = state.invoices ? state.invoices.filter(i => i.status === 'Pending').length : 0;
       return pending > 0 ? { text: pending, urgent: false } : null;
     }
     if (key === 'admissions') {
-      const activeAdms = state.admissions ? state.admissions.filter(a => a.status !== 'Discharged').length : 0;
-      return activeAdms > 0 ? { text: activeAdms, urgent: false } : null;
+      const reqCount = state.admissions ? state.admissions.filter(a => a.status === 'Pending Bed Assignment' || a.status === 'Admission Requested').length : 0;
+      return reqCount > 0 ? { text: reqCount, urgent: false } : null;
     }
     if (key === 'appointments') {
       const todayDate = new Date().toISOString().split('T')[0];
@@ -143,7 +143,7 @@ window.MedoraComponents = (function() {
       return activeAlerts > 0 ? { text: activeAlerts, urgent: true } : null;
     }
     if (key === 'consent') {
-      const pendingMissing = (state.consentRecords || []).filter(c => ['Missing', 'Pending Signature', 'Pending', 'Pending Acceptance'].includes(c.status) || ['Missing', 'Pending', 'Pending Acceptance'].includes(c.consentStatus)).length;
+      const pendingMissing = (state.consentRecords || []).filter(c => c.status === 'Missing' || c.consentStatus === 'Missing' || c.status === 'Pending Signature' || c.consentStatus === 'Pending').length;
       return pendingMissing > 0 ? { text: pendingMissing, urgent: true } : null;
     }
     return null;
@@ -189,10 +189,13 @@ window.MedoraComponents = (function() {
     return `
       <aside class="app-sidebar ${isCollapsed ? 'collapsed' : ''}" id="app-sidebar">
         <div class="sidebar-header">
-          <a href="#dashboard" class="brand-logo-lockup" title="MEDOREA Reception Portal">
-            <img src="assets/logo/medorea-logo.png" class="brand-logo-full" alt="MEDOREA" />
-            <img src="assets/logo/medorea-icon.png" class="brand-logo-compact" alt="MEDOREA" />
-          </a>
+          <div class="brand-badge">
+            ${icons.get('brand')}
+          </div>
+          <div class="brand-info">
+            <span class="brand-name">MEDORA</span>
+            <span class="brand-sub">RECEPTION PORTAL</span>
+          </div>
         </div>
 
         <div class="sidebar-scroll">
@@ -225,10 +228,10 @@ window.MedoraComponents = (function() {
           </button>
 
           <div class="facility-display-wrapper" title="Assigned Facility: St. Jude Medical Center (General Hospital)">
-            <span class="facility-static-badge">
+            <span class="facility-static-badge" style="display:inline-flex; align-items:center; gap:8px; padding: 4px 12px; background: #F5F5F5; border: 1px solid #DDDDDD; border-radius: 4px; font-size: 13px; font-weight: 600; color: #111111;">
               <span class="pulse-indicator"></span>
               <span class="facility-name">St. Jude Medical Center</span>
-              <span class="facility-badge">General Hospital</span>
+              <span class="facility-badge" style="font-size: 10px; text-transform: uppercase; padding: 2px 6px; background: #262626; color: #FFFFFF; border-radius: 3px; font-weight: 500;">General Hospital</span>
             </span>
           </div>
         </div>
@@ -260,11 +263,11 @@ window.MedoraComponents = (function() {
 
             <!-- Online/Offline Dropdown Menu -->
             <div class="dropdown-menu-popover" id="online-status-popover" style="width: 140px; padding: 4px 0; z-index: 1000;">
-              <div class="online-status-option ${isOnline ? 'active-status' : ''}" style="padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12px; transition: background 0.15s; ${isOnline ? 'background: var(--kpi-blue-bg); font-weight: 600; color: var(--heading-color);' : ''}" onclick="window.MedoraComponents.updateOnlineStatus('Online')">
+              <div class="online-status-option ${isOnline ? 'active-status' : ''}" style="padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12px; transition: background 0.15s; ${isOnline ? 'background: #F1F5F4; font-weight: 600;' : ''}" onclick="window.MedoraComponents.updateOnlineStatus('Online')">
                 <span style="width:7px; height:7px; border-radius:50%; background:var(--success); flex-shrink:0;"></span>
                 <span>Online</span>
               </div>
-              <div class="online-status-option ${!isOnline ? 'active-status' : ''}" style="padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12px; transition: background 0.15s; ${!isOnline ? 'background: var(--kpi-blue-bg); font-weight: 600; color: var(--heading-color);' : ''}" onclick="window.MedoraComponents.updateOnlineStatus('Offline')">
+              <div class="online-status-option ${!isOnline ? 'active-status' : ''}" style="padding: 8px 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12px; transition: background 0.15s; ${!isOnline ? 'background: #F1F5F4; font-weight: 600;' : ''}" onclick="window.MedoraComponents.updateOnlineStatus('Offline')">
                 <span style="width:7px; height:7px; border-radius:50%; background:#94A3B8; flex-shrink:0;"></span>
                 <span>Offline</span>
               </div>
@@ -354,7 +357,7 @@ window.MedoraComponents = (function() {
       .toUpperCase();
 
     return `
-      <div class="avatar-photo" style="width:${size}px; height:${size}px; min-width:${size}px; border-radius:50%; background:var(--sidebar-bg); color:#FFFFFF; display:inline-flex; align-items:center; justify-content:center; font-weight:600; font-size:${Math.round(size * 0.38)}px; border:1px solid var(--kpi-blue-border);">
+      <div class="avatar-photo" style="width:${size}px; height:${size}px; min-width:${size}px; border-radius:50%; background:#262626; color:#FFFFFF; display:inline-flex; align-items:center; justify-content:center; font-weight:600; font-size:${Math.round(size * 0.38)}px; border:1px solid #DDDDDD;">
         ${initials}
       </div>
     `;
@@ -436,7 +439,7 @@ window.MedoraComponents = (function() {
         <!DOCTYPE html>
         <html>
         <head>
-          <title>MEDOREA — Official Receipt & Slip</title>
+          <title>MEDORA — Official Receipt & Slip</title>
           <link rel="stylesheet" href="css/styles.css" />
           <link rel="stylesheet" href="css/components.css" />
           <style>

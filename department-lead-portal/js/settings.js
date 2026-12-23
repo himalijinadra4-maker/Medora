@@ -11,6 +11,27 @@ const SettingsModule = {
   _calendarMonth: "",
 
   render(container, params = {}) {
+    setTimeout(() => {
+      try {
+        if (!container || !window.MedoraSettingsV2) return;
+        let host = container.querySelector("#medoraHrSettingsV2Mount");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "medoraHrSettingsV2Mount";
+          host.style.marginTop = "18px";
+          container.appendChild(host);
+          const prof = (window.DataStore && DataStore.get && DataStore.get().profile) || {};
+          window.MedoraSettingsV2.render(host, {
+            name: prof.name || "Department Lead",
+            accountId: prof.employeeId || prof.id || "",
+            employeeId: prof.employeeId || prof.id || "",
+            role: prof.role || "Department Lead",
+            department: prof.department || "Department Operations",
+            email: prof.email || ""
+          }, { portal: "department-lead-portal" });
+        }
+      } catch (_e) {}
+    }, 0);
     if (!container) return;
 
     let tab = params.tab || this._activeTab || "profile";

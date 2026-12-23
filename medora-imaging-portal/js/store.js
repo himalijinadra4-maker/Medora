@@ -166,7 +166,26 @@ window.MedoraStore = (function() {
     } catch (e) {
       // Fallback safely to default state
     }
-    return reconcileCompatState(JSON.parse(JSON.stringify(defaultState)));
+    const loaded = reconcileCompatState(JSON.parse(JSON.stringify(defaultState)));
+    if (window.MedoraBridge && Array.isArray(loaded.orders)) {
+      try {
+        window.MedoraBridge.list("imagingOrders").forEach(function (ord) {
+          if (ord && ord.id && !loaded.orders.some(function (x) { return x && x.id === ord.id; })) {
+            loaded.orders.unshift({
+              id: ord.id,
+              patientId: ord.patientId,
+              patientName: ord.patientName,
+              modality: ord.modality || "Diagnostic Study",
+              date: ord.date || new Date().toISOString().split("T")[0],
+              status: "Pending",
+              orderedBy: ord.orderedBy || "Doctor Portal",
+              source: "MedoraBridge"
+            });
+          }
+        });
+      } catch (_err) {}
+    }
+    return loaded;
   }
 
   function saveState() {

@@ -9,22 +9,10 @@ window.MedoraConsentManagementPage = (function() {
   const icons = window.MedoraIcons;
   const components = window.MedoraComponents;
 
-  let currentTab = 'all'; // 'all', 'pending', 'accepted', 'declined', 'expired', 'revoked'
+  let currentTab = 'all'; // 'all', 'pending', 'verified', 'missing', 'rejected'
   let searchQuery = '';
   let consentTypeFilter = 'all';
   let statusFilter = 'all';
-
-  function getCanonicalStatus(c) {
-    const raw = (c.consentStatus || c.status || 'Pending Acceptance').trim();
-    if (raw === 'Accepted' || raw === 'Verified' || raw === 'Verified Valid') return 'Accepted';
-    if (raw === 'Pending Acceptance' || raw === 'Pending Signature' || raw === 'Pending') return 'Pending Acceptance';
-    if (raw === 'Declined' || raw === 'Rejected') return 'Declined';
-    if (raw === 'Expired') return 'Expired';
-    if (raw === 'Revoked') return 'Revoked';
-    if (raw === 'Restricted') return 'Restricted';
-    if (raw === 'Missing') return 'Pending Acceptance';
-    return raw;
-  }
 
   function render(container, tabParam = null, params = {}) {
     if (tabParam) {
@@ -34,20 +22,20 @@ window.MedoraConsentManagementPage = (function() {
     const store = window.MedoraStore;
     const allConsents = store.getConsentRecords ? store.getConsentRecords() : [];
 
-    const pendingCount = allConsents.filter(c => getCanonicalStatus(c) === 'Pending Acceptance').length;
-    const acceptedCount = allConsents.filter(c => getCanonicalStatus(c) === 'Accepted').length;
-    const declinedCount = allConsents.filter(c => getCanonicalStatus(c) === 'Declined').length;
-    const expiredRevokedCount = allConsents.filter(c => ['Expired', 'Revoked'].includes(getCanonicalStatus(c))).length;
+    const pendingCount = allConsents.filter(c => c.consentStatus === 'Pending' || c.status === 'Pending Signature' || c.status === 'Pending').length;
+    const verifiedCount = allConsents.filter(c => c.consentStatus === 'Verified' || c.status === 'Verified Valid' || c.status === 'Verified').length;
+    const missingCount = allConsents.filter(c => c.consentStatus === 'Missing' || c.status === 'Missing').length;
+    const rejectedExpiredCount = allConsents.filter(c => ['Rejected', 'Expired', 'Revoked', 'Restricted'].includes(c.consentStatus) || ['Rejected', 'Expired', 'Revoked', 'Restricted'].includes(c.status)).length;
 
     // Filter logic
     let filtered = allConsents.filter(c => {
-      const cStatus = getCanonicalStatus(c);
+      const cStatus = c.consentStatus || (c.status === 'Verified Valid' ? 'Verified' : (c.status === 'Pending Signature' ? 'Pending' : c.status));
 
       // Tab filter
-      if (currentTab === 'pending' && cStatus !== 'Pending Acceptance') return false;
-      if ((currentTab === 'accepted' || currentTab === 'verified') && cStatus !== 'Accepted') return false;
-      if (currentTab === 'declined' && cStatus !== 'Declined') return false;
-      if ((currentTab === 'expired' || currentTab === 'rejected') && !['Expired', 'Revoked', 'Declined'].includes(cStatus)) return false;
+      if (currentTab === 'pending' && cStatus !== 'Pending') return false;
+      if (currentTab === 'verified' && cStatus !== 'Verified') return false;
+      if (currentTab === 'missing' && cStatus !== 'Missing') return false;
+      if (currentTab === 'rejected' && !['Rejected', 'Expired', 'Revoked'].includes(cStatus)) return false;
 
       // Consent Type filter
       if (consentTypeFilter !== 'all' && !(c.consentType || c.type || '').toLowerCase().includes(consentTypeFilter.toLowerCase())) return false;
@@ -62,8 +50,8 @@ window.MedoraConsentManagementPage = (function() {
         const matchesId = (c.patientId || '').toLowerCase().includes(q);
         const matchesMrn = (c.mrn || '').toLowerCase().includes(q);
         const matchesType = (c.consentType || c.type || '').toLowerCase().includes(q);
-        const matchesService = (c.consentPurpose || c.relatedService || '').toLowerCase().includes(q);
-        const matchesConsentId = (c.requestRef || c.id || '').toLowerCase().includes(q);
+        const matchesService = (c.relatedService || '').toLowerCase().includes(q);
+        const matchesConsentId = (c.id || '').toLowerCase().includes(q);
         if (!matchesName && !matchesId && !matchesMrn && !matchesType && !matchesService && !matchesConsentId) return false;
       }
       return true;
@@ -71,44 +59,36 @@ window.MedoraConsentManagementPage = (function() {
 
     container.innerHTML = `
       <!-- Header -->
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 18px; flex-wrap:wrap; gap:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 22px;">
         <div>
           <h1 style="font-size:22px; font-weight:600; color:var(--text-primary); margin:0;">Consent Management</h1>
           <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">
-            Send digital consent links to patients via SMS or Email and track consent acceptance status at St. Jude Medical Center.
+            Coordinate patient consent documentation, verify consent status and manage missing consent requirements before service delivery.
           </div>
         </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn btn-secondary" id="btn-top-upload-consent" title="Optional legacy paper consent upload">
-            ${icons.get('paperclip')} Upload Paper Form (Optional)
-          </button>
-          <button class="btn btn-primary" id="btn-top-send-consent-link">
-            ${icons.get('messages')} Send Consent Link
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-primary" id="btn-top-upload-consent">
+            ${icons.get('plus')} Upload Consent Form
           </button>
         </div>
-      </div>
-
-      <!-- Governance Notice -->
-      <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:10px 14px; margin-bottom:16px; font-size:12px; color:#333333;">
-        <strong>Digital Consent Governance (Prototype Simulation):</strong> Receptionists send consent links directly to the patient's verified SMS or Email. Consent starts as <strong>Pending Acceptance</strong> and cannot be accepted by staff on the patient's behalf. Emergency registration and care are never blocked by pending consent. <em>Actual SMS/email delivery, secure link tokens, and cross-facility consent rules require backend integration and client confirmation.</em>
       </div>
 
       <!-- Navigation Tabs -->
       <div class="tabs-header" id="consent-management-tabs" style="margin-bottom:18px;">
         <button class="tab-btn ${currentTab === 'all' ? 'active' : ''}" data-tab="all">
-          All Consent Requests <span class="tab-count">${allConsents.length}</span>
+          All Consent Records <span class="tab-count">${allConsents.length}</span>
         </button>
         <button class="tab-btn ${currentTab === 'pending' ? 'active' : ''}" data-tab="pending">
-          Pending Acceptance <span class="tab-count">${pendingCount}</span>
+          Pending Consent <span class="tab-count">${pendingCount}</span>
         </button>
-        <button class="tab-btn ${currentTab === 'accepted' || currentTab === 'verified' ? 'active' : ''}" data-tab="accepted">
-          Accepted <span class="tab-count" style="background:var(--mint-bg); color:var(--mint-text);">${acceptedCount}</span>
+        <button class="tab-btn ${currentTab === 'verified' ? 'active' : ''}" data-tab="verified">
+          Verified Consent <span class="tab-count" style="background:var(--mint-bg); color:var(--mint-text);">${verifiedCount}</span>
         </button>
-        <button class="tab-btn ${currentTab === 'declined' ? 'active' : ''}" data-tab="declined">
-          Declined <span class="tab-count">${declinedCount}</span>
+        <button class="tab-btn ${currentTab === 'missing' ? 'active' : ''}" data-tab="missing">
+          Missing Consent <span class="tab-count" style="background:var(--critical); color:#fff;">${missingCount}</span>
         </button>
-        <button class="tab-btn ${currentTab === 'expired' || currentTab === 'rejected' ? 'active' : ''}" data-tab="expired">
-          Expired / Revoked <span class="tab-count">${expiredRevokedCount}</span>
+        <button class="tab-btn ${currentTab === 'rejected' ? 'active' : ''}" data-tab="rejected">
+          Rejected / Expired <span class="tab-count">${rejectedExpiredCount}</span>
         </button>
       </div>
 
@@ -116,37 +96,37 @@ window.MedoraConsentManagementPage = (function() {
       <div class="card" style="margin-bottom:18px; padding:14px 18px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:300px; flex-wrap:wrap;">
-            <div style="position:relative; width:100%; max-width:320px;">
+            <div style="position:relative; width:100%; max-width:340px;">
               <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); display:flex;">
                 ${icons.get('search')}
               </span>
               <input type="text" class="form-control" id="consent-search-input" 
-                     placeholder="Search patient, MRN, ref (CSL-...) or scope..." 
+                     placeholder="Search patient, MRN, consent ID or service..." 
                      value="${searchQuery}" style="padding-left:36px; height:36px;" />
             </div>
 
             <select class="form-control" id="consent-type-filter" style="width:200px; height:36px;">
               <option value="all" ${consentTypeFilter === 'all' ? 'selected' : ''}>All Consent Types</option>
-              <option value="General" ${consentTypeFilter === 'General' ? 'selected' : ''}>General Treatment Consent</option>
+              <option value="General Treatment" ${consentTypeFilter === 'General Treatment' ? 'selected' : ''}>General Treatment Consent</option>
               <option value="Procedure" ${consentTypeFilter === 'Procedure' ? 'selected' : ''}>Procedure Consent</option>
               <option value="Teleconsultation" ${consentTypeFilter === 'Teleconsultation' ? 'selected' : ''}>Teleconsultation Consent</option>
-              <option value="Data" ${consentTypeFilter === 'Data' ? 'selected' : ''}>Data Access / Coordination</option>
+              <option value="Data Sharing" ${consentTypeFilter === 'Data Sharing' ? 'selected' : ''}>Patient Data Sharing Consent</option>
               <option value="Guardian" ${consentTypeFilter === 'Guardian' ? 'selected' : ''}>Guardian Consent</option>
               <option value="Admission" ${consentTypeFilter === 'Admission' ? 'selected' : ''}>Admission Consent</option>
             </select>
 
-            <select class="form-control" id="consent-status-filter" style="width:180px; height:36px;">
+            <select class="form-control" id="consent-status-filter" style="width:160px; height:36px;">
               <option value="all" ${statusFilter === 'all' ? 'selected' : ''}>All Statuses</option>
-              <option value="Pending Acceptance" ${statusFilter === 'Pending Acceptance' ? 'selected' : ''}>Pending Acceptance</option>
-              <option value="Accepted" ${statusFilter === 'Accepted' ? 'selected' : ''}>Accepted</option>
-              <option value="Declined" ${statusFilter === 'Declined' ? 'selected' : ''}>Declined</option>
+              <option value="Verified" ${statusFilter === 'Verified' ? 'selected' : ''}>Verified</option>
+              <option value="Pending" ${statusFilter === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="Missing" ${statusFilter === 'Missing' ? 'selected' : ''}>Missing</option>
               <option value="Expired" ${statusFilter === 'Expired' ? 'selected' : ''}>Expired</option>
-              <option value="Revoked" ${statusFilter === 'Revoked' ? 'selected' : ''}>Revoked</option>
+              <option value="Rejected" ${statusFilter === 'Rejected' ? 'selected' : ''}>Rejected</option>
             </select>
           </div>
 
           <div style="font-size:12px; color:var(--text-secondary);">
-            Showing <strong>${filtered.length}</strong> consent requests
+            Showing <strong>${filtered.length}</strong> consent authorizations
           </div>
         </div>
       </div>
@@ -164,8 +144,9 @@ window.MedoraConsentManagementPage = (function() {
     if (consents.length === 0) {
       return `
         <div class="card" style="padding: 40px 20px; text-align: center; color: var(--text-secondary);">
+          <div style="font-size: 32px; margin-bottom: 8px;">📋</div>
           <div style="font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">No Matching Consent Records</div>
-          <div style="font-size: 12px;">Adjust your filters or click <strong>Send Consent Link</strong> to dispatch a new digital consent request.</div>
+          <div style="font-size: 12px;">Try adjusting your search criteria, filter scope, or upload a new consent form.</div>
         </div>
       `;
     }
@@ -176,83 +157,89 @@ window.MedoraConsentManagementPage = (function() {
           <table class="table">
             <thead>
               <tr>
-                <th>Request Ref</th>
-                <th>Patient</th>
-                <th>Consent Type & Scope</th>
-                <th>Delivery Method</th>
-                <th>Sent Date & Time</th>
-                <th>Acceptance Date & Time</th>
-                <th>Status</th>
+                <th>Consent ID</th>
+                <th>Patient Name</th>
+                <th>MRN / Patient ID</th>
+                <th>Consent Type</th>
+                <th>Related Appointment or Service</th>
+                <th>Requested Date</th>
+                <th>Consent Status</th>
+                <th>Document Status</th>
                 <th style="text-align:right;">Actions</th>
               </tr>
             </thead>
             <tbody>
               ${consents.map(c => {
                 const isRestricted = Boolean(c.privacyRestricted || c.consentRestricted || c.consentStatus === 'Restricted' || c.status === 'Restricted');
-                const cStatus = getCanonicalStatus(c);
-
+                const cStatus = c.consentStatus || (c.status === 'Verified Valid' ? 'Verified' : (c.status === 'Pending Signature' ? 'Pending' : c.status));
+                
                 let statusBadge = `<span class="badge badge-neutral">${cStatus}</span>`;
                 if (isRestricted) {
                   statusBadge = `<span class="badge badge-warning"><span class="badge-dot"></span>Consent Restricted</span>`;
-                } else if (cStatus === 'Accepted') {
-                  statusBadge = `<span class="badge badge-success"><span class="badge-dot"></span>Accepted</span>`;
-                } else if (cStatus === 'Pending Acceptance') {
-                  statusBadge = `<span class="badge badge-warning"><span class="badge-dot"></span>Pending Acceptance</span>`;
-                } else if (cStatus === 'Declined') {
-                  statusBadge = `<span class="badge badge-critical"><span class="badge-dot"></span>Declined</span>`;
-                } else if (cStatus === 'Expired') {
-                  statusBadge = `<span class="badge badge-critical">Expired</span>`;
-                } else if (cStatus === 'Revoked') {
-                  statusBadge = `<span class="badge badge-neutral">Revoked</span>`;
+                } else if (cStatus === 'Verified') {
+                  statusBadge = `<span class="badge badge-mint"><span class="badge-dot"></span>Verified Valid</span>`;
+                } else if (cStatus === 'Pending') {
+                  statusBadge = `<span class="badge badge-warning"><span class="badge-dot"></span>Pending Signature</span>`;
+                } else if (cStatus === 'Missing') {
+                  statusBadge = `<span class="badge badge-critical"><span class="badge-dot"></span>Missing Form</span>`;
+                } else if (cStatus === 'Expired' || cStatus === 'Rejected') {
+                  statusBadge = `<span class="badge badge-critical"><span class="badge-dot"></span>${cStatus}</span>`;
                 }
 
-                const scopeText = isRestricted
-                  ? `<span class="clinical-restricted-mask">${icons.get('lock')} [Restricted Scope]</span>`
-                  : `${c.relevantFacility || 'St. Jude Medical Center'} · ${(Array.isArray(c.permittedCategories) && c.permittedCategories.length) ? c.permittedCategories.slice(0, 2).join(', ') + (c.permittedCategories.length > 2 ? ` +${c.permittedCategories.length - 2}` : '') : (c.relatedService || 'Facility Care')}`;
+                let docBadge = `<span class="badge badge-neutral">${c.documentStatus || 'Pending'}</span>`;
+                if (isRestricted) {
+                  docBadge = `<span class="badge badge-neutral">${icons.get('lock')} [Restricted Doc]</span>`;
+                } else if ((c.documentStatus || '').includes('Uploaded') || (c.documentStatus || '').includes('Signed')) {
+                  docBadge = `<span class="badge badge-mint">${c.documentStatus || 'Uploaded & Signed'}</span>`;
+                } else if ((c.documentStatus || '').includes('Missing')) {
+                  docBadge = `<span class="badge badge-critical">${c.documentStatus || 'Missing Document'}</span>`;
+                } else if ((c.documentStatus || '').includes('Pending')) {
+                  docBadge = `<span class="badge badge-warning">${c.documentStatus || 'Pending Document'}</span>`;
+                }
 
-                const canResend = !isRestricted && (cStatus === 'Pending Acceptance' || cStatus === 'Expired');
+                const serviceDisplay = isRestricted
+                  ? `<span class="clinical-restricted-mask" style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--text-muted); background:#F3F4F6; padding:2px 6px; border-radius:4px;" title="Specific service details masked per active patient consent restrictions">${icons.get('lock')} [Restricted Service Category]</span>`
+                  : `<span style="font-size:12px; color:var(--text-secondary);">${c.relatedService || 'General Outpatient Encounter'}</span>`;
 
                 return `
                   <tr>
-                    <td>
-                      <strong class="text-mono">${c.requestRef || c.id}</strong>
-                      ${c.resendCount > 0 ? `<div style="font-size:10.5px; color:var(--text-secondary);">Resent ×${c.resendCount}</div>` : ''}
-                    </td>
+                    <td><strong class="text-mono">${c.id}</strong></td>
                     <td>
                       <div style="display:flex; align-items:center; gap:8px;">
                         ${components.renderAvatar(c.patientName, 26)}
-                        <div>
-                          <div style="font-weight:600; color:var(--text-primary);">${components.renderPatientNameLink(c.patientName, c.patientId, c.mrn)}</div>
-                          <div class="text-mono" style="font-size:11px; color:var(--text-secondary);">${c.mrn || c.patientId}</div>
-                        </div>
+                        <span style="font-weight:600; color:var(--text-primary);">${components.renderPatientNameLink(c.patientName, c.patientId, c.mrn)}</span>
+                        ${isRestricted ? `<span class="badge badge-warning" style="font-size:10px;" title="Active patient consent restriction: sensitive categories masked"><span class="badge-dot"></span>Consent Protected</span>` : ''}
                       </div>
                     </td>
-                    <td>
-                      <div style="font-weight:600; font-size:12.5px;">${c.consentType || c.type}</div>
-                      <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${scopeText}</div>
-                    </td>
-                    <td style="font-size:12px;">
-                      <span class="badge badge-neutral">${c.deliveryMethod || 'Digital Link'}</span>
-                      ${c.recipientContact ? `<div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${c.recipientContact}</div>` : ''}
-                    </td>
-                    <td style="font-size:11.5px; color:var(--text-secondary); white-space:nowrap;">${c.sentAt || c.dateRequested || 'Recorded'}</td>
-                    <td style="font-size:11.5px; color:var(--text-primary); white-space:nowrap;">
-                      ${c.acceptedAt ? `<strong>${c.acceptedAt}</strong>` : (cStatus === 'Accepted' ? (c.signedDate || 'Accepted') : '<span style="color:var(--text-muted);">—</span>')}
-                    </td>
+                    <td><span class="text-mono" style="font-size:11.5px;">${c.mrn || c.patientId}</span></td>
+                    <td><strong>${c.consentType || c.type}</strong></td>
+                    <td>${serviceDisplay}</td>
+                    <td style="font-size:11.5px; color:var(--text-secondary); white-space:nowrap;">${c.dateRequested || c.requestedDate || '2026-11-20'}</td>
                     <td>${statusBadge}</td>
+                    <td>${docBadge}</td>
                     <td style="text-align:right; white-space:nowrap;">
                       <div style="display:inline-flex; gap:6px; align-items:center;">
                         <button class="btn btn-secondary btn-sm" onclick="window.MedoraConsentManagementPage.openViewConsentModal('${c.id}')" title="View Consent Details">
                           View
                         </button>
-                        ${canResend ? `
-                          <button class="btn btn-primary btn-sm" onclick="window.MedoraConsentManagementPage.handleResendConsentLink('${c.id}')" title="Resend Digital Consent Link">
-                            Resend Link
+                        ${cStatus === 'Missing' || cStatus === 'Pending' ? `
+                          <button class="btn btn-primary btn-sm" onclick="window.MedoraConsentManagementPage.openUploadConsentModal('${c.id}')" title="Upload Signed Form">
+                            Upload
+                          </button>
+                          <button class="btn btn-secondary btn-sm" onclick="window.MedoraConsentManagementPage.openRequestConsentModal('${c.id}')" title="Request Missing Consent">
+                            Request
                           </button>
                         ` : ''}
-                        <button class="btn btn-icon-only" onclick="window.MedoraConsentManagementPage.handlePrintConsent('${c.id}')" title="Print Consent Record">
-                          ${icons.get('printer')}
-                        </button>
+                        ${cStatus === 'Verified' || isRestricted ? `
+                          <button class="btn btn-secondary btn-sm" onclick="window.MedoraConsentManagementPage.handlePrintConsent('${c.id}')" title="Print Authorization Slip">
+                            ${icons.get('printer')} Print
+                          </button>
+                        ` : ''}
+                        ${cStatus === 'Pending' && (c.documentStatus || '').includes('Uploaded') ? `
+                          <button class="btn btn-mint btn-sm" onclick="window.MedoraConsentManagementPage.handleVerifyDocument('${c.id}')" title="Verify Document">
+                            Verify
+                          </button>
+                        ` : ''}
                       </div>
                     </td>
                   </tr>
@@ -280,8 +267,6 @@ window.MedoraConsentManagementPage = (function() {
       searchInput.oninput = (e) => {
         searchQuery = e.target.value;
         render(container);
-        const inp = container.querySelector('#consent-search-input');
-        if (inp) { inp.focus(); inp.setSelectionRange(searchQuery.length, searchQuery.length); }
       };
     }
 
@@ -303,171 +288,13 @@ window.MedoraConsentManagementPage = (function() {
       };
     }
 
-    // Send Consent Link button
-    const sendLinkBtn = container.querySelector('#btn-top-send-consent-link');
-    if (sendLinkBtn) {
-      sendLinkBtn.onclick = () => openSendConsentLinkModal();
-    }
-
-    // Top optional upload button
+    // Top upload button
     const topUploadBtn = container.querySelector('#btn-top-upload-consent');
     if (topUploadBtn) {
       topUploadBtn.onclick = () => {
         openUploadConsentModal();
       };
     }
-  }
-
-  function openSendConsentLinkModal(prePatientId = null) {
-    const store = window.MedoraStore;
-    const patients = store.getFacilityPatients();
-    const initialPatient = patients.find(p => p.id === prePatientId) || patients[0];
-
-    components.showModal({
-      title: 'Send Digital Consent Link (Simulated)',
-      bodyHtml: `
-        <form id="send-consent-link-form" style="display:flex; flex-direction:column; gap:13px;">
-          <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:6px; padding:10px 12px; font-size:12px; color:#1E40AF;">
-            <strong>Patient-Driven Digital Acceptance:</strong> The patient receives a secure link via SMS or Email to review and accept consent directly. Status starts as <strong>Pending Acceptance</strong> — receptionists cannot accept consent on behalf of the patient.
-          </div>
-
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Select Patient <span class="required">*</span></label>
-            <select class="form-control" id="dcl-patient" required>
-              ${patients.map(p => `
-                <option value="${p.id}" data-phone="${p.phone || ''}" data-email="${p.email || ''}" data-temp="${p.isTemporary ? '1' : '0'}" ${initialPatient && initialPatient.id === p.id ? 'selected' : ''}>
-                  ${p.name} (${p.hospitalPatientId || p.mrn}) ${p.isTemporary ? '[Temporary Emergency]' : ''}
-                </option>
-              `).join('')}
-            </select>
-            <div id="dcl-temp-note" style="display:${initialPatient && initialPatient.isTemporary ? 'block' : 'none'}; font-size:11.5px; color:#B45309; margin-top:4px;">
-              Emergency Note: Emergency care is NEVER blocked if this patient cannot complete digital consent right now.
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Consent Type <span class="required">*</span></label>
-              <select class="form-control" id="dcl-type" required>
-                <option value="General Healthcare Treatment Consent">General Healthcare Treatment Consent</option>
-                <option value="Procedure Consent">Procedure Consent</option>
-                <option value="Admission & Inpatient Consent">Admission & Inpatient Consent</option>
-                <option value="Teleconsultation Consent">Teleconsultation Consent</option>
-                <option value="Facility Care Coordination Consent">Facility Care Coordination Consent</option>
-                <option value="Guardian Representation Consent">Guardian Representation Consent</option>
-              </select>
-            </div>
-
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Relevant Facility (Assigned)</label>
-              <input type="text" class="form-control" id="dcl-facility" value="St. Jude Medical Center" readonly style="background:#F5F5F5;" />
-              <div class="form-hint">Scoped to assigned facility. Cross-facility sharing pending client confirmation.</div>
-            </div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Consent Purpose <span class="required">*</span></label>
-            <input type="text" class="form-control" id="dcl-purpose" required value="Outpatient consultation, treatment authorization and facility care coordination" placeholder="Describe the specific purpose of this consent request..." />
-          </div>
-
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Permitted Information Categories (Consent Scope)</label>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:10px 12px; font-size:12px;">
-              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                <input type="checkbox" class="dcl-cat-chk" value="Demographics & Contact" checked /> Demographics & Contact Info
-              </label>
-              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                <input type="checkbox" class="dcl-cat-chk" value="Appointment & Visit Coordination" checked /> Appointment & Visit Coordination
-              </label>
-              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                <input type="checkbox" class="dcl-cat-chk" value="Billing & Administrative" checked /> Billing & Administrative Records
-              </label>
-              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                <input type="checkbox" class="dcl-cat-chk" value="Lab & Imaging Administrative Tracking" /> Lab & Imaging Scheduling
-              </label>
-            </div>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Delivery Method <span class="required">*</span></label>
-              <select class="form-control" id="dcl-method" required>
-                <option value="SMS">SMS (Mobile Text Link)</option>
-                <option value="Email">Email (Secure Consent Link)</option>
-                <option value="SMS & Email">SMS & Email</option>
-              </select>
-            </div>
-
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Patient Verified Contact <span class="required">*</span></label>
-              <input type="text" class="form-control" id="dcl-contact" required value="${initialPatient ? (initialPatient.phone || initialPatient.email || '') : ''}" placeholder="Verified phone number or email" />
-            </div>
-          </div>
-        </form>
-      `,
-      footerHtml: `
-        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button class="btn btn-primary" id="btn-dispatch-consent-link">
-          ${icons.get('messages')} Send Consent Link
-        </button>
-      `,
-      sizeClass: 'modal-lg'
-    });
-
-    const patSel = document.getElementById('dcl-patient');
-    const methodSel = document.getElementById('dcl-method');
-    const contactInp = document.getElementById('dcl-contact');
-    const tempNote = document.getElementById('dcl-temp-note');
-
-    function syncContact() {
-      const opt = patSel.options[patSel.selectedIndex];
-      if (!opt) return;
-      const phone = opt.getAttribute('data-phone') || '';
-      const email = opt.getAttribute('data-email') || '';
-      const isTemp = opt.getAttribute('data-temp') === '1';
-      if (tempNote) tempNote.style.display = isTemp ? 'block' : 'none';
-      if (methodSel.value === 'Email') {
-        contactInp.value = (email && email !== 'N/A') ? email : phone;
-      } else if (methodSel.value === 'SMS & Email') {
-        contactInp.value = [phone, (email && email !== 'N/A') ? email : ''].filter(Boolean).join(' / ');
-      } else {
-        contactInp.value = phone;
-      }
-    }
-
-    if (patSel) patSel.onchange = syncContact;
-    if (methodSel) methodSel.onchange = syncContact;
-
-    document.getElementById('btn-dispatch-consent-link').onclick = () => {
-      const form = document.getElementById('send-consent-link-form');
-      if (!form.checkValidity()) { form.reportValidity(); return; }
-      const categories = Array.from(document.querySelectorAll('.dcl-cat-chk:checked')).map(cb => cb.value);
-      const rec = store.sendDigitalConsentLink({
-        patientId: patSel.value,
-        consentType: document.getElementById('dcl-type').value,
-        consentPurpose: document.getElementById('dcl-purpose').value.trim(),
-        permittedCategories: categories,
-        deliveryMethod: methodSel.value,
-        recipientContact: contactInp.value.trim()
-      });
-
-      components.closeModal();
-      components.showToast(`Digital Consent Link ${rec.requestRef} sent via ${rec.deliveryMethod} (Status: Pending Acceptance).`, 'success');
-      currentTab = 'pending';
-      if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
-    };
-  }
-
-  function handleResendConsentLink(consentId) {
-    const store = window.MedoraStore;
-    const res = store.resendDigitalConsentLink(consentId);
-    if (!res) return;
-    if (res.blocked) {
-      components.showToast(res.reason, 'warning');
-      return;
-    }
-    components.showToast(`Consent link ${res.record.requestRef || res.record.id} resent via ${res.record.deliveryMethod || 'SMS'} (Pending Acceptance).`, 'success');
-    if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh();
   }
 
   function openViewConsentModal(consentId) {
@@ -512,21 +339,25 @@ window.MedoraConsentManagementPage = (function() {
               <div style="font-size:11.5px; color:var(--text-secondary);">${c.witness || 'Front Desk Staff'}</div>
             </div>
             <div>
-              <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">Sent Date & Time / Delivery</div>
-              <div style="font-size:12px;">${c.sentAt || c.dateRequested || 'Recorded'} · <strong>${c.deliveryMethod || 'Digital Link'}</strong> (${c.recipientContact || 'On File'})</div>
+              <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">Date Requested</div>
+              <div style="font-size:12px;">${c.dateRequested || '2026-11-20'}</div>
             </div>
             <div>
-              <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">Acceptance Date & Time</div>
-              <div style="font-size:12px;">${c.acceptedAt || (getCanonicalStatus(c) === 'Accepted' ? c.signedDate : 'Awaiting Patient Action')}</div>
+              <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">Signed Date / Expiry</div>
+              <div style="font-size:12px;">${c.signedDate || 'Pending'} (Exp: ${c.expiryDate || '2027-12-31'})</div>
             </div>
           </div>
 
           <div>
-            <div style="font-size:12px; font-weight:600; margin-bottom:4px;">Consent Scope & Permitted Categories</div>
-            <div style="padding:8px 12px; border:1px solid var(--border-color); border-radius:6px; background:#fff; font-size:12px;">
-              <div><strong>Facility:</strong> ${c.relevantFacility || 'St. Jude Medical Center'}</div>
-              <div style="margin-top:4px;"><strong>Categories:</strong> ${isRestricted ? '[Restricted Scope — Consent Masked]' : ((Array.isArray(c.permittedCategories) && c.permittedCategories.length) ? c.permittedCategories.join(', ') : (c.relatedService || 'General Outpatient Treatment'))}</div>
-              ${c.simulatedLinkUrl ? `<div style="margin-top:4px; font-family:monospace; font-size:11px; color:var(--text-secondary);">Simulated Link: ${c.simulatedLinkUrl}</div>` : ''}
+            <div style="font-size:12px; font-weight:600; margin-bottom:4px;">Document Attachment Reference</div>
+            <div style="display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--border-color); border-radius:6px; background:#fff;">
+              ${icons.get('fileText')}
+              <span style="font-family:monospace; font-size:12px; flex:1;">
+                ${isRestricted ? `${icons.get('lock')} [Restricted Document Reference — Masked for Reception Desk]` : (c.documentRef || c.docRef || 'Pending_Signed_Form.pdf')}
+              </span>
+              <span class="badge ${isRestricted ? 'badge-neutral' : (c.documentStatus === 'Uploaded & Signed' ? 'badge-mint' : 'badge-warning')}">
+                ${isRestricted ? 'Masked' : (c.documentStatus || 'Document Pending')}
+              </span>
             </div>
           </div>
 
@@ -794,8 +625,6 @@ window.MedoraConsentManagementPage = (function() {
 
   return {
     render,
-    openSendConsentLinkModal,
-    handleResendConsentLink,
     openViewConsentModal,
     openUploadConsentModal,
     openRequestConsentModal,

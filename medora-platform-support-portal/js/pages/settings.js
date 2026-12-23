@@ -11,7 +11,37 @@ window.SettingsPage = (function() {
   let activeAuditTab = 'activity'; // 'activity', 'login', 'config'
   let isEditingProfile = false;
 
+  
+  function _mountMedoraHrSettingsV2(container) {
+    try {
+      if (!container || !window.MedoraSettingsV2) return;
+      let host = container.querySelector('#medoraHrSettingsV2Mount');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'medoraHrSettingsV2Mount';
+        host.style.marginTop = '18px';
+        const header = document.createElement('div');
+        header.style.cssText = 'font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;';
+        header.textContent = 'HR Profile, Shifts & Leave (Synced)';
+        const inner = document.createElement('div');
+        host.appendChild(header);
+        host.appendChild(inner);
+        container.appendChild(host);
+        const sup = (window.MedoraStore && window.MedoraStore.getProfile) ? (window.MedoraStore.getProfile() || {}) : {};
+        window.MedoraSettingsV2.render(inner, {
+          name: sup.name || 'Platform Support Engineer',
+          accountId: sup.id || sup.employeeId || sup.staffId || '',
+          employeeId: sup.id || sup.employeeId || sup.staffId || '',
+          role: sup.role || 'Platform Support',
+          department: sup.department || 'IT & Platform Support',
+          email: sup.email || ''
+        }, { portal: 'medora-platform-support-portal' });
+      }
+    } catch (_e) {}
+  }
+
   function render(container, params = {}) {
+    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
     if (params.section) {
       activeSection = params.section;
     }

@@ -3543,6 +3543,9 @@ window.MedoraStore = (function() {
         details: `Consultation request accepted for ${apt.patientName} on ${apt.date}.`
       });
       notify('appointments-updated', apt);
+      if (window.MedoraBridge) {
+        window.MedoraBridge.updateStatus('appointments', apt.id, 'Confirmed', { sourcePortal: 'doctor', by: state.doctor.name, note: 'Consultation request accepted by doctor' });
+      }
       return true;
     }
     return false;
@@ -3565,6 +3568,9 @@ window.MedoraStore = (function() {
         details: `Mandatory Rejection Reason: ${reason}. Notes: ${notes || 'None'}`
       });
       notify('appointments-updated', apt);
+      if (window.MedoraBridge) {
+        window.MedoraBridge.updateStatus('appointments', apt.id, 'Rejected', { sourcePortal: 'doctor', by: state.doctor.name, note: `Rejected: ${reason}` });
+      }
       return true;
     }
     return false;
@@ -3584,6 +3590,9 @@ window.MedoraStore = (function() {
         details: `Modified appointment schedule to ${newDate} at ${newTime}.`
       });
       notify('appointments-updated', apt);
+      if (window.MedoraBridge) {
+        window.MedoraBridge.updateStatus('appointments', apt.id, 'Rescheduled', { sourcePortal: 'doctor', by: state.doctor.name, note: `Rescheduled to ${newDate} at ${newTime}` });
+      }
       return true;
     }
     return false;
@@ -3605,6 +3614,9 @@ window.MedoraStore = (function() {
         details: `Reason: ${reason || 'Physician schedule adjustment'}`
       });
       notify('appointments-updated', apt);
+      if (window.MedoraBridge) {
+        window.MedoraBridge.updateStatus('appointments', apt.id, 'Cancelled', { sourcePortal: 'doctor', by: state.doctor.name, note: reason || 'Physician schedule adjustment' });
+      }
       return true;
     }
     return false;
@@ -3619,6 +3631,9 @@ window.MedoraStore = (function() {
         apt.encounterStatus = consultationStatus;
       }
       notify('appointments-updated', apt);
+      if (window.MedoraBridge) {
+        window.MedoraBridge.updateStatus('appointments', apt.id, consultationStatus || checkInStatus || 'Updated', { sourcePortal: 'doctor', by: state.doctor.name, note: 'Appointment status updated by doctor' });
+      }
       return true;
     }
     return false;
@@ -3867,6 +3882,19 @@ window.MedoraStore = (function() {
   }
 
   function addDiagnosticOrder(order) {
+    // Enforce live Facility Admin permission matrix (ROLE-DOCTOR -> Imaging / Laboratory / Diagnostics create)
+    if (window.MedoraBridge) {
+      const perms = window.MedoraBridge.list('permissions') || [];
+      const docRole = perms.find(r => r && (r.roleId === 'ROLE-DOCTOR' || /^doctor$/i.test(r.roleName || '')));
+      if (docRole && docRole.permissions) {
+        const modKey = (order.category === 'Imaging' || order.type === 'Imaging')
+          ? ['Imaging', 'Imaging Orders', 'Diagnostics'].find(k => docRole.permissions[k])
+          : ['Laboratory', 'Lab Orders', 'Diagnostics'].find(k => docRole.permissions[k]);
+        if (modKey && docRole.permissions[modKey].create === false) {
+          throw new Error(`Permission denied: Facility Administrator has disabled ${modKey} order creation for Doctor.`);
+        }
+      }
+    }
     if (order.category === 'Imaging' || order.type === 'Imaging') {
       const imgId = 'IMG-' + Math.floor(450 + Math.random() * 500);
       const svcMeta = buildInpatientServiceMetadata(order.patientId, 'Diagnostic Imaging Order', imgId, 'Ordered');
@@ -3896,6 +3924,10 @@ window.MedoraStore = (function() {
         details: `Ordered ${img.modality} (${img.studies.length} study items) for ${img.patientName}.`
       });
       notify('diagnostics-updated', img);
+      if (window.MedoraBridge) {
+        window.MedoraBridge.upsert('imagingOrders', img, 'doctor');
+        window.MedoraBridge.notify({ title: `New Imaging Order: ${img.modality}`, targetPortal: 'imaging', patientId: img.patientId, recordId: img.id, sourcePortal: 'doctor' });
+      }
       return img;
     } else {
       const labId = 'LAB-' + Math.floor(200 + Math.random() * 300);
@@ -3927,6 +3959,30 @@ window.MedoraStore = (function() {
         details: `Ordered ${lab.testName} (${lab.tests.length} tests) for ${lab.patientName}.`
       });
       notify('diagnostics-updated', lab);
+      if (window.MedoraBridge) {
+        window.MedoraBridge.upsert('labOrders', lab, 'doctor');
+        window.MedoraBridge.notify({ title: `New Lab Order: ${lab.testName}`, targetPortal: 'laboratory', patientId: lab.patientId, recordId: lab.id, sourcePortal: 'doctor' });
+      }
+      // Sync into canonical medora_shared_lab_orders_v1 (SCHEMA_VERSION: 4) so Lab & Nurse see Doctor orders
+      try {
+        const key = 'medora_shared_lab_orders_v1';
+        const raw = localStorage.getItem(key);
+        const store = raw ? JSON.parse(raw) : { version: 4, orders: [] };
+        if (store && store.version === 4 && Array.isArray(store.orders) && !store.orders.some(o => o.id === lab.id)) {
+          store.orders.unshift({
+            id: lab.id,
+            patientId: lab.patientId,
+            patientName: lab.patientName,
+            testName: lab.testName,
+            priority: lab.priority || 'Routine',
+            orderedBy: state.doctor.name,
+            orderedAt: lab.date,
+            status: 'Pending Collection',
+            source: 'doctor-portal'
+          });
+          localStorage.setItem(key, JSON.stringify(store));
+        }
+      } catch (_syncErr) {}
       return lab;
     }
   }
@@ -6203,6 +6259,10 @@ window.MedoraStore = (function() {
       details: ticket.subject
     });
     notify('support-updated', ticket);
+    if (window.MedoraBridge) {
+      window.MedoraBridge.upsert('supportTickets', Object.assign({}, ticket, { createdBy: state.doctor.name, createdByRole: 'Doctor' }), 'doctor');
+      window.MedoraBridge.notify({ title: `New Support Ticket: ${ticket.id}`, targetPortal: 'platform-support', recordId: ticket.id, sourcePortal: 'doctor' });
+    }
     return ticket;
   }
 

@@ -5,6 +5,27 @@
 
 const SettingsHelpModule = {
   renderSettings(container, subTab = "") {
+    setTimeout(() => {
+      try {
+        if (!container || !window.MedoraSettingsV2) return;
+        let host = container.querySelector("#medoraHrSettingsV2Mount");
+        if (!host) {
+          host = document.createElement("div");
+          host.id = "medoraHrSettingsV2Mount";
+          host.style.marginTop = "18px";
+          container.appendChild(host);
+          const prof = (window.DataStore && DataStore.get && DataStore.get().profile) || {};
+          window.MedoraSettingsV2.render(host, {
+            name: prof.name || "Executive",
+            accountId: prof.employeeId || prof.id || "",
+            employeeId: prof.employeeId || prof.id || "",
+            role: prof.role || "Executive",
+            department: prof.department || "Executive Leadership",
+            email: prof.email || ""
+          }, { portal: "executive-portal" });
+        }
+      } catch (_e) {}
+    }, 0);
     const user = Auth.getCurrentUser();
     const db = DataStore.get();
     const prefs = db.preferences || { language: "English (International)", notifications: {} };
