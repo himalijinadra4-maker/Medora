@@ -7,8 +7,8 @@ window.MedoraIcons = (function() {
   'use strict';
 
   const ICONS = {
-    // Brand Mark
-    brand: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5l8 7 8-7v14"/></svg>`,
+    // Brand Mark (MEDOREA Emblem matching Doctor Portal Palette)
+    brand: `<svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="36" height="36" rx="9" fill="#0A3858"/><path d="M9.5 26V11.5L18 18.2L26.5 11.5V26" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="10" r="2.7" fill="#007BBF"/><path d="M16.6 10H19.4M18 8.6V11.4" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round"/></svg>`,
 
     // 25 Sidebar Items
     // RECEPTION WORKSPACE

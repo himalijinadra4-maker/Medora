@@ -139,8 +139,8 @@ window.MedoraSupportPage = (function() {
         </button>
       </div>
 
-      <!-- Dark Charcoal Search Banner (Matching Doctor Portal) -->
-      <div class="card" style="background:#262626; color:#FFFFFF; padding:28px; margin-bottom:24px; text-align:center; border:none; border-radius:10px;">
+      <!-- Dark Navy Search Banner (Matching Doctor Portal) -->
+      <div class="card" style="background:var(--sidebar-bg); color:#FFFFFF; padding:28px; margin-bottom:24px; text-align:center; border:none; border-radius:10px;">
         <h2 style="color:#FFFFFF; font-size:20px; font-weight:600; margin-bottom:6px;">How can we assist your reception operations today?</h2>
         <p style="font-size:13px; color:#A7B2AD; margin-bottom:18px;">Search reception workflow documentation, operational guides and troubleshooting resources.</p>
         <div style="max-width:540px; margin:0 auto; position:relative;">

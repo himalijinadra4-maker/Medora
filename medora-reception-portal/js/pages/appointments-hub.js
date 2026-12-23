@@ -357,6 +357,10 @@ window.MedoraAppointmentsHubPage = (function() {
             </div>
 
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label style="font-size:11.5px; font-weight:600; color:#555555;">Date:</label>
+                <input type="date" class="form-control" id="roster-date-select" value="${selectedCalDate}" style="height:34px; width:145px; font-size:12px;" />
+              </div>
               <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openBlockSlotModal()" title="Block consultation slots for clinical reasons">
                 ${icons.get('lock')} Block Slot
               </button>
@@ -375,6 +379,20 @@ window.MedoraAppointmentsHubPage = (function() {
               </div>
             </div>
           </div>
+
+          <!-- Clear 3-State Slot Legend -->
+          <div style="display:flex; align-items:center; gap:16px; margin-top:12px; padding-top:10px; border-top:1px solid #EEEEEE; font-size:11.5px; color:#555555; flex-wrap:wrap;">
+            <span style="font-weight:600; color:#111111;">Slot Legend (${selectedCalDate}):</span>
+            <span style="display:inline-flex; align-items:center; gap:5px;">
+              <span style="width:12px; height:12px; border-radius:3px; background:#FFFFFF; border:1.5px solid #16A34A; display:inline-block;"></span> Available (Click to Book)
+            </span>
+            <span style="display:inline-flex; align-items:center; gap:5px;">
+              <span style="width:12px; height:12px; border-radius:3px; background:#FEF3C7; border:1px solid #D97706; display:inline-block;"></span> Booked Slot
+            </span>
+            <span style="display:inline-flex; align-items:center; gap:5px;">
+              <span style="width:12px; height:12px; border-radius:3px; background:#E5E7EB; border:1px dashed #9CA3AF; display:inline-block;"></span> Unavailable / Blocked
+            </span>
+          </div>
         </div>
 
         ${doctorViewMode === 'slots' ? renderDoctorSlotsView(filteredDoctors) : renderDoctorCalendarView(filteredDoctors)}
@@ -389,15 +407,16 @@ window.MedoraAppointmentsHubPage = (function() {
       return `
         <div style="display:flex; flex-direction:column; gap:16px;">
           ${docList.map(doc => {
-            const allSlots = doc.slots || ['08:30 AM', '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '01:30 PM', '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM'];
-            const booked = doc.bookedSlots || ['09:30 AM', '11:00 AM'];
-            const availCount = allSlots.length - booked.length;
+            const slotObjects = store.getDoctorSlotsForDate ? store.getDoctorSlotsForDate(doc.id, selectedCalDate) : [];
+            const availCount = slotObjects.filter(s => s.status === 'Available').length;
+            const bookedCount = slotObjects.filter(s => s.status === 'Booked').length;
+            const unavailCount = slotObjects.filter(s => s.status === 'Unavailable').length;
 
             return `
               <div class="card" style="margin-bottom:0;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #EEEEEE;">
                   <div style="display:flex; align-items:center; gap:14px;">
-                    <div style="width:46px; height:46px; border-radius:50%; background:#262626; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; border:1px solid #DDDDDD;">
+                    <div style="width:46px; height:46px; border-radius:50%; background:var(--sidebar-bg); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; border:1px solid var(--kpi-blue-border);">
                       ${doc.name.replace('Dr. ', '').split(' ').map(n=>n[0]).join('')}
                     </div>
                     <div>
@@ -406,12 +425,12 @@ window.MedoraAppointmentsHubPage = (function() {
                         ${doc.specialty || doc.department} • <strong>${doc.department}</strong>
                       </div>
                       <div style="font-size:11.5px; color:#777777; margin-top:2px;">
-                        Room: ${doc.room || 'Consulting Room'} • Hours: ${doc.hours || '08:00 AM – 04:00 PM'}
+                        Room: ${doc.room || 'Consulting Room'} • Working Hours: ${doc.hours || '08:00 AM – 04:00 PM'}
                       </div>
                     </div>
                   </div>
 
-                  <div style="display:flex; align-items:center; gap:8px;">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <span class="badge ${doc.status === 'Available' ? 'badge-success' : 'badge-warning'}">
                       <span class="badge-dot"></span>
                       ${doc.status}
@@ -419,42 +438,47 @@ window.MedoraAppointmentsHubPage = (function() {
                     <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openBlockSlotModal('${doc.id}')" title="Block a consultation slot">
                       Block Slot
                     </button>
-                    <button class="btn btn-primary btn-sm" onclick="MedoraActions.openBookAppointmentModal(null, '${doc.id}')">
+                    <button class="btn btn-primary btn-sm" onclick="MedoraActions.openBookAppointmentModal(null, '${doc.id}', null, '${selectedCalDate}')">
                       ${icons.get('plus')} Book Slot
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
                     <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#555555;">
-                      Consultation Slots (${availCount} Available / ${allSlots.length} Total)
+                      Slots for ${selectedCalDate}: <span style="color:#15803D;">${availCount} Available</span> · <span style="color:#B45309;">${bookedCount} Booked</span> · <span style="color:#6B7280;">${unavailCount} Unavailable</span>
                     </div>
                     <div style="font-size:11px; color:#777777;">
-                      Click an unoccupied slot to book directly
+                      Click any available slot to book immediately
                     </div>
                   </div>
 
                   <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    ${allSlots.map(slot => {
-                      const isBooked = booked.includes(slot);
-                      if (isBooked) {
+                    ${slotObjects.map(slot => {
+                      if (slot.status === 'Booked') {
                         return `
-                          <div class="slot-pill slot-booked" style="cursor:not-allowed; opacity:0.6; padding:6px 12px; background:#EEEEEE; border:1px solid #CCCCCC; border-radius:4px; font-size:12px; color:#777777;" title="Slot booked by patient">
-                            ${icons.get('lock')} ${slot}
+                          <div class="slot-pill slot-booked" style="cursor:not-allowed; padding:6px 12px; background:#FEF3C7; border:1px solid #F59E0B; border-radius:4px; font-size:12px; color:#92400E;" title="Booked${slot.patientName ? ' — ' + slot.patientName : ''}">
+                            <strong>${slot.time}</strong> · Booked
                           </div>
                         `;
-                      } else {
+                      }
+                      if (slot.status === 'Unavailable') {
                         return `
-                          <button type="button" 
-                                  class="slot-pill slot-available" 
-                                  style="cursor:pointer; padding:6px 12px; background:#FFFFFF; border:1px solid #111111; border-radius:4px; font-size:12px; font-weight:600; color:#111111;"
-                                  onclick="MedoraActions.openBookAppointmentModal(null, '${doc.id}', '${slot}')" 
-                                  title="Click to book ${slot}">
-                            ${slot}
-                          </button>
+                          <div class="slot-pill slot-unavailable" style="cursor:not-allowed; padding:6px 12px; background:#F3F4F6; border:1px dashed #9CA3AF; border-radius:4px; font-size:12px; color:#6B7280; text-decoration:line-through;" title="Unavailable: ${slot.reason || 'Blocked'}">
+                            ${icons.get('lock')} ${slot.time} · Unavailable
+                          </div>
                         `;
                       }
+                      return `
+                        <button type="button" 
+                                class="slot-pill slot-available" 
+                                style="cursor:pointer; padding:6px 12px; background:#FFFFFF; border:1.5px solid #16A34A; border-radius:4px; font-size:12px; font-weight:600; color:#111111;"
+                                onclick="MedoraActions.openBookAppointmentModal(null, '${doc.id}', '${slot.time}', '${selectedCalDate}')" 
+                                title="Click to book ${slot.time} on ${selectedCalDate}">
+                          ${slot.time} · Available
+                        </button>
+                      `;
                     }).join('')}
                   </div>
                 </div>
@@ -467,8 +491,10 @@ window.MedoraAppointmentsHubPage = (function() {
 
     function renderDoctorCalendarView(docList) {
       const selectedDoc = doctors.find(d => d.id === selectedCalDoctorId) || doctors[0];
-      const allSlots = selectedDoc ? (selectedDoc.slots || ['08:30 AM', '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '01:30 PM', '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM']) : [];
-      const booked = selectedDoc ? (selectedDoc.bookedSlots || ['09:30 AM', '11:00 AM']) : [];
+      const slotObjects = selectedDoc && store.getDoctorSlotsForDate ? store.getDoctorSlotsForDate(selectedDoc.id, selectedCalDate) : [];
+      const availCount = slotObjects.filter(s => s.status === 'Available').length;
+      const bookedCount = slotObjects.filter(s => s.status === 'Booked').length;
+      const unavailCount = slotObjects.filter(s => s.status === 'Unavailable').length;
 
       return `
         <div class="card">
@@ -489,36 +515,49 @@ window.MedoraAppointmentsHubPage = (function() {
             </div>
           </div>
 
-          <div style="padding:14px; background:#FAFAFA; border-bottom:1px solid #DDDDDD; font-size:12px; color:#444444;">
-            <strong>Consultation Hours:</strong> ${selectedDoc ? selectedDoc.hours || '08:00 AM – 04:00 PM' : '08:00 AM – 04:00 PM'} • 
-            <strong>Specialty:</strong> ${selectedDoc ? selectedDoc.specialty || selectedDoc.department : 'General'} • 
-            <strong>Location:</strong> ${selectedDoc ? selectedDoc.room || 'Consulting Room' : 'Room 101'}
+          <div style="padding:14px; background:#FAFAFA; border-bottom:1px solid #DDDDDD; font-size:12px; color:#444444; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>Working Hours:</strong> ${selectedDoc ? selectedDoc.hours || '08:00 AM – 04:00 PM' : '08:00 AM – 04:00 PM'} • 
+              <strong>Specialization:</strong> ${selectedDoc ? selectedDoc.specialty || selectedDoc.department : 'General'} • 
+              <strong>Room:</strong> ${selectedDoc ? selectedDoc.room || 'Consulting Room' : 'Room 101'}
+            </div>
+            <div>
+              <strong style="color:#15803D;">${availCount} Available</strong> · <strong style="color:#B45309;">${bookedCount} Booked</strong> · <strong style="color:#6B7280;">${unavailCount} Unavailable</strong>
+            </div>
           </div>
 
           <div style="padding: 20px;">
             <h4 style="font-size:13px; font-weight:700; margin-bottom:12px; color:#111111;">
-              Available Consultation Slots for ${selectedCalDate}
+              Dynamic Appointment Slots for ${selectedDoc ? selectedDoc.name : ''} on ${selectedCalDate}
             </h4>
-            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap:10px;">
-              ${allSlots.map(slot => {
-                const isBooked = booked.includes(slot);
-                if (isBooked) {
+            <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap:10px;">
+              ${slotObjects.map(slot => {
+                if (slot.status === 'Booked') {
                   return `
-                    <div style="padding:10px; background:#EEEEEE; border:1px solid #DDDDDD; border-radius:4px; text-align:center; font-size:12px; color:#888888; cursor:not-allowed;">
-                      <div style="font-weight:600;">${slot}</div>
-                      <span class="badge badge-neutral" style="font-size:10px; margin-top:4px;">Booked</span>
-                    </div>
-                  `;
-                } else {
-                  return `
-                    <div style="padding:10px; background:#FFFFFF; border:1px solid #111111; border-radius:4px; text-align:center; font-size:12px; color:#111111; cursor:pointer;"
-                         onclick="MedoraActions.openBookAppointmentModal(null, '${selectedDoc.id}', '${slot}', '${selectedCalDate}')"
-                         title="Book slot for ${selectedDoc.name}">
-                      <div style="font-weight:700;">${slot}</div>
-                      <span class="badge badge-success" style="font-size:10px; margin-top:4px;">Available</span>
+                    <div style="padding:10px; background:#FEF3C7; border:1px solid #F59E0B; border-radius:4px; text-align:center; font-size:12px; color:#92400E; cursor:not-allowed;">
+                      <div style="font-weight:700;">${slot.time}</div>
+                      <span class="badge badge-warning" style="font-size:10px; margin-top:4px;">Booked</span>
+                      ${slot.patientName ? `<div style="font-size:10.5px; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${slot.patientName}</div>` : ''}
                     </div>
                   `;
                 }
+                if (slot.status === 'Unavailable') {
+                  return `
+                    <div style="padding:10px; background:#F3F4F6; border:1px dashed #9CA3AF; border-radius:4px; text-align:center; font-size:12px; color:#6B7280; cursor:not-allowed;">
+                      <div style="font-weight:600; text-decoration:line-through;">${slot.time}</div>
+                      <span class="badge badge-neutral" style="font-size:10px; margin-top:4px;">Unavailable</span>
+                      <div style="font-size:10px; margin-top:3px;">${slot.reason || 'Blocked'}</div>
+                    </div>
+                  `;
+                }
+                return `
+                  <div style="padding:10px; background:#FFFFFF; border:1.5px solid #16A34A; border-radius:4px; text-align:center; font-size:12px; color:#111111; cursor:pointer;"
+                       onclick="MedoraActions.openBookAppointmentModal(null, '${selectedDoc.id}', '${slot.time}', '${selectedCalDate}')"
+                       title="Book ${slot.time} on ${selectedCalDate} for ${selectedDoc.name}">
+                    <div style="font-weight:700;">${slot.time}</div>
+                    <span class="badge badge-success" style="font-size:10px; margin-top:4px;">Available</span>
+                  </div>
+                `;
               }).join('')}
             </div>
           </div>
@@ -809,6 +848,15 @@ window.MedoraAppointmentsHubPage = (function() {
       if (btnCal) {
         btnCal.onclick = () => {
           doctorViewMode = 'calendar';
+          updateView();
+        };
+      }
+
+      // Roster date picker
+      const rosterDate = document.getElementById('roster-date-select');
+      if (rosterDate) {
+        rosterDate.onchange = (e) => {
+          selectedCalDate = e.target.value;
           updateView();
         };
       }

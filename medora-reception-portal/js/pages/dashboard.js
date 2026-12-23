@@ -27,20 +27,20 @@ window.MedoraDashboardPage = (function() {
         </div>
       </div>
 
-      <!-- Primary Operational Stat Cards (Clickable) -->
-      <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 16px;">
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#appointments'" title="View Today's Appointments">
+      <!-- Primary Operational KPI Cards (9 Reception Cards — Reference Doctor Portal Layout) -->
+      <div class="reception-kpi-grid">
+        <div class="stat-card kpi-blue" style="cursor:pointer;" onclick="location.hash='#appointments'" title="View Today's Appointments">
           <div class="stat-top">
             <span class="stat-label">Today's Appointments</span>
             <div class="stat-icon-wrapper">${icons.get('appointments')}</div>
           </div>
           <div class="stat-bottom">
             <span class="stat-value">${stats.todayAppointments}</span>
-            <span class="stat-meta">${icons.get('clock')} Active schedule</span>
+            <span class="stat-meta">Active schedule</span>
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#queue?tab=walkins'" title="Open Walk-in Intake">
+        <div class="stat-card kpi-blue" style="cursor:pointer;" onclick="location.hash='#queue?tab=walkins'" title="Open Walk-in Intake">
           <div class="stat-top">
             <span class="stat-label">Walk-in Patients</span>
             <div class="stat-icon-wrapper">${icons.get('walkins')}</div>
@@ -51,7 +51,7 @@ window.MedoraDashboardPage = (function() {
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#queue'" title="Open Live Queue">
+        <div class="stat-card kpi-blue" style="cursor:pointer;" onclick="location.hash='#queue'" title="Open Live Queue">
           <div class="stat-top">
             <span class="stat-label">Waiting Patients</span>
             <div class="stat-icon-wrapper">${icons.get('queue')}</div>
@@ -62,18 +62,18 @@ window.MedoraDashboardPage = (function() {
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#queue?tab=checkin'" title="View Checked-in Patients">
+        <div class="stat-card kpi-teal" style="cursor:pointer;" onclick="location.hash='#queue?tab=checkin'" title="View Checked-in Patients">
           <div class="stat-top">
             <span class="stat-label">Checked-in Patients</span>
             <div class="stat-icon-wrapper">${icons.get('check')}</div>
           </div>
           <div class="stat-bottom">
             <span class="stat-value">${stats.checkedInPatients}</span>
-            <span class="stat-meta" style="color:var(--success);">Intake confirmed</span>
+            <span class="stat-meta">Intake confirmed</span>
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#patients'" title="Open Patients & Registration">
+        <div class="stat-card kpi-teal" style="cursor:pointer;" onclick="location.hash='#patients'" title="Open Patients & Registration">
           <div class="stat-top">
             <span class="stat-label">New Registrations</span>
             <div class="stat-icon-wrapper">${icons.get('registration')}</div>
@@ -84,7 +84,7 @@ window.MedoraDashboardPage = (function() {
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#admissions'" title="Open Admissions Management">
+        <div class="stat-card kpi-teal" style="cursor:pointer;" onclick="location.hash='#admissions'" title="Open Admissions Management">
           <div class="stat-top">
             <span class="stat-label">Admissions Today</span>
             <div class="stat-icon-wrapper">${icons.get('admissions')}</div>
@@ -95,18 +95,18 @@ window.MedoraDashboardPage = (function() {
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#admissions?tab=emergency'" title="View Emergency Admissions">
+        <div class="stat-card kpi-critical" style="cursor:pointer;" onclick="location.hash='#admissions?tab=emergency'" title="View Emergency Admissions">
           <div class="stat-top">
             <span class="stat-label">Emergency Admissions</span>
             <div class="stat-icon-wrapper">${icons.get('alertTriangle')}</div>
           </div>
           <div class="stat-bottom">
-            <span class="stat-value" style="color:var(--critical);">${stats.emergencyAdmissions}</span>
+            <span class="stat-value">${stats.emergencyAdmissions}</span>
             <span class="stat-meta">Priority triage</span>
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#billing?tab=pending'" title="Open Pending Billing">
+        <div class="stat-card kpi-blue" style="cursor:pointer;" onclick="location.hash='#billing?tab=pending'" title="Open Pending Billing">
           <div class="stat-top">
             <span class="stat-label">Pending Payments</span>
             <div class="stat-icon-wrapper">${icons.get('billing')}</div>
@@ -117,13 +117,13 @@ window.MedoraDashboardPage = (function() {
           </div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer;" onclick="location.hash='#messages-alerts?tab=notifications'" title="View Unread Reception Notifications">
+        <div class="stat-card ${(stats.unreadNotifications || 0) > 0 ? 'kpi-critical' : 'kpi-blue'}" style="cursor:pointer;" onclick="location.hash='#messages-alerts?tab=notifications'" title="View Unread Reception Notifications">
           <div class="stat-top">
             <span class="stat-label">Notifications</span>
             <div class="stat-icon-wrapper">${icons.get('bell')}</div>
           </div>
           <div class="stat-bottom">
-            <span class="stat-value" style="color:var(--critical);">${stats.unreadNotifications || 0}</span>
+            <span class="stat-value">${stats.unreadNotifications || 0}</span>
             <span class="stat-meta">Unread desk notices</span>
           </div>
         </div>
@@ -131,44 +131,44 @@ window.MedoraDashboardPage = (function() {
 
       <!-- Priority & Operational Cards (Clickable) -->
       <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 24px;">
-        <div class="stat-card" style="cursor:pointer; padding: 12px 14px; background: #FAFAFA; border: 1px solid #DDDDDD;" onclick="location.hash='#patients?filter=pending-id'" title="Review Patients with Pending ID Verification">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; font-weight:600; color:#333333;">Pending Identity Verification</span>
+        <div class="stat-card kpi-compact" style="cursor:pointer;" onclick="location.hash='#patients?filter=pending-id'" title="Review Patients with Pending ID Verification">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="stat-label">Pending Identity Verification</span>
             <span class="badge badge-warning" style="font-size:11px;">${stats.pendingIdentityVerification}</span>
           </div>
-          <div style="font-size:11px; color:#666666; margin-top:6px;">National ID / Biometric NIR review</div>
+          <div class="stat-compact-desc">National ID / Biometric NIR review</div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer; padding: 12px 14px; background: #FAFAFA; border: 1px solid #DDDDDD;" onclick="location.hash='#patients?tab=duplicates'" title="Review Potential Duplicate Patients">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; font-weight:600; color:#333333;">Duplicate Patient Alerts</span>
+        <div class="stat-card kpi-compact" style="cursor:pointer;" onclick="location.hash='#patients?tab=duplicates'" title="Review Potential Duplicate Patients">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="stat-label">Duplicate Patient Alerts</span>
             <span class="badge badge-critical" style="font-size:11px;">${stats.duplicatePatientRecords}</span>
           </div>
-          <div style="font-size:11px; color:#666666; margin-top:6px;">Merge & audit duplicate profiles</div>
+          <div class="stat-compact-desc">Merge & audit duplicate profiles</div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer; padding: 12px 14px; background: #FAFAFA; border: 1px solid #DDDDDD;" onclick="location.hash='#consent-management?tab=missing'" title="Review Missing / Expired Consent Forms">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; font-weight:600; color:#333333;">Pending Consent Forms</span>
+        <div class="stat-card kpi-compact" style="cursor:pointer;" onclick="location.hash='#consent-management?tab=missing'" title="Review Missing / Expired Consent Forms">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="stat-label">Pending Consent Forms</span>
             <span class="badge badge-warning" style="font-size:11px;">${stats.missingConsentForms}</span>
           </div>
-          <div style="font-size:11px; color:#666666; margin-top:6px;">Treatment & procedural consent</div>
+          <div class="stat-compact-desc">Treatment & procedural consent</div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer; padding: 12px 14px; background: #FAFAFA; border: 1px solid #DDDDDD;" onclick="location.hash='#coordination?tab=referrals'" title="View Inbound Referrals Awaiting Intake">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; font-weight:600; color:#333333;">Pending Referral Appointments</span>
-            <span class="badge badge-neutral" style="font-size:11px;">${stats.pendingReferralScheduling}</span>
+        <div class="stat-card kpi-compact" style="cursor:pointer;" onclick="location.hash='#coordination?tab=referrals'" title="View Inbound Referrals Awaiting Intake">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="stat-label">Pending Referral Appointments</span>
+            <span class="badge badge-info" style="font-size:11px;">${stats.pendingReferralScheduling}</span>
           </div>
-          <div style="font-size:11px; color:#666666; margin-top:6px;">External clinic referral letters</div>
+          <div class="stat-compact-desc">External clinic referral letters</div>
         </div>
 
-        <div class="stat-card" style="cursor:pointer; padding: 12px 14px; background: #FAFAFA; border: 1px solid #DDDDDD;" onclick="location.hash='#reports'" title="Open Daily Operational & Financial Reports">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; font-weight:600; color:#333333;">Daily Statistics</span>
-            <span style="font-size:12px; font-weight:700; color:var(--success);">GHS ${stats.dailyCollections}</span>
+        <div class="stat-card kpi-compact" style="cursor:pointer;" onclick="location.hash='#reports'" title="Open Daily Operational & Financial Reports">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="stat-label">Daily Statistics</span>
+            <span style="font-size:12px; font-weight:700; color:var(--kpi-teal-accent);">GHS ${stats.dailyCollections}</span>
           </div>
-          <div style="font-size:11px; color:#666666; margin-top:6px;">Today's front-desk collections</div>
+          <div class="stat-compact-desc">Today's front-desk collections</div>
         </div>
       </div>
 
@@ -182,20 +182,20 @@ window.MedoraDashboardPage = (function() {
 
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <!-- Filter buttons -->
-            <div class="btn-group" style="display:inline-flex; border:1px solid #DDDDDD; border-radius:4px; overflow:hidden;">
+            <div class="btn-group" style="display:inline-flex; border:1px solid var(--border-color); border-radius:6px; overflow:hidden;">
               <button class="btn btn-sm ${activeActivityFilter === 'all' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-all" style="border-radius:0; border:none;">
                 All Patients
               </button>
-              <button class="btn btn-sm ${activeActivityFilter === 'scheduled' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-scheduled" style="border-radius:0; border:none; border-left:1px solid #DDDDDD;">
+              <button class="btn btn-sm ${activeActivityFilter === 'scheduled' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-scheduled" style="border-radius:0; border:none; border-left:1px solid var(--border-color);">
                 Scheduled Appointments
               </button>
-              <button class="btn btn-sm ${activeActivityFilter === 'walkin' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-walkin" style="border-radius:0; border:none; border-left:1px solid #DDDDDD;">
+              <button class="btn btn-sm ${activeActivityFilter === 'walkin' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-walkin" style="border-radius:0; border:none; border-left:1px solid var(--border-color);">
                 Walk-in Patients
               </button>
-              <button class="btn btn-sm ${activeActivityFilter === 'waiting' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-waiting" style="border-radius:0; border:none; border-left:1px solid #DDDDDD;">
+              <button class="btn btn-sm ${activeActivityFilter === 'waiting' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-waiting" style="border-radius:0; border:none; border-left:1px solid var(--border-color);">
                 Waiting Patients
               </button>
-              <button class="btn btn-sm ${activeActivityFilter === 'checkedin' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-checkedin" style="border-radius:0; border:none; border-left:1px solid #DDDDDD;">
+              <button class="btn btn-sm ${activeActivityFilter === 'checkedin' ? 'btn-primary' : 'btn-secondary'}" id="filter-act-checkedin" style="border-radius:0; border:none; border-left:1px solid var(--border-color);">
                 Checked-in Patients
               </button>
             </div>

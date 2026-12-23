@@ -16,37 +16,7 @@ window.MedoraSettingsPage = (function() {
 
   let activeTab = 'profile'; // 'profile' | 'notifications' | 'language' | 'security'
 
-  
-  function _mountMedoraHrSettingsV2(container) {
-    try {
-      if (!container || !window.MedoraSettingsV2) return;
-      let host = container.querySelector('#medoraHrSettingsV2Mount');
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'medoraHrSettingsV2Mount';
-        host.style.marginTop = '18px';
-        const header = document.createElement('div');
-        header.style.cssText = 'font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;';
-        header.textContent = 'HR Profile, Shifts & Leave (Synced)';
-        const inner = document.createElement('div');
-        host.appendChild(header);
-        host.appendChild(inner);
-        container.appendChild(host);
-        const recProf = (window.MedoraStore && window.MedoraStore.getState) ? (window.MedoraStore.getState().receptionist || {}) : {};
-        window.MedoraSettingsV2.render(inner, {
-          name: recProf.name || 'Reception Officer',
-          accountId: recProf.staffId || recProf.id || '',
-          employeeId: recProf.staffId || recProf.id || '',
-          role: recProf.role || 'Receptionist',
-          department: recProf.department || 'Front Desk & Reception',
-          email: recProf.email || ''
-        }, { portal: 'medora-reception-portal' });
-      }
-    } catch (_e) {}
-  }
-
   function render(container, initialTab) {
-    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
     const store = window.MedoraStore;
     const state = store.getState();
     const receptionist = state.receptionist || {};
@@ -103,7 +73,7 @@ window.MedoraSettingsPage = (function() {
               </div>
               <div class="form-group">
                 <label class="form-label">Staff ID (Read-only)</label>
-                <input type="text" class="form-control" value="${receptionist.staffId || 'REC-2026-014'}" readonly style="background:#F5F5F5;" />
+                <input type="text" class="form-control" value="${receptionist.staffId || 'REC-2026-014'}" readonly style="background:var(--app-bg); color:var(--text-secondary);" />
               </div>
             </div>
 
@@ -121,7 +91,7 @@ window.MedoraSettingsPage = (function() {
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
               <div class="form-group">
                 <label class="form-label">Assigned Facility</label>
-                <input type="text" class="form-control" value="${receptionist.facilityName || 'St. Jude Medical Center'}" readonly style="background:#F5F5F5;" />
+                <input type="text" class="form-control" value="${receptionist.facilityName || 'St. Jude Medical Center'}" readonly style="background:var(--app-bg); color:var(--heading-color); font-weight:600;" />
               </div>
               <div class="form-group">
                 <label class="form-label">Department <span class="required">*</span></label>
@@ -252,7 +222,7 @@ window.MedoraSettingsPage = (function() {
 
             <div class="form-group" style="margin-bottom:18px;">
               <label class="form-label">Default Financial Currency</label>
-              <input type="text" class="form-control" value="GHS — Ghana Cedi (Demonstration Standard)" disabled style="background:#EEEEEE;" />
+              <input type="text" class="form-control" value="GHS — Ghana Cedi (Demonstration Standard)" disabled style="background:var(--app-bg); color:var(--text-secondary);" />
             </div>
 
             <div style="display:flex; justify-content:flex-end;">

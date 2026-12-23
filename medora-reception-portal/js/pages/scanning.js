@@ -174,7 +174,7 @@ window.MedoraScanningPage = (function() {
       <div class="page-header">
         <div class="page-title-group">
           <h1 class="page-title">Legacy Paper Record Scanning</h1>
-          <p class="page-subtitle">Front-desk capture point for digitising old paper health records at registration with auto-categorisation, AES-256 encrypted chart attachment, and OCR draft review.</p>
+          <p class="page-subtitle">Optional front-desk archive for historical paper health records. Document scanning and uploads are never mandatory for patient registration.</p>
         </div>
         <div class="page-header-actions" style="display:flex; gap:8px;">
           <button class="btn btn-secondary" id="btn-hardware-scan-trigger">
@@ -184,6 +184,11 @@ window.MedoraScanningPage = (function() {
             ${icons.get('paperclip')} Load Paper Scan File
           </button>
         </div>
+      </div>
+
+      <!-- Future Scope Notice (Client Feedback Phase 2 Planning) -->
+      <div style="background:var(--kpi-blue-bg); border:1px solid var(--kpi-blue-border); border-left:4px solid var(--primary-btn); border-radius:8px; padding:12px 16px; margin-bottom:20px; font-size:12.5px; color:var(--text-primary);">
+        <strong>Future Scope — Planned for Later Phase:</strong> Full legacy paper medical record scanning, photographing handwritten clinical notes, uploading historical prescriptions/reports, and optional legacy attachments during registration are scheduled for a later development phase pending client confirmation of scanning workflows and responsible staff. Receptionists can skip document uploads and complete patient registration normally.
       </div>
 
       <!-- Scanning Station Grid -->

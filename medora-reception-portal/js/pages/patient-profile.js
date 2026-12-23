@@ -104,6 +104,29 @@ window.MedoraPatientProfilePage = (function() {
     const pharmacyOrders = (state.pharmacyOrders || []).filter(o => o.patientId === patient.id || o.mrn === patient.mrn || o.patientName === patient.name);
     const queueEntries = (state.queue || []).filter(q => q.patientId === patient.id || q.mrn === patient.mrn || q.patientName === patient.name);
 
+    // Connected Inpatient Admission, Transfer, Discharge & Billing Data
+    const patientAdmissions = (state.admissions || []).filter(a => a.patientId === patient.id || a.mrn === patient.mrn || (a.hospitalPatientId && a.hospitalPatientId === patient.hospitalPatientId));
+    const getCanonStatus = (adm) => store.getCanonicalDischargeStatus ? store.getCanonicalDischargeStatus(adm) : (adm.dischargeStatus || (adm.status === 'Discharged' ? 'Discharged' : 'Pending Doctor Approval'));
+    const activeAdm = patientAdmissions.find(a => getCanonStatus(a) !== 'Discharged') || null;
+    const dischargedAdms = patientAdmissions.filter(a => getCanonStatus(a) === 'Discharged');
+    const pendingAdmReq = (state.admissionRequests || []).find(r => (r.patientId === patient.id || r.mrn === patient.mrn) && r.status === 'Pending') || null;
+    const activeTrfReqs = activeAdm ? (state.transferRequests || []).filter(t => t.admissionId === activeAdm.id) : [];
+    const pendingTrfReq = activeTrfReqs.find(t => t.status === 'Pending') || null;
+    const activeAdmBill = activeAdm && store.calculateAdmissionBill ? store.calculateAdmissionBill(activeAdm.id) : null;
+
+    function getDischargeBadgeClass(status) {
+      if (status === 'Discharge Approved') return 'badge-success';
+      if (status === 'Administrative Processing') return 'badge-warning';
+      if (status === 'Discharged') return 'badge-neutral';
+      return 'badge-neutral';
+    }
+
+    function getBillingBadgeClass(status) {
+      if (status === 'Paid') return 'badge-success';
+      if (status === 'Partially Paid') return 'badge-warning';
+      return 'badge-critical';
+    }
+
     // Collect Ghana Card documents (from patient record + administrative documents)
     const ghanaCardDocs = [];
     if (patient.ghanaCardDocuments) {
@@ -156,16 +179,19 @@ window.MedoraPatientProfilePage = (function() {
                 <span class="badge ${consentBadgeClass}">
                   ${escapeHtml(consentStatusLabel)}
                 </span>
+                ${patient.isTemporary ? `<span class="badge badge-critical">Temporary Emergency ID: ${escapeHtml(patient.tempPatientId || patient.mrn)}</span>` : ''}
+                ${Array.isArray(patient.historicalTempIds) && patient.historicalTempIds.length ? `<span class="badge badge-neutral">Historical Temp ID: ${escapeHtml(patient.historicalTempIds.join(', '))}</span>` : ''}
+                ${activeAdm ? `<span class="badge badge-neutral">Inpatient: ${escapeHtml(activeAdm.id)} · ${escapeHtml(getCanonStatus(activeAdm))}</span>` : (pendingAdmReq ? `<span class="badge badge-warning">Pending Admission Request: ${escapeHtml(pendingAdmReq.id)}</span>` : (dischargedAdms.length ? `<span class="badge badge-neutral">Discharged (${escapeHtml(dischargedAdms[0].id)})</span>` : ''))}
                 ${patient.regType === 'Anonymous' ? `<span class="badge badge-warning">Anonymous Patient</span>` : ''}
               </div>
               <div class="patient-profile-meta" style="margin-top:6px;">
-                <span class="text-mono"><strong>MRN:</strong> ${escapeHtml(patient.mrn)}</span>
+                <span class="text-mono"><strong>Hospital ID / MRN:</strong> ${escapeHtml(patient.hospitalPatientId || patient.mrn)}</span>
                 <span>•</span>
-                <span class="text-mono"><strong>Health ID:</strong> ${escapeHtml(patient.healthId || 'N/A')}</span>
+                <span class="text-mono"><strong>Universal Medora ID:</strong> ${escapeHtml(patient.medoraId || (patient.isTemporary ? 'Unlinked (Temporary)' : (patient.healthId || 'N/A')))}</span>
                 <span>•</span>
-                <span>${escapeHtml(patient.age)} yrs (${escapeHtml(patient.gender)})</span>
+                <span>${escapeHtml(store.formatPatientAge ? store.formatPatientAge(patient) : ((patient.age || 'Unknown') + ' yrs'))} (${escapeHtml(patient.gender || 'Unknown')})</span>
                 <span>•</span>
-                <span>DOB: ${escapeHtml(patient.dob)}</span>
+                <span>${patient.dob ? ('DOB: ' + escapeHtml(patient.dob) + ' (Verified)') : '<strong style="color:#B45309;">DOB: Not Provided (Estimated Age)</strong>'}</span>
                 <span>•</span>
                 <span class="text-mono"><strong>Ghana Card:</strong> ${escapeHtml(patient.ghanaCardId || 'Pending Verification')}</span>
               </div>
@@ -173,11 +199,18 @@ window.MedoraPatientProfilePage = (function() {
           </div>
 
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            ${patient.regType === 'Anonymous' ? `
+            ${patient.isTemporary ? `
+              <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openUpdateTemporaryPatientModal('${escapeHtml(patient.id)}')">
+                Update Patient Details
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="MedoraActions.openLinkTemporaryToMedoraModal('${escapeHtml(patient.id)}')">
+                Link to Medora ID
+              </button>
+            ` : (patient.regType === 'Anonymous' ? `
               <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openConvertAnonymousModal('${escapeHtml(patient.id)}')">
                 ${icons.get('check')} Convert to Full Patient
               </button>
-            ` : ''}
+            ` : '')}
             <button class="btn btn-secondary btn-sm" id="prof-btn-edit">
               ${icons.get('settings')} Edit Demographics
             </button>
@@ -271,7 +304,7 @@ window.MedoraPatientProfilePage = (function() {
                 </div>
                 <div class="pd-info-item">
                   <div class="pd-info-label">Date of Birth &amp; Age</div>
-                  <div class="pd-info-value">${escapeHtml(patient.dob)} (${escapeHtml(patient.age)} years)</div>
+                  <div class="pd-info-value">${patient.dob ? `${escapeHtml(patient.dob)} (${escapeHtml(store.formatPatientAge ? store.formatPatientAge(patient) : (patient.age + ' years'))})` : `${escapeHtml(store.formatPatientAge ? store.formatPatientAge(patient) : (patient.age + ' years'))} (DOB Not Provided)`}</div>
                 </div>
                 <div class="pd-info-item">
                   <div class="pd-info-label">Gender</div>
@@ -303,6 +336,284 @@ window.MedoraPatientProfilePage = (function() {
                 </div>
               </div>
             </div>
+
+            <!-- Connected Inpatient Admission, Transfer & Discharge Status -->
+            ${(activeAdm || pendingAdmReq || dischargedAdms.length > 0) ? (() => {
+              const canonStatus = activeAdm ? getCanonStatus(activeAdm) : null;
+              const transferCount = activeAdm && Array.isArray(activeAdm.transferHistory) ? activeAdm.transferHistory.length : 0;
+              const transferStatusText = pendingTrfReq
+                ? `Transfer Requested (${pendingTrfReq.id} -> ${pendingTrfReq.recommendedDestinationWard})`
+                : (transferCount > 0 ? `${transferCount} Transfer(s) Completed` : 'No Active Transfer Request');
+
+              const activeActionButtons = [];
+              if (pendingAdmReq) {
+                activeActionButtons.push(`<button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openProcessAdmissionRequestModal('${escapeHtml(pendingAdmReq.id)}')">Process Admission (${escapeHtml(pendingAdmReq.id)})</button>`);
+              }
+              if (pendingTrfReq) {
+                activeActionButtons.push(`<button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openProcessTransferRequestModal('${escapeHtml(pendingTrfReq.id)}')">Process Transfer (${escapeHtml(pendingTrfReq.id)})</button>`);
+              }
+              if (activeAdm) {
+                if (canonStatus === 'Pending Doctor Approval') {
+                  activeActionButtons.push(`<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openTransferBedModal('${escapeHtml(activeAdm.id)}')">Transfer Bed</button>`);
+                  activeActionButtons.push(`<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openInpatientBillingDetailsModal('${escapeHtml(activeAdm.id)}')">View Billing Details</button>`);
+                } else if (canonStatus === 'Discharge Approved') {
+                  activeActionButtons.push(`<button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openProcessDischargeModal('${escapeHtml(activeAdm.id)}')">Process Discharge</button>`);
+                  activeActionButtons.push(`<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewDischargeSummaryModal('${escapeHtml(activeAdm.id)}')">View Discharge Summary</button>`);
+                  activeActionButtons.push(`<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openFinalDischargeBillModal('${escapeHtml(activeAdm.id)}')">View Final Bill</button>`);
+                } else if (canonStatus === 'Administrative Processing') {
+                  activeActionButtons.push(`<button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openProcessDischargeModal('${escapeHtml(activeAdm.id)}')">Continue Discharge</button>`);
+                  activeActionButtons.push(`<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openFinalDischargeBillModal('${escapeHtml(activeAdm.id)}')">View Final Bill</button>`);
+                  activeActionButtons.push(`<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewDischargeSummaryModal('${escapeHtml(activeAdm.id)}')">View Discharge Summary</button>`);
+                }
+              }
+
+              return `
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                    <div class="pd-section-title" style="margin-bottom:0;">Inpatient Admission, Transfer &amp; Discharge Coordination</div>
+                    ${activeActionButtons.length ? `<div style="display:flex; gap:6px; flex-wrap:wrap;">${activeActionButtons.join('')}</div>` : ''}
+                  </div>
+
+                  ${pendingAdmReq ? `
+                    <div style="background:#F5F5F5; border:1px solid #DDDDDD; border-radius:6px; padding:12px 14px; margin-bottom:12px; font-size:12px;">
+                      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                        <div>
+                          <strong>Pending Doctor Admission Request:</strong>
+                          <span class="text-mono" style="font-weight:700;">${escapeHtml(pendingAdmReq.id)}</span>
+                          · Requested by <strong>${escapeHtml(pendingAdmReq.requestingDoctorName || pendingAdmReq.requestingDoctor || 'Attending Doctor')}</strong> (${escapeHtml(pendingAdmReq.requestDateTime)})
+                        </div>
+                        <span class="badge badge-warning">Pending Bed Assignment</span>
+                      </div>
+                      <div style="color:var(--text-secondary);">
+                        <strong>Type:</strong> ${escapeHtml(pendingAdmReq.admissionType)} ·
+                        <strong>Recommended Ward:</strong> ${escapeHtml(pendingAdmReq.recommendedWard)} ·
+                        <strong>Expected Stay:</strong> ${escapeHtml(pendingAdmReq.expectedDuration || pendingAdmReq.expectedStay || '—')} ·
+                        <strong>Clinical Reason:</strong> ${escapeHtml(pendingAdmReq.clinicalReason)}
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  ${activeAdm ? `
+                    <div class="pd-info-grid" style="margin-bottom:${dischargedAdms.length > 0 ? '14px' : '0'};">
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Current Admission Status</div>
+                        <div class="pd-info-value">
+                          <span class="badge ${activeAdm.type === 'Emergency' ? 'badge-critical' : 'badge-neutral'}">${escapeHtml(activeAdm.status || 'Admitted')} (${escapeHtml(activeAdm.type || 'Planned')})</span>
+                        </div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Admission ID</div>
+                        <div class="pd-info-value text-mono">${escapeHtml(activeAdm.id)}${activeAdm.admissionRequestId ? ` <span style="font-size:11px; color:var(--text-secondary);">(${escapeHtml(activeAdm.admissionRequestId)})</span>` : ''}</div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Assigned Doctor</div>
+                        <div class="pd-info-value">${escapeHtml(activeAdm.doctorName)} (${escapeHtml(activeAdm.department)})</div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Ward</div>
+                        <div class="pd-info-value">${escapeHtml(activeAdm.ward)}</div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Room</div>
+                        <div class="pd-info-value">${escapeHtml(activeAdm.room || 'Room 1')}</div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Bed Number</div>
+                        <div class="pd-info-value text-mono" style="font-weight:700;">${escapeHtml(activeAdm.bed)}</div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Admission Date</div>
+                        <div class="pd-info-value">${escapeHtml(activeAdm.admissionDate)}</div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Expected Stay</div>
+                        <div class="pd-info-value">${escapeHtml(activeAdm.expectedDuration || '—')}</div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Transfer Status</div>
+                        <div class="pd-info-value">
+                          <span class="badge ${pendingTrfReq ? 'badge-warning' : 'badge-neutral'}">${escapeHtml(transferStatusText)}</span>
+                        </div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Discharge Status</div>
+                        <div class="pd-info-value">
+                          <span class="badge ${getDischargeBadgeClass(canonStatus)}">${escapeHtml(canonStatus)}</span>
+                          ${activeAdm.dischargeAuthorizedBy ? `<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Approved by ${escapeHtml(activeAdm.dischargeAuthorizedBy)}</div>` : `<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">Awaiting doctor clinical clearance</div>`}
+                        </div>
+                      </div>
+                      <div class="pd-info-item">
+                        <div class="pd-info-label">Billing Status</div>
+                        <div class="pd-info-value">
+                          ${activeAdmBill ? `
+                            <span class="badge ${getBillingBadgeClass(activeAdmBill.paymentStatus)}">${escapeHtml(activeAdmBill.paymentStatus)}</span>
+                            <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
+                              <span class="text-mono">${escapeHtml(activeAdmBill.invoiceId)}</span> · Bal: <strong class="text-mono">GHS ${activeAdmBill.outstandingBalance.toFixed(2)}</strong>
+                            </div>
+                          ` : '<span class="badge badge-neutral">Pending Billing</span>'}
+                        </div>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  ${dischargedAdms.length > 0 ? `
+                    <div class="pd-subcard" style="padding:12px 14px;">
+                      <div class="pd-subcard-header" style="margin-bottom:8px;">
+                        <span>Previous Admission &amp; Discharge History (Preserved Records)</span>
+                        <span class="badge badge-neutral">${dischargedAdms.length} Discharged</span>
+                      </div>
+                      <div class="table-responsive">
+                        <table class="table" style="margin-bottom:0; font-size:12px;">
+                          <thead>
+                            <tr>
+                              <th>Admission ID</th>
+                              <th>Assigned Doctor</th>
+                              <th>Ward / Room / Bed</th>
+                              <th>Admission Date</th>
+                              <th>Actual Discharge</th>
+                              <th>Discharge Status</th>
+                              <th>Billing Status</th>
+                              <th style="text-align:right;">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${dischargedAdms.map(dAdm => {
+                              const dBill = store.calculateAdmissionBill ? store.calculateAdmissionBill(dAdm.id) : null;
+                              const dPayStatus = dBill ? dBill.paymentStatus : 'Unpaid';
+                              return `
+                                <tr>
+                                  <td class="text-mono" style="font-weight:600;">${escapeHtml(dAdm.id)}</td>
+                                  <td>${escapeHtml(dAdm.doctorName)}</td>
+                                  <td>${escapeHtml(dAdm.ward)} · ${escapeHtml(dAdm.room || 'Room 1')} · <span class="text-mono">${escapeHtml(dAdm.bed)}</span></td>
+                                  <td style="white-space:nowrap;">${escapeHtml(dAdm.admissionDate)}</td>
+                                  <td style="white-space:nowrap;">
+                                    ${escapeHtml(dAdm.actualDischargeDate || dAdm.dischargeDate || '—')}
+                                    ${dAdm.dischargedBy ? `<div style="font-size:10.5px; color:var(--text-secondary);">By ${escapeHtml(dAdm.dischargedBy)}</div>` : ''}
+                                  </td>
+                                  <td><span class="badge badge-neutral">Discharged</span></td>
+                                  <td>
+                                    <span class="badge ${getBillingBadgeClass(dPayStatus)}">${escapeHtml(dPayStatus)}</span>
+                                    ${dBill ? `<div class="text-mono" style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${escapeHtml(dBill.invoiceId)} · Bal GHS ${dBill.outstandingBalance.toFixed(2)}</div>` : ''}
+                                  </td>
+                                  <td style="text-align:right; white-space:nowrap;">
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewDischargeSummaryModal('${escapeHtml(dAdm.id)}')">View Discharge Summary</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openFinalDischargeBillModal('${escapeHtml(dAdm.id)}')">View Final Invoice</button>
+                                  </td>
+                                </tr>
+                              `;
+                            }).join('')}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            })() : ''}
+
+            <!-- Outpatient Consultation Billing & Patient Payment History (OPD & IPD) -->
+            ${(() => {
+              const opdConsults = appts
+                .filter(a => a.status !== 'Cancelled' && a.status !== 'Missed')
+                .slice(0, 5)
+                .map(a => store.getConsultationBillingInfo ? store.getConsultationBillingInfo(a.id) : null)
+                .filter(Boolean);
+              const allPatTxns = (store.getFacilityPaymentHistory ? store.getFacilityPaymentHistory('All') : [])
+                .filter(tx => tx.patientId === patient.id || tx.mrn === patient.mrn);
+              if (opdConsults.length === 0 && allPatTxns.length === 0) return '';
+              return `
+                <div>
+                  <div class="pd-section-title">Outpatient Consultation Billing &amp; Payment History</div>
+                  ${opdConsults.length > 0 ? `
+                    <div class="pd-subcard" style="padding:12px 14px; margin-bottom:${allPatTxns.length > 0 ? '12px' : '0'};">
+                      <div class="pd-subcard-header" style="margin-bottom:8px;">
+                        <span>OPD Consultation Billing (${opdConsults.length})</span>
+                        <span class="badge badge-neutral">OPD</span>
+                      </div>
+                      <div class="table-responsive">
+                        <table class="table" style="margin-bottom:0; font-size:12px;">
+                          <thead>
+                            <tr>
+                              <th>Appointment / Date</th>
+                              <th>Doctor &amp; Type</th>
+                              <th>Fee</th>
+                              <th>Invoice Ref</th>
+                              <th>Payment Status</th>
+                              <th style="text-align:right;">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${opdConsults.map(c => `
+                              <tr>
+                                <td>
+                                  <span class="text-mono" style="font-weight:600;">${escapeHtml(c.recordId)}</span>
+                                  <div style="font-size:11px; color:var(--text-secondary);">${escapeHtml(c.appointmentDateTime)}</div>
+                                </td>
+                                <td>
+                                  <div style="font-weight:500;">${escapeHtml(c.doctorName)}</div>
+                                  <div style="font-size:11px; color:var(--text-secondary);">${escapeHtml(c.consultationType)}</div>
+                                </td>
+                                <td class="text-mono" style="font-weight:600;">GHS ${c.consultationFee.toFixed(2)}</td>
+                                <td class="text-mono">${c.invoiceId ? escapeHtml(c.invoiceId) : '<span style="color:var(--text-muted);">Not Generated</span>'}</td>
+                                <td><span class="badge ${getBillingBadgeClass(c.paymentStatus)}">${escapeHtml(c.paymentStatus)}</span></td>
+                                <td style="text-align:right; white-space:nowrap;">
+                                  ${!c.invoice ? `
+                                    <button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openGenerateConsultationBillModal('${escapeHtml(c.recordId)}')">Generate Bill</button>
+                                  ` : `
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewBillModal('${escapeHtml(c.invoice.id)}')">View Bill</button>
+                                    ${c.outstandingBalance > 0 ? `<button type="button" class="btn btn-primary btn-sm" onclick="MedoraActions.openReceivePaymentModal('${escapeHtml(c.invoice.id)}')">Record Payment</button>` : ''}
+                                    ${c.paidAmount > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewReceiptModal('${escapeHtml(c.invoice.id)}')">Receipt</button>` : ''}
+                                  `}
+                                </td>
+                              </tr>
+                            `).join('')}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  ${allPatTxns.length > 0 ? `
+                    <div class="pd-subcard" style="padding:12px 14px;">
+                      <div class="pd-subcard-header" style="margin-bottom:8px;">
+                        <span>Recorded Payment History (OPD &amp; IPD)</span>
+                        <span class="badge badge-neutral">${allPatTxns.length} Transaction(s)</span>
+                      </div>
+                      <div class="table-responsive">
+                        <table class="table" style="margin-bottom:0; font-size:12px;">
+                          <thead>
+                            <tr>
+                              <th>Payment Ref</th>
+                              <th>Invoice Ref</th>
+                              <th>Type</th>
+                              <th>Amount Paid</th>
+                              <th>Date &amp; Method</th>
+                              <th>Status</th>
+                              <th style="text-align:right;">Receipt</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${allPatTxns.map(tx => `
+                              <tr>
+                                <td class="text-mono" style="font-weight:600;">${escapeHtml(tx.paymentReference)}</td>
+                                <td class="text-mono">${escapeHtml(tx.invoiceId)}</td>
+                                <td><span class="badge badge-neutral" style="font-size:10px;">${escapeHtml(tx.billingTypeCode)}</span></td>
+                                <td class="text-mono" style="font-weight:700;">GHS ${tx.amount.toFixed(2)}</td>
+                                <td>${escapeHtml(tx.date)} · ${escapeHtml(tx.method)}</td>
+                                <td><span class="badge ${getBillingBadgeClass(tx.status)}">${escapeHtml(tx.status)}</span></td>
+                                <td style="text-align:right;">
+                                  <button type="button" class="btn btn-secondary btn-sm" onclick="MedoraActions.openViewReceiptModal('${escapeHtml(tx.invoiceId)}')">View Receipt</button>
+                                </td>
+                              </tr>
+                            `).join('')}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            })()}
 
             <!-- Ghana Card Document & Signed Consent Snapshot -->
             <div class="pd-two-col">

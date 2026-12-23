@@ -1,52 +1,69 @@
-/* MEDORA RECEPTION PORTAL — BASE DESIGN SYSTEM & TOKENS */
+/* MEDOREA RECEPTION PORTAL — BASE DESIGN SYSTEM & DOCTOR PORTAL TOKENS */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Strict Grayscale Wireframe Palette */
-  --sidebar-bg: #262626;
-  --sidebar-active-bg: #454545;
-  --sidebar-hover-bg: #353535;
-  --sidebar-border: #383838;
+  /* Doctor Portal Unified Brand & Surface Palette */
+  --sidebar-bg: #0A3858;
+  --sidebar-active-bg: #007BBF;
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.10);
+  --sidebar-border: #082D47;
 
-  --app-bg: #F5F5F5;
+  --app-bg: #F4F7FA;
   --card-bg: #FFFFFF;
   --topbar-bg: #FFFFFF;
-  --secondary-bg: #EEEEEE;
-  --hover-bg: #E8E8E8;
+  --secondary-bg: #EEF4F9;
+  --hover-bg: #EBF3FA;
 
-  --text-primary: #111111;
-  --text-secondary: #777777;
-  --text-muted: #888888;
-  --border-color: #DDDDDD;
-  --border-light: #E5E5E5;
+  --heading-color: #0A3858;
+  --text-primary: #0F2942;
+  --text-secondary: #4B647A;
+  --text-muted: #6E859A;
+  --border-color: #D8E4EE;
+  --border-light: #E8EFF5;
 
-  --primary-btn: #303030;
-  --primary-btn-hover: #1E1E1E;
+  --primary-btn: #007BBF;
+  --primary-btn-hover: #00679F;
   --primary-btn-text: #FFFFFF;
 
+  /* Doctor Portal Soft-Tinted KPI Card Tokens */
+  --kpi-blue-bg: #E4F0F9;
+  --kpi-blue-border: #C9DFEE;
+  --kpi-blue-icon-bg: #CEE4F5;
+  --kpi-blue-accent: #007BBF;
+
+  --kpi-teal-bg: #E2F2EE;
+  --kpi-teal-border: #C5E3D9;
+  --kpi-teal-icon-bg: #C8E7DE;
+  --kpi-teal-accent: #0F766E;
+
+  --kpi-critical-bg: #FCE8E8;
+  --kpi-critical-border: #F1CDCD;
+  --kpi-critical-icon-bg: #F8D3D3;
+  --kpi-critical-accent: #DC2626;
+
   /* Accent & Semantic Colors matching Doctor Portal */
-  --mint-bg: #E1F0EA;
-  --mint-text: #215C49;
-  --mint-border: #C4E2D6;
+  --mint-bg: #E2F2EE;
+  --mint-text: #0F6B5C;
+  --mint-border: #C5E3D9;
   --success: #16A34A;
   --success-bg: #DCFCE7;
   --success-text: #15803D;
   --success-border: #BBF7D0;
 
   --warning: #D97706;
-  --warning-bg: #F7F0E1;
+  --warning-bg: #FEF3C7;
   --warning-text: #B45309;
   --warning-border: #FDE68A;
 
   --critical: #DC2626;
-  --critical-bg: #FEE2E2;
+  --critical-bg: #FCE8E8;
   --critical-text: #B91C1C;
-  --critical-border: #FECACA;
+  --critical-border: #F1CDCD;
 
-  --info: #2563EB;
-  --info-bg: #EFF6FF;
-  --info-text: #1D4ED8;
-  --info-border: #BFDBFE;
+  --info: #007BBF;
+  --info-bg: #E4F0F9;
+  --info-text: #0A3858;
+  --info-border: #C9DFEE;
 
   /* Dimensions */
   --sidebar-width-expanded: 240px;
@@ -60,9 +77,9 @@
   /* Transitions & Shadows */
   --transition-fast: 0.15s ease;
   --transition-normal: 0.25s ease;
-  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --shadow-dropdown: 0 4px 14px rgba(0, 0, 0, 0.08);
-  --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.12);
+  --shadow-subtle: 0 1px 3px rgba(10, 56, 88, 0.05), 0 1px 2px rgba(10, 56, 88, 0.03);
+  --shadow-dropdown: 0 6px 18px rgba(10, 56, 88, 0.10);
+  --shadow-modal: 0 16px 36px rgba(10, 56, 88, 0.16);
 }
 
 *, *::before, *::after {
@@ -83,36 +100,35 @@ body {
   height: 100vh;
 }
 
-/* Grayscale photos rule strictly applied as in MEDORA guidelines */
+/* Crisp photo fitting */
 img.grayscale-photo,
 .patient-photo,
 .staff-photo,
 .receptionist-photo,
 .doctor-photo,
 .avatar-photo {
-  filter: grayscale(100%);
   object-fit: cover;
 }
 
 /* Typography Scale */
 h1, .heading-1 {
   font-size: 23px;
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  color: var(--heading-color);
+  letter-spacing: -0.015em;
 }
 
 h2, .heading-2 {
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--heading-color);
   letter-spacing: -0.005em;
 }
 
 h3, .heading-3 {
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--heading-color);
 }
 
 .text-sub {

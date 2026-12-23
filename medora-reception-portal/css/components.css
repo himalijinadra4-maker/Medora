@@ -34,52 +34,60 @@
 .btn-primary {
   background-color: var(--primary-btn);
   color: var(--primary-btn-text);
+  border-color: var(--primary-btn);
 }
 
 .btn-primary:hover {
   background-color: var(--primary-btn-hover);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border-color: var(--primary-btn-hover);
+  box-shadow: 0 2px 6px rgba(0, 123, 191, 0.24);
 }
 
 .btn-secondary {
   background-color: #FFFFFF;
-  color: var(--text-primary);
+  color: var(--heading-color);
   border-color: var(--border-color);
 }
 
 .btn-secondary:hover {
   background-color: var(--hover-bg);
-  border-color: #CCCCCC;
+  border-color: #B7CEE1;
 }
 
 .btn-success {
-  background-color: var(--primary-btn);
+  background-color: #0F766E;
   color: #FFFFFF;
-  border-color: var(--primary-btn);
+  border-color: #0F766E;
 }
 
 .btn-success:hover {
-  background-color: var(--primary-btn-hover);
+  background-color: #0D645D;
+  border-color: #0D645D;
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.22);
 }
 
 .btn-danger {
-  background-color: var(--primary-btn);
+  background-color: var(--critical);
   color: #FFFFFF;
-  border-color: var(--primary-btn);
+  border-color: var(--critical);
 }
 
 .btn-danger:hover {
-  background-color: var(--primary-btn-hover);
+  background-color: var(--critical-text);
+  border-color: var(--critical-text);
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.22);
 }
 
 .btn-outline-danger {
   background-color: #FFFFFF;
-  color: var(--text-primary);
-  border-color: var(--border-color);
+  color: var(--critical);
+  border-color: var(--critical-border);
 }
 
 .btn-outline-danger:hover {
-  background-color: var(--hover-bg);
+  background-color: var(--critical-bg);
+  border-color: #E5A9A9;
+  color: var(--critical-text);
 }
 
 .btn-sm {
@@ -121,10 +129,10 @@
 }
 
 .btn:disabled, .btn.disabled {
-  opacity: 0.5;
-  background-color: #E5E5E5;
-  color: #999999;
-  border-color: #DDDDDD;
+  opacity: 0.55;
+  background-color: #E6EDF3;
+  color: #8A9EB0;
+  border-color: #D5E0EA;
   cursor: not-allowed;
   pointer-events: none;
 }
@@ -153,7 +161,7 @@
 .card-title {
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--heading-color);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -163,7 +171,7 @@
 .card-title svg {
   width: 17px;
   height: 17px;
-  color: var(--text-secondary);
+  color: var(--primary-btn);
   flex-shrink: 0;
 }
 
@@ -174,101 +182,221 @@
 }
 
 /* ==========================================================================
-   STATISTICAL SUMMARY CARDS (Compact, 18-20px icons, 24-28px values)
+   STATISTICAL SUMMARY CARDS (Doctor Portal Reference KPI Styling)
    ========================================================================== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.reception-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 1180px) {
+  .reception-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .reception-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .stat-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius-lg);
+  background: var(--kpi-blue-bg);
+  border: 1px solid var(--kpi-blue-border);
+  border-radius: 10px;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 104px;
-  box-shadow: var(--shadow-subtle);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  min-height: 112px;
+  box-shadow: 0 1px 2px rgba(10, 56, 88, 0.04);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
 .stat-card:hover {
   transform: translateY(-1px);
-  box-shadow: var(--shadow-dropdown);
+  box-shadow: 0 4px 12px rgba(10, 56, 88, 0.09);
+  border-color: var(--primary-btn);
 }
 
 .stat-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 10px;
 }
 
 .stat-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+  padding-top: 2px;
 }
 
+/* Pure white rounded square icon container matching Doctor Portal reference */
 .stat-icon-wrapper {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--border-radius-sm);
-  background: var(--secondary-bg);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 123, 191, 0.14);
+  box-shadow: 0 1px 2px rgba(10, 56, 88, 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #555555;
+  color: var(--kpi-blue-accent);
+  flex-shrink: 0;
 }
 
 .stat-icon-wrapper svg {
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  min-height: 18px;
-  max-width: 20px;
-  max-height: 20px;
+  width: 17px;
+  height: 17px;
+  min-width: 17px;
+  min-height: 17px;
+  max-width: 18px;
+  max-height: 18px;
   flex-shrink: 0;
   display: inline-block;
 }
 
+/* Stacked vertical number + description directly beneath title */
 .stat-bottom {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 5px;
   margin-top: 8px;
 }
 
 .stat-value {
   font-size: 26px;
   font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1;
+  color: var(--heading-color);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 .stat-meta {
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 400;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 4px;
+  line-height: 1.3;
 }
 
-/* Stat Variants: Clean monochrome wireframe */
-.stat-card.alert-stat .stat-icon-wrapper,
-.stat-card.warning-stat .stat-icon-wrapper,
+.stat-meta svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+/* KPI Variants — Exact Doctor Portal Reference Soft Tints (No card-wide opacity) */
+.stat-card.kpi-blue {
+  background: var(--kpi-blue-bg);
+  border-color: var(--kpi-blue-border);
+}
+
+.stat-card.kpi-blue:hover {
+  border-color: #007BBF;
+}
+
+.stat-card.kpi-blue .stat-icon-wrapper {
+  background: #FFFFFF;
+  border-color: rgba(0, 123, 191, 0.16);
+  color: var(--kpi-blue-accent);
+}
+
+.stat-card.kpi-teal,
+.stat-card.success-stat {
+  background: var(--kpi-teal-bg);
+  border-color: var(--kpi-teal-border);
+}
+
+.stat-card.kpi-teal:hover,
+.stat-card.success-stat:hover {
+  border-color: #0F766E;
+}
+
+.stat-card.kpi-teal .stat-icon-wrapper,
 .stat-card.success-stat .stat-icon-wrapper {
-  background: var(--secondary-bg);
-  color: #555555;
+  background: #FFFFFF;
+  border-color: rgba(15, 118, 110, 0.16);
+  color: var(--kpi-teal-accent);
 }
 
-.stat-card.alert-stat .stat-value,
-.stat-card.warning-stat .stat-value,
+.stat-card.kpi-teal .stat-value,
 .stat-card.success-stat .stat-value {
-  color: var(--text-primary);
+  color: var(--heading-color);
+}
+
+.stat-card.kpi-critical,
+.stat-card.alert-stat {
+  background: var(--kpi-critical-bg);
+  border-color: var(--kpi-critical-border);
+}
+
+.stat-card.kpi-critical:hover,
+.stat-card.alert-stat:hover {
+  border-color: #DC2626;
+}
+
+.stat-card.kpi-critical .stat-icon-wrapper,
+.stat-card.alert-stat .stat-icon-wrapper {
+  background: #FFFFFF;
+  border-color: rgba(220, 38, 38, 0.18);
+  color: var(--kpi-critical-accent);
+}
+
+.stat-card.kpi-critical .stat-value,
+.stat-card.alert-stat .stat-value {
+  color: #DC2626;
+}
+
+.stat-card.warning-stat {
+  background: var(--kpi-blue-bg);
+  border-color: var(--kpi-blue-border);
+}
+
+.stat-card.warning-stat .stat-icon-wrapper {
+  background: #FFFFFF;
+  border-color: rgba(217, 119, 6, 0.20);
+  color: var(--warning-text);
+}
+
+.stat-card.warning-stat .stat-value {
+  color: var(--heading-color);
+}
+
+/* Secondary compact operational strip cards (kept clean white, distinct from the 9 KPI cards) */
+.stat-card.kpi-compact {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  min-height: 70px;
+  padding: 12px 15px;
+}
+
+.stat-card.kpi-compact:hover {
+  border-color: #B7CEE1;
+}
+
+.stat-card.kpi-compact .stat-compact-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 6px;
 }
 
 /* ==========================================================================
@@ -298,8 +426,8 @@
 }
 
 .table th {
-  background-color: var(--secondary-bg);
-  color: #555555;
+  background-color: var(--app-bg);
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -321,7 +449,7 @@
 }
 
 .table tr:hover td {
-  background-color: var(--hover-bg);
+  background-color: #F7FAFD;
 }
 
 .table-actions {
@@ -407,8 +535,8 @@
 .badge-inactive,
 .badge-offline,
 .badge-draft {
-  background-color: #F1F4F3;
-  color: #4A5552;
+  background-color: #EDF2F7;
+  color: #475569;
 }
 
 .badge-blue,
@@ -448,11 +576,11 @@
 }
 
 .tab-btn:hover {
-  color: var(--text-primary);
+  color: var(--primary-btn);
 }
 
 .tab-btn.active {
-  color: var(--text-primary);
+  color: var(--primary-btn);
   font-weight: 600;
   border-bottom-color: var(--primary-btn);
 }
@@ -462,7 +590,7 @@
   padding: 1px 6px;
   border-radius: 10px;
   background-color: var(--secondary-bg);
-  color: var(--text-primary);
+  color: var(--heading-color);
   font-weight: 600;
 }
 
@@ -488,12 +616,12 @@
   display: block;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--heading-color);
   margin-bottom: 5px;
 }
 
 .form-label .required {
-  color: var(--text-secondary);
+  color: var(--critical);
   margin-left: 2px;
 }
 
@@ -510,9 +638,9 @@
 }
 
 .form-control:focus {
-  border-color: var(--text-primary);
+  border-color: var(--primary-btn);
   outline: none;
-  box-shadow: 0 0 0 1px var(--text-primary);
+  box-shadow: 0 0 0 3px rgba(0, 123, 191, 0.14);
 }
 
 textarea.form-control {
@@ -534,15 +662,15 @@ select.form-control {
 
 .form-error-msg {
   font-size: 11.5px;
-  color: var(--text-primary);
+  color: var(--critical-text);
   font-weight: 600;
   margin-top: 4px;
   display: none;
 }
 
 .form-group.has-error .form-control {
-  border-color: #777777;
-  background-color: #F5F5F5;
+  border-color: var(--critical);
+  background-color: #FFF9F9;
 }
 
 .form-group.has-error .form-error-msg {
@@ -604,7 +732,7 @@ select.form-control {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.45);
+  background-color: rgba(10, 56, 88, 0.42);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -649,18 +777,18 @@ select.form-control {
 }
 
 .modal-header {
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--border-light);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: var(--secondary-bg);
+  background-color: #FFFFFF;
 }
 
 .modal-title {
   font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 700;
+  color: var(--heading-color);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -698,12 +826,12 @@ select.form-control {
 
 .modal-footer {
   padding: 12px 20px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--border-light);
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  background-color: var(--secondary-bg);
+  background-color: var(--app-bg);
 }
 
 /* ==========================================================================
@@ -722,7 +850,7 @@ select.form-control {
 
 .toast {
   pointer-events: auto;
-  background: #262626;
+  background: var(--sidebar-bg);
   color: #FFFFFF;
   padding: 12px 16px;
   border-radius: var(--border-radius);
@@ -734,18 +862,20 @@ select.form-control {
   animation: toastIn 0.25s ease forwards;
   min-width: 280px;
   max-width: 400px;
+  border-left: 4px solid var(--primary-btn);
 }
 
 .toast.toast-success {
-  border-left: 4px solid #DDDDDD;
+  border-left: 4px solid #22C55E;
 }
 
-.toast.toast-error {
-  border-left: 4px solid #777777;
+.toast.toast-error,
+.toast.toast-critical {
+  border-left: 4px solid #EF4444;
 }
 
 .toast.toast-warning {
-  border-left: 4px solid #AAAAAA;
+  border-left: 4px solid #F59E0B;
 }
 
 @keyframes toastIn {
