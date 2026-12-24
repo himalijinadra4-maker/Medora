@@ -251,14 +251,51 @@ window.MedoraStore = (function() {
     saveState();
   }
 
-  function isTechnician() { return state.staffProfile.operationalRole === "Imaging Technician"; }
+  function getAuthorizedModalities() {
+    const p = state.staffProfile || {};
+    const role = String(p.operationalRole || 'Imaging Coordinator');
+    if (role === 'Imaging Department Head' || role === 'Imaging Coordinator') return ['ALL'];
+    if (Array.isArray(p.authorizedModalities) && p.authorizedModalities.length) return p.authorizedModalities;
+    return ['ALL'];
+  }
+
+  function hasFullAccess() {
+    return getAuthorizedModalities().includes('ALL');
+  }
+
+  function isDepartmentHead() {
+    return (state.staffProfile || {}).operationalRole === 'Imaging Department Head';
+  }
+
+  function isCoordinator() {
+    return (state.staffProfile || {}).operationalRole === 'Imaging Coordinator';
+  }
+
+  function isTechnician() {
+    return !hasFullAccess();
+  }
+
+  function canAccessModality(modality) {
+    const auth = getAuthorizedModalities();
+    if (auth.includes('ALL')) return true;
+    const norm = String(modality || '').trim().toLowerCase().replace(/\s+/g, '');
+    return auth.some(m => {
+      const am = String(m || '').trim().toLowerCase().replace(/\s+/g, '');
+      return norm === am || norm.includes(am) || am.includes(norm);
+    });
+  }
+
+  function getRoleModalityLabel() {
+    const auth = getAuthorizedModalities();
+    return auth.includes('ALL') ? 'Imaging' : auth[0];
+  }
 
   function getSummaryMetrics() {
     const today = MedoraData.getRelDate ? MedoraData.getRelDate(0) : MedoraData.today;
-    const orders = state.imagingOrders || [];
-    const apts = state.appointments || [];
-    const studies = state.studies || [];
-    const findings = state.criticalFindings || [];
+    const orders = (state.imagingOrders || []).filter(o => canAccessModality(o.modality));
+    const apts = (state.appointments || []).filter(a => canAccessModality(a.modality));
+    const studies = (state.studies || []).filter(s => canAccessModality(s.modality));
+    const findings = (state.criticalFindings || []).filter(f => !f.modality || canAccessModality(f.modality));
     const convs = state.conversations || [];
     const notifs = state.notifications || [];
 
@@ -798,6 +835,12 @@ window.MedoraStore = (function() {
     isSidebarCollapsed,
     setSidebarCollapsed,
     isTechnician,
+    isDepartmentHead,
+    isCoordinator,
+    hasFullAccess,
+    getAuthorizedModalities,
+    canAccessModality,
+    getRoleModalityLabel,
     getSummaryMetrics,
     getActiveBannerCriticalFinding,
     acknowledgeBannerLocally,

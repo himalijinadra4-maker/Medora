@@ -118,7 +118,32 @@ window.StaffSettings = (() => {
         };
         form.onsubmit = event => {
           event.preventDefault();
-          finish(store.requestLeave(Object.fromEntries(new FormData(form))), 'Leave request submitted for review.');
+          const data = Object.fromEntries(new FormData(form));
+          const result = store.requestLeave(data);
+          if (result && window.MedoraBridge && typeof window.MedoraBridge.upsert === 'function') {
+            try {
+              const staff = store.getStaffProfile() || {};
+              const sid = staff.staffId || staff.employeeId || 'BILL-001';
+              window.MedoraBridge.upsert('leaveRequests', {
+                id: result.id || ('LEAVE-' + Date.now().toString(36).toUpperCase()),
+                staffId: sid,
+                employeeId: sid,
+                staffName: staff.name || 'Billing Officer',
+                role: staff.role || 'Billing Officer',
+                department: 'Billing & Revenue',
+                type: data.type || result.type || 'Annual Leave',
+                startDate: data.from || result.from || '',
+                endDate: data.to || result.to || '',
+                reason: data.reason || result.reason || '',
+                status: 'Pending',
+                sourcePortal: 'medora-billing-portal'
+              }, 'medora-billing-portal');
+              if (typeof window.MedoraBridge.notify === 'function') {
+                window.MedoraBridge.notify({ title: 'Leave Request Pending — ' + (staff.name || sid), targetPortal: 'hr-payroll', sourcePortal: 'medora-billing-portal', details: `${data.type || 'Leave'} (${data.from || ''} to ${data.to || ''})` });
+              }
+            } catch (_e) {}
+          }
+          finish(result, 'Leave request submitted for review.');
         };
       }
     });

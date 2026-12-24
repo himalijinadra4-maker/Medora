@@ -1632,7 +1632,7 @@ window.MedoraActions = (function() {
       }
 
       components.closeModal();
-      components.showToast(`Patient ${newPatient.name} successfully registered (Hospital ID: ${newPatient.hospitalPatientId || newPatient.mrn} · Medora ID: ${newPatient.medoraId})!`, 'success');
+      components.showToast(`Patient ${newPatient.name} successfully registered!`, 'success');
 
       // Refresh view to display new patient in table and dashboard statistics immediately
       if (window.MedoraRouter && window.MedoraRouter.refresh) {
@@ -1646,11 +1646,55 @@ window.MedoraActions = (function() {
         return;
       }
 
-      // Trigger automatic printable slip preview
+      // Show Registration Successful modal with Print Patient Sticker, Book Appointment, View Patient Profile
       setTimeout(() => {
-        printRegistrationSlip(newPatient.id);
-      }, 350);
+        openRegistrationSuccessModal(newPatient);
+      }, 150);
     };
+  }
+
+  function openRegistrationSuccessModal(patient) {
+    if (!patient) return;
+    const patId = patient.hospitalPatientId || patient.id || 'N/A';
+    const mrn = patient.mrn || 'N/A';
+    components.showModal({
+      title: 'Registration Successful',
+      bodyHtml: `
+        <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:18px; text-align:center; margin-bottom:16px;">
+          <div style="display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:#111111; color:#FFFFFF; margin-bottom:10px;">
+            ${icons.get('check')}
+          </div>
+          <div style="font-size:17px; font-weight:700; color:#111111; margin-bottom:4px;">Registration Successful</div>
+          <div style="font-size:12.5px; color:#555555;">Patient record has been saved to the active registry.</div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; background:#FFFFFF; border:1px solid #E5E7EB; border-radius:6px; padding:14px;">
+          <div style="grid-column:1 / -1;">
+            <div style="font-size:11px; color:#666666; text-transform:uppercase; font-weight:600;">Patient Name</div>
+            <div style="font-size:15px; font-weight:700; color:#111111;">${escapeActionHtml(patient.name)}</div>
+          </div>
+          <div>
+            <div style="font-size:11px; color:#666666; text-transform:uppercase; font-weight:600;">Generated Patient ID</div>
+            <div class="text-mono" style="font-weight:700; color:#111111;">${escapeActionHtml(patId)}</div>
+          </div>
+          <div>
+            <div style="font-size:11px; color:#666666; text-transform:uppercase; font-weight:600;">MRN</div>
+            <div class="text-mono" style="font-weight:700; color:#111111;">${escapeActionHtml(mrn)}</div>
+          </div>
+        </div>
+      `,
+      footerHtml: `
+        <button class="btn btn-secondary" onclick="MedoraActions.printPatientSticker('${patient.id}')">
+          ${icons.get('printer')} Print Patient Sticker
+        </button>
+        <button class="btn btn-primary" onclick="MedoraComponents.closeModal(); MedoraActions.openBookAppointmentModal('${patient.id}');">
+          ${icons.get('appointments')} Book Appointment
+        </button>
+        <button class="btn btn-secondary" onclick="MedoraComponents.closeModal(); window.location.hash='#patient-profile?id=${encodeURIComponent(patient.id)}';">
+          ${icons.get('eye')} View Patient Profile
+        </button>
+      `,
+      sizeClass: 'modal-md'
+    });
   }
 
   // --- 1A-2. EMERGENCY PATIENT REGISTRATION (TEMP-2026-xxx, Zero Mandatory Identity Fields) ---
@@ -2599,380 +2643,552 @@ window.MedoraActions = (function() {
     };
   }
 
-  // --- 3. BOOK APPOINTMENT MODAL ---
-  function openBookAppointmentModal(prePatientId = null, preDocId = null, preSlot = null, preDate = null, preType = 'General Consultation') {
+  function formatPatientDob(rawDob) {
+    if (!rawDob) return 'Unknown';
+    const s = String(rawDob).trim();
+    if (!s || ['unknown', 'n/a', 'na', 'null', 'undefined', 'pending'].includes(s.toLowerCase())) return 'Unknown';
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T12:00:00Z') : new Date(s);
+    if (Number.isNaN(d.getTime())) return 'Unknown';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${day} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  }
+
+  // --- 3. BOOK APPOINTMENT MODAL (4 Appointment Types) ---
+  function openBookAppointmentModal(prePatientId = null, preDocId = null, preSlot = null, preDate = null, preType = 'General Consultation', preCategory = null) {
     const store = window.MedoraStore;
     const patients = store.getFacilityPatients();
     const doctors = store.getFacilityDoctors();
     const departments = store.getFacilityDepartments ? store.getFacilityDepartments() : [];
     const todayDate = preDate || new Date().toISOString().split('T')[0];
 
-    const initialPatientId = prePatientId || (patients.length ? patients[0].id : null);
-    const initialPatient = patients.find(p => p.id === initialPatientId) || patients[0];
-    const hasConsent = initialPatient && (initialPatient.consentSigned || initialPatient.consentStatus === 'Verified');
+    const APPT_CATEGORIES = [
+      { id: 'Doctor Appointment', label: 'Doctor Appointment', desc: 'OPD consultation, teleconsultation, follow-up or care program review', icon: 'users' },
+      { id: 'Laboratory Appointment', label: 'Laboratory Appointment', desc: 'Sample collection & test scheduling linked to existing lab orders', icon: 'activity' },
+      { id: 'Imaging / Radiology Appointment', label: 'Imaging / Radiology Appointment', desc: 'X-ray, CT Scan, MRI, Ultrasound & diagnostic exam scheduling', icon: 'eye' },
+      { id: 'Other Department Appointment', label: 'Other Department Appointment', desc: 'Allied health, physiotherapy, dietetics or other department services', icon: 'layers' }
+    ];
 
-    // Auto-suggest doctor for initial department
-    const initialDept = doctors.length ? doctors[0].department : 'General Practice';
-    const suggestedDoc = preDocId ? doctors.find(d => d.id === preDocId) : store.suggestAvailableDoctor(initialDept);
+    const LAB_TESTS = (() => {
+      const defaults = [
+        'Complete Blood Count (CBC)',
+        'Basic Metabolic Panel (BMP)',
+        'Comprehensive Metabolic Panel (CMP)',
+        'Lipid Profile',
+        'HbA1c (Glycated Hemoglobin)',
+        'Thyroid Function Panel (TSH/T3/T4)',
+        'Urinalysis (Routine)',
+        'Blood Culture & Sensitivity',
+        'Liver Function Test (LFT)',
+        'Renal Function Test (RFT)'
+      ];
+      const existing = store.getFacilityLabAppointments ? store.getFacilityLabAppointments() : [];
+      const fromExisting = existing.map(x => x.testName || x.test || x.service).filter(Boolean);
+      return [...new Set([...fromExisting, ...defaults])];
+    })();
 
-    const bodyHtml = `
-      <form id="modal-book-appt-form">
-        <!-- Patient Selector with MRN and Health ID -->
-        <div class="form-group">
-          <label class="form-label">Select Existing Registered Patient <span class="required">*</span></label>
-          <select class="form-control" id="book-patient-select" required>
-            ${patients.map(p => `
-              <option value="${p.id}" ${initialPatientId === p.id ? 'selected' : ''}>
-                ${p.name} (${p.hospitalPatientId || p.mrn}) — ${p.medoraId || p.healthId || 'Temporary'}
-              </option>
+    const IMAGING_EXAMS = {
+      'X-ray': ['Chest X-ray (PA/Lateral)', 'Abdominal X-ray', 'Spine X-ray', 'Extremity X-ray', 'Pelvis X-ray'],
+      'CT Scan': ['CT Head (Non-Contrast)', 'CT Chest', 'CT Abdomen & Pelvis', 'CT Spine', 'CT Angiography'],
+      'MRI': ['MRI Brain', 'MRI Cervical/Lumbar Spine', 'MRI Knee', 'MRI Abdomen', 'MRI Shoulder'],
+      'Ultrasound': ['Abdominal Ultrasound', 'Pelvic Ultrasound', 'Obstetric Ultrasound', 'Thyroid Ultrasound', 'Doppler Ultrasound'],
+      'Other': ['Mammography', 'DEXA Bone Density Scan', 'Fluoroscopy Study', 'Other Modality Exam']
+    };
+
+    const DEPT_SERVICES = {
+      'Physiotherapy': ['Physical Therapy Assessment', 'Mobility Rehabilitation Session', 'Post-Op Therapy Follow-up'],
+      'Dietetics & Nutrition': ['Nutritional Assessment', 'Diabetic Diet Counseling', 'Weight Management Review'],
+      'Cardiology': ['ECG / EKG Recording', 'Cardiac Rehabilitation', 'Echocardiogram Scheduling'],
+      'Orthopedics': ['Cast / Splint Review', 'Mobility Fitting', 'Rehabilitation Check'],
+      'Pediatrics': ['Immunization Visit', 'Growth & Development Check', 'Child Nutrition Counseling'],
+      'Neurology': ['EEG Scheduling', 'Neuro-Rehab Consultation'],
+      'General Medicine': ['Wound Dressing & Nursing Care', 'Routine Vitals Check', 'Health Screening'],
+      'Default': ['Department Assessment', 'Follow-up Service', 'Specialist Referral Visit']
+    };
+
+    const TIME_SLOTS = [
+      '08:00 AM', '08:30 AM', '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM',
+      '11:00 AM', '11:30 AM', '12:00 PM', '01:30 PM', '02:00 PM', '02:30 PM',
+      '03:00 PM', '03:30 PM', '04:00 PM'
+    ];
+
+    let selectedCategory = preCategory || (preDocId || preSlot ? 'Doctor Appointment' : null);
+    let selectedPatientId = prePatientId || '';
+
+    function renderCategoryPicker() {
+      const bodyHtml = `
+        <div>
+          <p style="font-size:13px; color:#555555; margin:0 0 14px 0;">Select the appointment category to open its scheduling form.</p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            ${APPT_CATEGORIES.map(c => `
+              <button type="button" class="appt-type-choice-btn" data-category="${c.id}"
+                style="text-align:left; background:#FFFFFF; border:1px solid #D1D5DB; border-radius:8px; padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:all 0.15s ease;">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                  <span style="font-size:14px; font-weight:700; color:#111111;">${c.label}</span>
+                  <span style="color:#374151;">${icons.get(c.icon) || icons.get('appointments')}</span>
+                </div>
+                <span style="font-size:12px; color:#6B7280; line-height:1.4;">${c.desc}</span>
+              </button>
             `).join('')}
-          </select>
-          <div class="form-hint">New patients must be registered through <strong>Patients &amp; Registration</strong> before booking an appointment.</div>
+          </div>
         </div>
+      `;
+      components.showModal({
+        title: 'Book Appointment',
+        bodyHtml,
+        footerHtml: `<button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>`,
+        sizeClass: 'modal-lg'
+      });
+      document.querySelectorAll('.appt-type-choice-btn').forEach(btn => {
+        btn.onmouseenter = () => { btn.style.borderColor = '#111111'; btn.style.background = '#F9FAFB'; };
+        btn.onmouseleave = () => { btn.style.borderColor = '#D1D5DB'; btn.style.background = '#FFFFFF'; };
+        btn.onclick = () => {
+          selectedCategory = btn.getAttribute('data-category');
+          renderBookingForm(selectedCategory);
+        };
+      });
+    }
 
-        <!-- Real-time Consent Status Check (Read-Only — receptionists cannot accept consent on behalf of patients) -->
-        <div id="book-consent-banner" style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:4px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+    function renderPatientDetailsHtml(p) {
+      if (!p) {
+        return `<div style="font-size:12px; color:#6B7280;">Search and select an existing registered patient above.</div>`;
+      }
+      const patId = p.hospitalPatientId || p.id;
+      const hasConsent = p.consentSigned || p.consentStatus === 'Verified';
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12.5px;">
           <div>
-            <span style="font-size:12px; font-weight:600; color:#111111;">Patient Consent Status:</span>
-            <span id="book-consent-status-badge" class="badge ${hasConsent ? 'badge-success' : 'badge-warning'}" style="margin-left:6px;">
-              ${hasConsent ? 'Consent Accepted / Active' : (initialPatient && initialPatient.consentStatus ? initialPatient.consentStatus : 'Pending Acceptance')}
-            </span>
+            <div style="font-weight:700; color:#111111;">${escapeActionHtml(p.name)}</div>
+            <div class="text-mono" style="font-size:11.5px; color:#555555; margin-top:2px;">
+              Patient ID: ${escapeActionHtml(patId)} • MRN: ${escapeActionHtml(p.mrn || 'N/A')} • Phone: ${escapeActionHtml(p.phone || 'N/A')}
+            </div>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-book-send-consent" style="font-size:11px;">
-            ${icons.get('messages')} Send Digital Consent Link
-          </button>
+          <span class="badge ${hasConsent ? 'badge-success' : 'badge-warning'}">
+            ${hasConsent ? 'Consent Active' : (p.consentStatus || 'Pending Consent')}
+          </span>
         </div>
+      `;
+    }
 
-        <!-- Consultation Type Selector -->
-        <div class="form-group">
-          <label class="form-label">Consultation Type <span class="required">*</span></label>
-          <select class="form-control" id="book-type-select" required>
-            <option value="General Consultation" ${preType.includes('General') ? 'selected' : ''}>General Consultation (Outpatient Clinic)</option>
-            <option value="Teleconsultation" ${preType.includes('Teleconsultation') ? 'selected' : ''}>Teleconsultation Appointment (Virtual / Remote Video Call)</option>
-            <option value="Care Program Appointment" ${preType.includes('Care Program') ? 'selected' : ''}>Care Program Appointment (Chronic Disease / Maternal)</option>
-            <option value="Home Visit" ${preType.includes('Home') ? 'selected' : ''}>Home Visit (Outreach Clinical Care)</option>
-            <option value="Follow-up Consultation" ${preType.includes('Follow-up') ? 'selected' : ''}>Follow-up Consultation (Review & Post-Op)</option>
-          </select>
-        </div>
+    function renderBookingForm(category) {
+      const initialPat = selectedPatientId ? patients.find(p => p.id === selectedPatientId) : null;
+      const docInitial = preDocId ? doctors.find(d => d.id === preDocId) : null;
+      const initialDept = docInitial ? docInitial.department : (departments.length ? departments[0].name : 'General Medicine');
+      const deptNames = [...new Set([...departments.map(d => d.name), ...doctors.map(d => d.department), 'Physiotherapy', 'Dietetics & Nutrition'])].filter(Boolean);
 
-        <div id="dynamic-tele-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;">
-          <div style="font-weight:600; font-size:12.5px; margin-bottom:8px;">Teleconsultation Platform Details</div>
+      let typeSpecificHtml = '';
+
+      if (category === 'Doctor Appointment') {
+        typeSpecificHtml = `
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label">Telehealth Channel</label>
-              <select class="form-control" id="book-tele-channel">
-                <option value="Medora Secure Live Video Link">Medora Secure Live Video Link</option>
-                <option value="WhatsApp Clinical Video">WhatsApp Clinical Video Call</option>
-                <option value="Telephone Voice Consultation">Telephone Voice Consultation</option>
+              <label class="form-label">Department <span class="required">*</span></label>
+              <select class="form-control" id="book-dept-select" required>
+                ${deptNames.map(d => `<option value="${escapeActionHtml(d)}" ${d === initialDept ? 'selected' : ''}>${escapeActionHtml(d)}</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Patient Contact For Video Link</label>
-              <input type="text" class="form-control" id="book-tele-contact" value="${initialPatient ? (initialPatient.phone || initialPatient.email) : ''}" placeholder="Phone or email for video link" />
+              <label class="form-label">Doctor <span class="required">*</span></label>
+              <select class="form-control" id="book-doctor-select" required></select>
+              <div id="book-doc-hint" style="font-size:11px; color:#666666; margin-top:3px;">Filtered by selected department & availability.</div>
             </div>
-          </div>
-        </div>
-
-        <!-- Dynamic Consultation Type Conditional Fields -->
-        <div id="dynamic-care-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;">
-          <div style="font-weight:600; font-size:12.5px; margin-bottom:8px;">Care Program Details</div>
-          <div class="form-grid">
             <div class="form-group">
-              <label class="form-label">Care Program Name</label>
-              <select class="form-control" id="book-care-program-name">
-                <option value="Hypertension & Diabetes Management">Hypertension & Diabetes Management</option>
-                <option value="Maternal & Child Health Care">Maternal & Child Health Care</option>
-                <option value="Wellness & Preventive Care">Wellness & Preventive Care</option>
-                <option value="Oncology Supportive Care">Oncology Supportive Care</option>
+              <label class="form-label">Consultation Type <span class="required">*</span></label>
+              <select class="form-control" id="book-consult-type">
+                <option value="General Consultation" ${preType.includes('General') ? 'selected' : ''}>General Consultation</option>
+                <option value="Follow-up Consultation" ${preType.includes('Follow-up') ? 'selected' : ''}>Follow-up Consultation</option>
+                <option value="Teleconsultation" ${preType.includes('Teleconsultation') ? 'selected' : ''}>Teleconsultation</option>
+                <option value="Care Program Appointment" ${preType.includes('Care Program') ? 'selected' : ''}>Care Program Appointment</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Review Milestone</label>
-              <select class="form-control" id="book-care-milestone">
-                <option value="Monthly Routine Vitals Review">Monthly Routine Vitals Review</option>
-                <option value="Quarterly Medication Adjustment">Quarterly Medication Adjustment</option>
-                <option value="Biannual Comprehensive Evaluation">Biannual Comprehensive Evaluation</option>
+              <label class="form-label">Reason for Visit <span style="font-weight:400; color:#6B7280;">(Optional)</span></label>
+              <input type="text" class="form-control" id="book-reason-input" placeholder="Leave blank or enter brief visit reason" value="" />
+            </div>
+          </div>
+        `;
+      } else if (category === 'Laboratory Appointment') {
+        typeSpecificHtml = `
+          <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:6px; padding:10px 12px; margin-bottom:12px; font-size:12px; color:#374151;">
+            <strong>Scheduling Only:</strong> Reception staff schedule collection slots only and cannot prescribe laboratory tests or create clinical orders.
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Laboratory Test Selection <span class="required">*</span></label>
+              <select class="form-control" id="book-lab-test" required>
+                <option value="">-- Select test to schedule --</option>
+                ${LAB_TESTS.map(t => `<option value="${escapeActionHtml(t)}">${escapeActionHtml(t)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Existing Lab Order / Reference <span style="font-weight:400; color:#6B7280;">(Where required)</span></label>
+              <input type="text" class="form-control" id="book-order-ref" placeholder="e.g. LAB-2026-001 (leave blank if none)" value="" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Referring Doctor <span style="font-weight:400; color:#6B7280;">(If applicable)</span></label>
+              <select class="form-control" id="book-ref-doctor">
+                <option value="">Not Assigned</option>
+                ${doctors.map(d => `<option value="${d.id}">${escapeActionHtml(d.name)} (${escapeActionHtml(d.department)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Additional Instructions <span style="font-weight:400; color:#6B7280;">(Optional)</span></label>
+              <input type="text" class="form-control" id="book-extra-instructions" placeholder="Optional scheduling note (e.g. fasting slot)" value="" />
+            </div>
+          </div>
+        `;
+      } else if (category === 'Imaging / Radiology Appointment') {
+        typeSpecificHtml = `
+          <div style="background:#F9FAFB; border:1px solid #E5E7EB; border-radius:6px; padding:10px 12px; margin-bottom:12px; font-size:12px; color:#374151;">
+            <strong>Scheduling Only:</strong> Appointments route to the Imaging Portal scheduling queue (not directly to the Radiologist reporting worklist).
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Modality <span class="required">*</span></label>
+              <select class="form-control" id="book-imaging-modality" required>
+                ${Object.keys(IMAGING_EXAMS).map(m => `<option value="${m}">${m}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Examination <span class="required">*</span></label>
+              <select class="form-control" id="book-imaging-exam" required></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Existing Imaging Order / Reference <span style="font-weight:400; color:#6B7280;">(Where required)</span></label>
+              <input type="text" class="form-control" id="book-order-ref" placeholder="e.g. IMG-2026-001 (leave blank if none)" value="" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Referring Doctor <span style="font-weight:400; color:#6B7280;">(If applicable)</span></label>
+              <select class="form-control" id="book-ref-doctor">
+                <option value="">Not Assigned</option>
+                ${doctors.map(d => `<option value="${d.id}">${escapeActionHtml(d.name)} (${escapeActionHtml(d.department)})</option>`).join('')}
               </select>
             </div>
           </div>
-        </div>
-
-        <div id="dynamic-home-visit-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;">
-          <div style="font-weight:600; font-size:12.5px; margin-bottom:8px;">Home Visit Logistics</div>
-          <div class="form-grid">
-            <div class="form-group" style="grid-column: 1 / -1;">
-              <label class="form-label">Patient Home Address / Location Landmark <span class="required">*</span></label>
-              <input type="text" class="form-control" id="book-home-address" value="${initialPatient ? initialPatient.address : ''}" placeholder="House number, street, nearby landmark" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">On-site Contact Person</label>
-              <input type="text" class="form-control" id="book-home-contact-name" placeholder="e.g. Caregiver or Guardian Name" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Contact Phone</label>
-              <input type="text" class="form-control" id="book-home-contact-phone" value="${initialPatient ? initialPatient.phone : ''}" placeholder="+233 24 555 0199" />
-            </div>
-          </div>
-        </div>
-
-        <div id="dynamic-followup-fields" style="display:none; background:#F5F5F5; padding:12px 14px; border:1px solid #DDDDDD; border-radius:4px; margin-bottom:14px;">
-          <div style="font-weight:600; font-size:12.5px; margin-bottom:8px;">Follow-up Scheduling Context</div>
+        `;
+      } else {
+        typeSpecificHtml = `
           <div class="form-grid">
             <div class="form-group">
-              <label class="form-label">Previous Consultation Reference</label>
-              <input type="text" class="form-control" id="book-followup-ref" placeholder="e.g. Initial Cardiology Consult on 2026-11-10" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Clinical Follow-up Interval</label>
-              <select class="form-control" id="book-followup-interval">
-                <option value="1 Week Post-Treatment">1 Week Post-Treatment</option>
-                <option value="2 Weeks Post-Procedure">2 Weeks Post-Procedure</option>
-                <option value="1 Month Routine Follow-up">1 Month Routine Follow-up</option>
+              <label class="form-label">Department <span class="required">*</span></label>
+              <select class="form-control" id="book-other-dept" required>
+                ${deptNames.map(d => `<option value="${escapeActionHtml(d)}">${escapeActionHtml(d)}</option>`).join('')}
               </select>
             </div>
+            <div class="form-group">
+              <label class="form-label">Service <span class="required">*</span></label>
+              <select class="form-control" id="book-other-service" required></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Assigned Professional <span style="font-weight:400; color:#6B7280;">(Where applicable)</span></label>
+              <select class="form-control" id="book-other-prof">
+                <option value="">Not Assigned</option>
+                ${doctors.map(d => `<option value="${d.id}">${escapeActionHtml(d.name)} (${escapeActionHtml(d.department)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Referral Reference <span style="font-weight:400; color:#6B7280;">(Where required)</span></label>
+              <input type="text" class="form-control" id="book-referral-ref" placeholder="Leave blank if not required" value="" />
+            </div>
+            <div class="form-group" style="grid-column:1 / -1;">
+              <label class="form-label">Reason for Visit <span style="font-weight:400; color:#6B7280;">(Optional)</span></label>
+              <input type="text" class="form-control" id="book-reason-input" placeholder="Leave blank or enter brief administrative reason" value="" />
+            </div>
           </div>
-        </div>
+        `;
+      }
 
-        <!-- Department and Doctor with Automatic Suggestion -->
-        <div class="form-grid">
+      const bodyHtml = `
+        <form id="modal-book-appt-form">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #E5E7EB;">
+            <span class="badge badge-neutral" style="font-size:12px; font-weight:700;">${escapeActionHtml(category)}</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-change-appt-category">Change Type</button>
+          </div>
+
+          <!-- Common Fields: Patient Search & Selected Patient Display -->
           <div class="form-group">
-            <label class="form-label">Department <span class="required">*</span></label>
-            <select class="form-control" id="book-dept-select">
-              <option value="All">All Departments</option>
-              ${departments.map(d => `<option value="${d.name}">${d.name}</option>`).join('')}
-            </select>
-          </div>
-
-          <div class="form-group">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label class="form-label" style="margin-bottom:2px;">Consulting Doctor <span class="required">*</span></label>
-              <span id="book-suggested-doctor-badge" style="font-size:10.5px; color:#555555; font-weight:600;"></span>
-            </div>
-            <select class="form-control" id="book-doctor-select" required>
-              ${doctors.map(d => `
-                <option value="${d.id}" data-dept="${d.department}" ${(suggestedDoc && suggestedDoc.id === d.id) ? 'selected' : ''}>
-                  ${d.name} (${d.department}) — ${d.availabilityStatus || 'Available'}
+            <label class="form-label">Search Existing Registered Patient <span class="required">*</span></label>
+            <input type="text" class="form-control" id="book-patient-search" placeholder="Search by Name, Patient ID or MRN..." style="margin-bottom:8px;" />
+            <select class="form-control" id="book-patient-select" required>
+              <option value="">-- Select Registered Patient --</option>
+              ${patients.map(p => `
+                <option value="${p.id}" ${selectedPatientId === p.id ? 'selected' : ''}>
+                  ${escapeActionHtml(p.name)} — ID: ${escapeActionHtml(p.hospitalPatientId || p.id)} | MRN: ${escapeActionHtml(p.mrn || 'N/A')}
                 </option>
               `).join('')}
             </select>
           </div>
-
-          <div class="form-group">
-            <label class="form-label">Appointment Date <span class="required">*</span></label>
-            <input type="date" class="form-control" id="book-date-input" value="${todayDate}" required />
+          <div id="book-patient-info-card" style="background:#FAFAFA; border:1px solid #E5E7EB; border-radius:6px; padding:10px 14px; margin-bottom:14px;">
+            ${renderPatientDetailsHtml(initialPat)}
           </div>
 
-          <div class="form-group">
-            <label class="form-label">Available Time Slot <span class="required">*</span></label>
-            <select class="form-control" id="book-slot-select" required>
-              <option value="08:30 AM">08:30 AM</option>
-              <option value="09:00 AM">09:00 AM</option>
-              <option value="09:30 AM">09:30 AM</option>
-              <option value="10:00 AM">10:00 AM</option>
-              <option value="10:30 AM">10:30 AM</option>
-              <option value="11:00 AM">11:00 AM</option>
-              <option value="11:30 AM">11:30 AM</option>
-              <option value="01:30 PM">01:30 PM</option>
-              <option value="02:00 PM">02:00 PM</option>
-              <option value="02:30 PM">02:30 PM</option>
-              <option value="03:00 PM">03:00 PM</option>
-              <option value="03:30 PM">03:30 PM</option>
-            </select>
-            <div id="slot-availability-hint" style="font-size:11px; color:#666666; margin-top:3px;">Select date and doctor to verify slot.</div>
+          <!-- Type-Specific Fields -->
+          ${typeSpecificHtml}
+
+          <!-- Common Fields: Date & Available Time Slot -->
+          <div class="form-grid" style="margin-top:4px;">
+            <div class="form-group">
+              <label class="form-label">Appointment Date <span class="required">*</span></label>
+              <input type="date" class="form-control" id="book-date-input" value="${todayDate}" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Available Time Slot <span class="required">*</span></label>
+              <select class="form-control" id="book-slot-select" required>
+                ${TIME_SLOTS.map(t => `<option value="${t}" ${preSlot === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+              <div id="slot-availability-hint" style="font-size:11px; color:#666666; margin-top:3px;">Select a date and slot.</div>
+            </div>
           </div>
+        </form>
+      `;
 
-          <div class="form-group" style="grid-column: 1 / -1;">
-            <label class="form-label">Appointment Reason / Intake Notes <span style="font-weight:400; color:var(--text-muted);">(Optional)</span></label>
-            <input type="text" class="form-control" id="book-reason-input" placeholder="Optional — e.g. Routine consultation, hypertension follow-up..." />
-          </div>
-        </div>
-      </form>
-    `;
+      components.showModal({
+        title: `Book Appointment — ${category}`,
+        bodyHtml,
+        footerHtml: `
+          <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
+          <button class="btn btn-primary" id="btn-confirm-booking">
+            ${icons.get('check')} Confirm Booking
+          </button>
+        `,
+        sizeClass: 'modal-lg'
+      });
 
-    const footerHtml = `
-      <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-      <button class="btn btn-primary" id="btn-confirm-booking">
-        ${icons.get('check')} Confirm & Book Slot
-      </button>
-    `;
+      const changeBtn = document.getElementById('btn-change-appt-category');
+      if (changeBtn) changeBtn.onclick = renderCategoryPicker;
 
-    components.showModal({
-      title: 'Book Consultation Appointment',
-      bodyHtml,
-      footerHtml,
-      sizeClass: 'modal-lg'
-    });
+      // Live patient search (Name, Patient ID, MRN)
+      const searchInput = document.getElementById('book-patient-search');
+      const patSelect = document.getElementById('book-patient-select');
+      const patInfo = document.getElementById('book-patient-info-card');
 
-    // Update dynamic consultation type sections
-    const typeSelect = document.getElementById('book-type-select');
-    const teleDiv = document.getElementById('dynamic-tele-fields');
-    const careDiv = document.getElementById('dynamic-care-fields');
-    const homeDiv = document.getElementById('dynamic-home-visit-fields');
-    const followDiv = document.getElementById('dynamic-followup-fields');
+      function refreshPatCard() {
+        selectedPatientId = patSelect.value;
+        const p = patients.find(pt => pt.id === selectedPatientId) || null;
+        if (patInfo) patInfo.innerHTML = renderPatientDetailsHtml(p);
+      }
 
-    function updateTypeFields() {
-      const val = typeSelect.value;
-      if (teleDiv) teleDiv.style.display = val === 'Teleconsultation' ? 'block' : 'none';
-      if (careDiv) careDiv.style.display = val === 'Care Program Appointment' ? 'block' : 'none';
-      if (homeDiv) homeDiv.style.display = val === 'Home Visit' ? 'block' : 'none';
-      if (followDiv) followDiv.style.display = val === 'Follow-up Consultation' ? 'block' : 'none';
-    }
-    if (typeSelect) {
-      typeSelect.onchange = updateTypeFields;
-      updateTypeFields();
-    }
+      if (searchInput && patSelect) {
+        searchInput.oninput = () => {
+          const q = searchInput.value.trim().toLowerCase();
+          const filtered = !q ? patients : patients.filter(p =>
+            String(p.name || '').toLowerCase().includes(q) ||
+            String(p.id || '').toLowerCase().includes(q) ||
+            String(p.hospitalPatientId || '').toLowerCase().includes(q) ||
+            String(p.mrn || '').toLowerCase().includes(q)
+          );
+          patSelect.innerHTML = `<option value="">-- Select Registered Patient (${filtered.length}) --</option>` +
+            filtered.map(p => `
+              <option value="${p.id}" ${selectedPatientId === p.id ? 'selected' : ''}>
+                ${escapeActionHtml(p.name)} — ID: ${escapeActionHtml(p.hospitalPatientId || p.id)} | MRN: ${escapeActionHtml(p.mrn || 'N/A')}
+              </option>
+            `).join('');
+          if (filtered.length === 1) patSelect.value = filtered[0].id;
+          refreshPatCard();
+        };
+      }
+      if (patSelect) patSelect.onchange = refreshPatCard;
 
-    // Patient change: update consent status
-    const patSelect = document.getElementById('book-patient-select');
-    if (patSelect) {
-      patSelect.onchange = () => {
-        const p = patients.find(pt => pt.id === patSelect.value);
-        if (p) {
-          const hasC = p.consentSigned || p.consentStatus === 'Verified';
-          const badge = document.getElementById('book-consent-status-badge');
-          const cb = document.getElementById('book-consent-checkbox');
-          if (badge) {
-            badge.className = `badge ${hasC ? 'badge-success' : 'badge-warning'}`;
-            badge.textContent = hasC ? 'Valid Consent on File' : 'Missing Consent';
+      const dateInput = document.getElementById('book-date-input');
+      const slotSelect = document.getElementById('book-slot-select');
+      const slotHint = document.getElementById('slot-availability-hint');
+
+      function updateDoctorSlots() {
+        const docSel = document.getElementById('book-doctor-select');
+        const dateVal = dateInput ? dateInput.value : '';
+        if (!docSel || !slotSelect || !dateVal) return;
+        const dId = docSel.value;
+        if (!dId) return;
+        const slotObjects = store.getDoctorSlotsForDate ? store.getDoctorSlotsForDate(dId, dateVal) : [];
+        if (slotObjects.length) {
+          slotSelect.innerHTML = slotObjects.map(s => {
+            if (s.status === 'Booked') return `<option value="${s.time}" disabled>${s.time} — Booked</option>`;
+            if (s.status === 'Unavailable') return `<option value="${s.time}" disabled>${s.time} — Unavailable</option>`;
+            return `<option value="${s.time}">${s.time} (Available)</option>`;
+          }).join('');
+          if (preSlot && slotObjects.some(s => s.time === preSlot && s.status === 'Available')) {
+            slotSelect.value = preSlot;
+          } else {
+            const first = slotObjects.find(s => s.status === 'Available');
+            if (first) slotSelect.value = first.time;
           }
-          if (cb) cb.checked = !!hasC;
-          const homeAddr = document.getElementById('book-home-address');
-          if (homeAddr && p.address) homeAddr.value = p.address;
-        }
-      };
-    }
-
-    // Department change: auto suggest doctor
-    const deptSelect = document.getElementById('book-dept-select');
-    const docSelect = document.getElementById('book-doctor-select');
-    const docBadge = document.getElementById('book-suggested-doctor-badge');
-
-    function updateDoctorSuggestion() {
-      const dept = deptSelect ? deptSelect.value : 'All';
-      const autoDoc = store.suggestAvailableDoctor(dept === 'All' ? '' : dept);
-      if (autoDoc && docSelect) {
-        docSelect.value = autoDoc.id;
-        if (docBadge) {
-          docBadge.textContent = `Suggested: ${autoDoc.name} (${autoDoc.availabilityStatus || 'Available'})`;
+          if (slotHint) {
+            const avail = slotObjects.filter(s => s.status === 'Available').length;
+            const booked = slotObjects.filter(s => s.status === 'Booked').length;
+            slotHint.textContent = `${avail} available, ${booked} booked on ${dateVal}.`;
+          }
         }
       }
-      updateSlotAvailability();
-    }
 
-    if (deptSelect) {
-      deptSelect.onchange = updateDoctorSuggestion;
-    }
-    if (docSelect) {
-      docSelect.onchange = () => {
-        if (docBadge) docBadge.textContent = '';
-        updateSlotAvailability();
-      };
-    }
+      if (category === 'Doctor Appointment') {
+        const deptSel = document.getElementById('book-dept-select');
+        const docSel = document.getElementById('book-doctor-select');
+        const docHint = document.getElementById('book-doc-hint');
 
-    // Slot availability check to prevent double booking
-    const dateInput = document.getElementById('book-date-input');
-    const slotSelect = document.getElementById('book-slot-select');
-    const slotHint = document.getElementById('slot-availability-hint');
-
-    const sendConsentBtn = document.getElementById('btn-book-send-consent');
-    if (sendConsentBtn) {
-      sendConsentBtn.onclick = () => {
-        const pid = patSelect ? patSelect.value : initialPatientId;
-        components.closeModal();
-        if (window.MedoraConsentManagementPage && window.MedoraConsentManagementPage.openSendConsentLinkModal) {
-          window.MedoraConsentManagementPage.openSendConsentLinkModal(pid);
+        function filterDoctors() {
+          const dept = deptSel.value;
+          const matching = doctors.filter(d => d.department === dept);
+          const list = matching.length ? matching : doctors;
+          docSel.innerHTML = list.map(d => `
+            <option value="${d.id}" ${(docInitial && docInitial.id === d.id) ? 'selected' : ''}>
+              ${escapeActionHtml(d.name)} — ${escapeActionHtml(d.availabilityStatus || 'Available')}
+            </option>
+          `).join('');
+          if (docHint) {
+            docHint.textContent = matching.length
+              ? `${matching.length} doctor(s) in ${dept}.`
+              : `No doctor strictly mapped to ${dept}; showing available doctors.`;
+          }
+          updateDoctorSlots();
         }
-      };
-    }
-
-    function updateSlotAvailability() {
-      const dId = docSelect ? docSelect.value : null;
-      const dateVal = dateInput ? dateInput.value : null;
-      if (!dId || !dateVal || !slotSelect) return;
-
-      const doc = doctors.find(d => d.id === dId);
-      const slotObjects = store.getDoctorSlotsForDate ? store.getDoctorSlotsForDate(dId, dateVal) : [];
-
-      slotSelect.innerHTML = slotObjects.map(s => {
-        if (s.status === 'Booked') {
-          return `<option value="${s.time}" disabled>${s.time} — Booked</option>`;
+        deptSel.onchange = filterDoctors;
+        docSel.onchange = updateDoctorSlots;
+        if (dateInput) dateInput.onchange = updateDoctorSlots;
+        filterDoctors();
+      } else if (category === 'Imaging / Radiology Appointment') {
+        const modSel = document.getElementById('book-imaging-modality');
+        const examSel = document.getElementById('book-imaging-exam');
+        function fillExams() {
+          const mod = modSel.value;
+          const list = IMAGING_EXAMS[mod] || IMAGING_EXAMS['Other'];
+          examSel.innerHTML = list.map(e => `<option value="${escapeActionHtml(e)}">${escapeActionHtml(e)}</option>`).join('');
         }
-        if (s.status === 'Unavailable') {
-          return `<option value="${s.time}" disabled>${s.time} — Unavailable (${s.reason || 'Blocked'})</option>`;
+        modSel.onchange = fillExams;
+        fillExams();
+        if (slotHint) slotHint.textContent = 'Select an available imaging scheduling slot.';
+      } else if (category === 'Other Department Appointment') {
+        const deptSel = document.getElementById('book-other-dept');
+        const svcSel = document.getElementById('book-other-service');
+        function fillServices() {
+          const dept = deptSel.value;
+          const list = DEPT_SERVICES[dept] || DEPT_SERVICES['Default'];
+          svcSel.innerHTML = list.map(s => `<option value="${escapeActionHtml(s)}">${escapeActionHtml(s)}</option>`).join('');
         }
-        return `<option value="${s.time}">${s.time} (Available)</option>`;
-      }).join('');
-
-      if (preSlot && slotObjects.some(s => s.time === preSlot && s.status === 'Available')) {
-        slotSelect.value = preSlot;
+        deptSel.onchange = fillServices;
+        fillServices();
+        if (slotHint) slotHint.textContent = 'Select an available department slot.';
       } else {
-        const firstAvailable = slotObjects.find(s => s.status === 'Available');
-        if (firstAvailable) slotSelect.value = firstAvailable.time;
+        if (slotHint) slotHint.textContent = 'Select an available laboratory collection slot.';
       }
 
-      if (slotHint) {
-        const availCount = slotObjects.filter(s => s.status === 'Available').length;
-        const bookedCount = slotObjects.filter(s => s.status === 'Booked').length;
-        const unavailCount = slotObjects.filter(s => s.status === 'Unavailable').length;
-        slotHint.textContent = `${availCount} available, ${bookedCount} booked, ${unavailCount} unavailable for ${doc ? doc.name : 'doctor'} on ${dateVal}.`;
-      }
-    }
+      document.getElementById('btn-confirm-booking').onclick = () => {
+        const patientId = patSelect.value;
+        const date = dateInput.value;
+        const time = slotSelect.value;
+        if (!patientId || !date || !time) {
+          components.showToast('Please select a registered patient, date, and available time slot.', 'error');
+          return;
+        }
 
-    if (dateInput) dateInput.onchange = updateSlotAvailability;
-    updateSlotAvailability();
-
-    // Confirm booking
-    document.getElementById('btn-confirm-booking').onclick = () => {
-      const patientId = document.getElementById('book-patient-select').value;
-      const doctorId = document.getElementById('book-doctor-select').value;
-      const date = document.getElementById('book-date-input').value;
-      const time = document.getElementById('book-slot-select').value;
-      const type = document.getElementById('book-type-select').value;
-      const reason = document.getElementById('book-reason-input').value.trim();
-
-      if (!patientId || !doctorId || !date || !time) {
-        components.showToast('Please select patient, doctor, date, and an available slot.', 'error');
-        return;
-      }
-
-      let extraNotes = '';
-      if (type === 'Teleconsultation') {
-        const channel = document.getElementById('book-tele-channel') ? document.getElementById('book-tele-channel').value : 'Medora Live Video Link';
-        const teleContact = document.getElementById('book-tele-contact') ? document.getElementById('book-tele-contact').value : '';
-        extraNotes = `[Teleconsultation: ${channel} | Contact: ${teleContact}]`;
-      } else if (type === 'Care Program Appointment') {
-        const prog = document.getElementById('book-care-program-name') ? document.getElementById('book-care-program-name').value : '';
-        const mile = document.getElementById('book-care-milestone') ? document.getElementById('book-care-milestone').value : '';
-        extraNotes = `[${prog} — ${mile}]`;
-      } else if (type === 'Home Visit') {
-        const addr = document.getElementById('book-home-address') ? document.getElementById('book-home-address').value : '';
-        const cName = document.getElementById('book-home-contact-name') ? document.getElementById('book-home-contact-name').value : '';
-        const cPhone = document.getElementById('book-home-contact-phone') ? document.getElementById('book-home-contact-phone').value : '';
-        extraNotes = `[Home Visit: ${addr} | Contact: ${cName} ${cPhone}]`;
-      } else if (type === 'Follow-up Consultation') {
-        const fRef = document.getElementById('book-followup-ref') ? document.getElementById('book-followup-ref').value : '';
-        extraNotes = `[Follow-up Ref: ${fRef}]`;
-      }
-
-      try {
-        const appt = store.bookAppointment({
+        const payload = {
           patientId,
-          doctorId,
           date,
           time,
-          type,
-          notes: `${reason || 'Outpatient consultation'} ${extraNotes}`.trim()
-        });
+          appointmentCategory: category
+        };
 
-        components.closeModal();
-        components.showToast(`Appointment ${appt.id} confirmed for ${appt.patientName} on ${appt.date} at ${appt.time}!`, 'success');
-        if (window.MedoraRouter && window.MedoraRouter.refresh) {
-          window.MedoraRouter.refresh();
+        if (category === 'Doctor Appointment') {
+          const docId = document.getElementById('book-doctor-select').value;
+          if (!docId) {
+            components.showToast('Please select a doctor.', 'error');
+            return;
+          }
+          payload.doctorId = docId;
+          payload.department = document.getElementById('book-dept-select').value;
+          payload.type = document.getElementById('book-consult-type').value;
+          payload.serviceName = payload.type;
+          payload.notes = document.getElementById('book-reason-input').value.trim();
+        } else if (category === 'Laboratory Appointment') {
+          const test = document.getElementById('book-lab-test').value;
+          if (!test) {
+            components.showToast('Please select a laboratory test.', 'error');
+            return;
+          }
+          const refDocId = document.getElementById('book-ref-doctor').value;
+          const refDoc = refDocId ? doctors.find(d => d.id === refDocId) : null;
+          payload.department = 'Laboratory';
+          payload.type = 'Laboratory Appointment';
+          payload.serviceName = test;
+          payload.doctorId = null; // Never assign a random doctor
+          payload.orderReference = document.getElementById('book-order-ref').value.trim();
+          payload.referringDoctor = refDoc ? refDoc.name : '';
+          payload.notes = document.getElementById('book-extra-instructions').value.trim();
+        } else if (category === 'Imaging / Radiology Appointment') {
+          const modality = document.getElementById('book-imaging-modality').value;
+          const exam = document.getElementById('book-imaging-exam').value;
+          const refDocId = document.getElementById('book-ref-doctor').value;
+          const refDoc = refDocId ? doctors.find(d => d.id === refDocId) : null;
+          payload.department = 'Imaging & Radiology';
+          payload.type = 'Imaging / Radiology Appointment';
+          payload.modality = modality;
+          payload.serviceName = `${modality} — ${exam}`;
+          payload.doctorId = null; // Scheduled to Imaging Portal, never random doctor
+          payload.orderReference = document.getElementById('book-order-ref').value.trim();
+          payload.referringDoctor = refDoc ? refDoc.name : '';
+          payload.notes = '';
+        } else {
+          const dept = document.getElementById('book-other-dept').value;
+          const svc = document.getElementById('book-other-service').value;
+          const profId = document.getElementById('book-other-prof').value;
+          payload.department = dept;
+          payload.type = 'Other Department Appointment';
+          payload.serviceName = svc;
+          payload.doctorId = profId || null;
+          payload.referralReference = document.getElementById('book-referral-ref').value.trim();
+          payload.notes = document.getElementById('book-reason-input').value.trim();
         }
-      } catch (err) {
-        components.showToast(err.message, 'error');
-      }
-    };
+
+        try {
+          const appt = store.bookAppointment(payload);
+          components.showToast(`Appointment ${appt.id} booked for ${appt.patientName}!`, 'success');
+          if (window.MedoraRouter && window.MedoraRouter.refresh) {
+            window.MedoraRouter.refresh();
+          }
+          const confirmedPat = store.getState().patients.find(p => p.id === appt.patientId) || {};
+          const confirmedDob = formatPatientDob(confirmedPat.dob);
+          components.showModal({
+            title: 'Appointment Confirmed',
+            bodyHtml: `
+              <div style="background:#FAFAFA; border:1px solid #DDDDDD; border-radius:6px; padding:14px; font-size:13px;">
+                <div style="font-weight:700; font-size:15px; margin-bottom:6px;">${escapeActionHtml(appt.patientName)}</div>
+                <div class="text-mono" style="font-size:11.5px; color:#555555; margin-bottom:4px;">
+                  Appointment ID: ${escapeActionHtml(appt.id)} • MRN: ${escapeActionHtml(appt.mrn || 'N/A')}
+                </div>
+                <div style="font-size:12px; color:#444444; margin-bottom:10px;">
+                  <strong>Date of Birth (DOB):</strong> ${escapeActionHtml(confirmedDob)}
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <div><span style="color:#666666;">Type:</span> <strong>${escapeActionHtml(appt.appointmentCategory)}</strong></div>
+                  <div><span style="color:#666666;">Department:</span> <strong>${escapeActionHtml(appt.department)}</strong></div>
+                  <div><span style="color:#666666;">Service:</span> <strong>${escapeActionHtml(appt.serviceName || appt.type)}</strong></div>
+                  <div><span style="color:#666666;">Assigned:</span> <strong>${escapeActionHtml(appt.doctorName || 'Not Assigned')}</strong></div>
+                  <div><span style="color:#666666;">Date & Time:</span> <strong>${escapeActionHtml(appt.date)} · ${escapeActionHtml(appt.time)}</strong></div>
+                  ${appt.orderReference ? `<div><span style="color:#666666;">Order Ref:</span> <strong class="text-mono">${escapeActionHtml(appt.orderReference)}</strong></div>` : ''}
+                </div>
+              </div>
+            `,
+            footerHtml: `
+              <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Done</button>
+              <button class="btn btn-secondary" onclick="MedoraActions.printPatientSticker('${appt.patientId}', '${appt.id}')">
+                ${icons.get('printer')} Print Updated Sticker
+              </button>
+              <button class="btn btn-primary" onclick="MedoraComponents.closeModal(); MedoraActions.openAppointmentDetailsModal('${appt.id}');">
+                View Details
+              </button>
+            `,
+            sizeClass: 'modal-md'
+          });
+        } catch (err) {
+          components.showToast(err.message, 'error');
+        }
+      };
+    }
+
+    if (selectedCategory) {
+      renderBookingForm(selectedCategory);
+    } else {
+      renderCategoryPicker();
+    }
   }
 
   // --- APPOINTMENT DETAILS MODAL ---
@@ -2993,6 +3209,9 @@ window.MedoraActions = (function() {
             <div style="font-size:16px; font-weight:700;">${escapeActionHtml(appt.patientName)}</div>
             <div class="text-mono" style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">
               Hospital ID: ${escapeActionHtml(patient.hospitalPatientId || appt.mrn || 'N/A')} • Medora ID: ${escapeActionHtml(patient.medoraId || 'Pending')} • Phone: ${escapeActionHtml(patient.phone || 'N/A')}
+            </div>
+            <div style="font-size:12px; color:var(--text-secondary); margin-top:3px;">
+              <strong>Date of Birth (DOB):</strong> ${escapeActionHtml(formatPatientDob(patient.dob))}
             </div>
           </div>
           <span class="badge ${appt.status === 'Checked-in' || appt.status === 'Confirmed' ? 'badge-success' : (appt.status === 'Cancelled' ? 'badge-critical' : 'badge-neutral')}">
@@ -3079,6 +3298,9 @@ window.MedoraActions = (function() {
       `,
       footerHtml: `
         <button class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
+        <button class="btn btn-secondary" onclick="MedoraActions.printPatientSticker('${appt.patientId}', '${appt.id}')">
+          ${icons.get('printer')} Print / Reprint Sticker
+        </button>
         ${appt.status !== 'Checked-in' && appt.status !== 'Completed Visit' && appt.status !== 'Cancelled' ? `
           <button class="btn btn-primary" onclick="MedoraComponents.closeModal(); MedoraActions.openCheckinModal('${appt.id}');">
             Proceed to Check-in
@@ -6225,7 +6447,184 @@ window.MedoraActions = (function() {
     };
   }
 
-  // --- PRINTABLE SLIPS & OFFICIAL RECEIPTS ---
+  // Deterministic Code 128-B style linear barcode SVG (reused from Laboratory Portal)
+  function generateCode128Svg(text) {
+    const str = String(text || 'MEDORA');
+    const modules = [2, 1, 1, 2, 1, 4];
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      const b1 = (code % 3) + 1;
+      const s1 = ((code >> 2) % 2) + 1;
+      const b2 = ((code >> 3) % 3) + 1;
+      const s2 = ((code >> 4) % 2) + 1;
+      const b3 = 1 + ((code + i) % 2);
+      const s3 = Math.max(1, 11 - (b1 + s1 + b2 + s2 + b3));
+      modules.push(b1, s1, b2, s2, b3, s3);
+    }
+    modules.push(2, 3, 3, 1, 1, 1, 2);
+    const quiet = 8;
+    const totalUnits = modules.reduce((sum, w) => sum + w, 0) + quiet * 2;
+    let x = quiet;
+    let rects = '';
+    for (let i = 0; i < modules.length; i++) {
+      const w = modules[i];
+      if (i % 2 === 0) rects += `<rect x="${x}" y="0" width="${w}" height="42" fill="#171717"/>`;
+      x += w;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalUnits} 42" width="100%" height="42" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Barcode ${escapeActionHtml(str)}">${rects}</svg>`;
+  }
+
+  function formatDobSlash(rawDob) {
+    if (!rawDob) return null;
+    const s = String(rawDob).trim();
+    if (!s || ['unknown', 'n/a', 'na', 'null', 'undefined', 'pending'].includes(s.toLowerCase())) return null;
+    const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T12:00:00Z') : new Date(s);
+    if (Number.isNaN(d.getTime())) return null;
+    const dd = String(d.getUTCDate()).padStart(2, '0');
+    const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+    return `${dd}/${mm}/${d.getUTCFullYear()}`;
+  }
+
+  // --- PRINTABLE PATIENT STICKER GENERATOR (Lab Portal Sample Sticker visual reference) ---
+  function printPatientSticker(patientId, apptId = null) {
+    const store = window.MedoraStore;
+    const patient = store.getState().patients.find(p => p.id === patientId);
+    if (!patient) {
+      components.showToast('Patient record not found for sticker.', 'error');
+      return;
+    }
+    const appt = apptId ? store.getState().appointments.find(a => a.id === apptId) : null;
+    const fac = store.getActiveFacility();
+
+    const rawName = String(patient.name || '').trim();
+    const rawPatId = String(patient.hospitalPatientId || patient.id || '').trim();
+    const rawMrn = String(patient.mrn || '').trim();
+    const dobSlash = formatDobSlash(patient.dob);
+
+    const missingFields = [];
+    if (!rawName) missingFields.push('Patient Full Name');
+    if (!dobSlash) missingFields.push('Date of Birth (DD/MM/YYYY)');
+    if (!rawPatId && !rawMrn) missingFields.push('Patient ID / MRN');
+    const isBlocked = missingFields.length > 0;
+
+    const hospitalName = escapeActionHtml(((fac && fac.name) || 'MEDORA HOSPITAL').toUpperCase());
+    const patName = escapeActionHtml(rawName || 'Not Available');
+    const patId = escapeActionHtml(rawPatId || '—');
+    const mrn = escapeActionHtml(rawMrn || '—');
+    const ageGender = escapeActionHtml(`${patient.age != null && patient.age !== '' ? patient.age : '—'} / ${patient.gender || '—'}`);
+
+    const apptType = appt ? escapeActionHtml(appt.appointmentCategory || appt.type || 'Appointment') : 'Registration Only';
+    const deptName = appt ? escapeActionHtml(appt.department || 'Not Assigned') : 'Not Assigned';
+    const doctorName = appt && appt.doctorName ? escapeActionHtml(appt.doctorName) : 'Not Assigned';
+    const serviceDesc = appt ? escapeActionHtml(appt.serviceName || appt.type || 'Outpatient Visit') : 'New Patient Registration';
+    const dateTime = appt ? escapeActionHtml(`${appt.date || ''} ${appt.time || ''}`.trim()) : '';
+    const refId = appt ? String(appt.id || '') : (rawMrn || rawPatId || 'UNASSIGNED');
+    const barcodeSvg = generateCode128Svg(refId);
+
+    const buildStickerCard = () => `
+      <div class="medora-patient-sticker" style="width:100%; max-width:70mm; min-height:40mm; background:#FFFFFF; border:1px dashed #6B7280; padding:3mm 3.5mm; font-family:Inter, Arial, sans-serif; color:#111111; box-sizing:border-box; margin:0 auto;">
+        <div style="font-size:10px; font-weight:800; letter-spacing:0.03em; border-bottom:1.2px solid #111111; padding-bottom:1.5mm; margin-bottom:1.8mm; text-transform:uppercase;">
+          ${hospitalName}
+        </div>
+        <div style="font-size:8.5px; line-height:1.38;">
+          <div><strong>Patient:</strong> ${patName}</div>
+          <div><strong>DOB:</strong> ${dobSlash ? escapeActionHtml(dobSlash) : '<span style="color:#B91C1C;font-weight:700;">DOB Not Available</span>'}</div>
+          <div><strong>Age/Gender:</strong> ${ageGender} &nbsp; <strong>ID/MRN:</strong> ${patId}${rawMrn && rawMrn !== rawPatId ? ' / ' + mrn : ''}</div>
+          <div><strong>Type:</strong> ${apptType} &nbsp; <strong>Dept:</strong> ${deptName}</div>
+          <div><strong>Doctor:</strong> ${doctorName}</div>
+          <div><strong>Service:</strong> ${serviceDesc}</div>
+          ${dateTime ? `<div><strong>Date &amp; Time:</strong> ${dateTime}</div>` : ''}
+          <div><strong>${appt ? 'Appointment ID' : 'MRN Ref'}:</strong> <span style="font-family:monospace;">${escapeActionHtml(refId)}</span></div>
+        </div>
+        <div style="margin-top:2mm; text-align:center;">
+          ${barcodeSvg}
+          <div style="font-family:monospace; font-size:7.5px; font-weight:600; letter-spacing:0.04em; margin-top:0.6mm;">${escapeActionHtml(refId)}</div>
+        </div>
+      </div>
+    `;
+
+    const bodyHtml = `
+      <div>
+        ${isBlocked ? `
+          <div style="background:#FEF2F2; border:1px solid #FECACA; color:#991B1B; border-radius:6px; padding:10px 12px; font-size:12px; margin-bottom:12px; line-height:1.45;">
+            <strong>Verification Required:</strong> Missing ${escapeActionHtml(missingFields.join(', '))}.
+            Please update the patient's registration record before printing or saving this sticker.
+          </div>
+        ` : ''}
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          <label for="rec-sticker-size" style="font-size:12px; font-weight:600; color:#374151;">Label Size:</label>
+          <select id="rec-sticker-size" class="form-control" style="width:190px; height:34px; font-size:12px;">
+            <option value="70x40" selected>70 × 40 mm (Standard)</option>
+            <option value="50x30">50 × 30 mm (Compact)</option>
+            <option value="80x50">80 × 50 mm (Wide)</option>
+          </select>
+          <input type="text" id="rec-reprint-reason" class="form-control" placeholder="Reprint reason (optional)" style="flex:1; min-width:160px; height:34px; font-size:12px;" />
+        </div>
+        <div style="background:#F8F9FA; border:1px solid #E5E7EB; border-radius:8px; padding:18px; display:flex; align-items:center; justify-content:center;">
+          ${buildStickerCard()}
+        </div>
+        <div style="font-size:11px; color:#6B7280; margin-top:10px;">
+          Machine-readable Code 128-B barcode (${appt ? 'Appointment ID' : 'MRN'}). No clinical diagnoses or lab specimen fields included.
+        </div>
+      </div>
+    `;
+
+    const footerHtml = `
+      <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Close</button>
+      <button type="button" class="btn btn-primary" id="btn-rec-print-sticker" ${isBlocked ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>
+        ${icons.get('printer')} Print / Save Sticker PDF
+      </button>
+    `;
+
+    components.showModal({
+      title: `Patient Sticker Generator — ${escapeActionHtml(refId)}`,
+      bodyHtml,
+      footerHtml,
+      sizeClass: 'modal-md'
+    });
+
+    const sizeSel = document.getElementById('rec-sticker-size');
+    const previewCard = document.querySelector('#app-modal-overlay .medora-patient-sticker');
+    if (sizeSel && previewCard) {
+      sizeSel.onchange = () => {
+        const [w, h] = sizeSel.value.split('x');
+        previewCard.style.maxWidth = w + 'mm';
+        previewCard.style.minHeight = h + 'mm';
+      };
+    }
+
+    const printBtn = document.getElementById('btn-rec-print-sticker');
+    if (printBtn && !isBlocked) {
+      printBtn.onclick = () => {
+        const [w, h] = (sizeSel ? sizeSel.value : '70x40').split('x');
+        const printWindow = window.open('', '_blank', 'width=460,height=360');
+        if (printWindow) {
+          printWindow.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <title>Patient Sticker — ${escapeActionHtml(refId)}</title>
+              <style>
+                @page { size: ${w}mm ${h}mm; margin: 0; }
+                html, body { margin: 0; padding: 0; background: #FFFFFF; color: #111111; }
+                .medora-patient-sticker { width: ${w}mm !important; max-width: ${w}mm !important; min-height: ${h}mm !important; border: 1px dashed #6B7280; box-sizing: border-box; }
+                @media print { .medora-patient-sticker { border: none; } }
+              </style>
+            </head>
+            <body>
+              ${buildStickerCard()}
+              <script>window.onload = function() { window.print(); };</script>
+            </body>
+            </html>
+          `);
+          printWindow.document.close();
+        } else {
+          components.showToast('Pop-up blocked. Allow pop-ups to print or save sticker PDF.', 'warning');
+        }
+      };
+    }
+  }
+
   function printRegistrationSlip(patientId) {
     const store = window.MedoraStore;
     const patient = store.getState().patients.find(p => p.id === patientId) || store.getState().patients[0];
@@ -10038,6 +10437,8 @@ window.MedoraActions = (function() {
     openPackagePaymentModal,
     openSubscriptionPaymentModal,
     printRegistrationSlip,
+    printPatientSticker,
+    openRegistrationSuccessModal,
     printVisitTokenSlip,
     printQueueSlip,
     printReceiptSlip,

@@ -234,7 +234,11 @@ window.PaymentsReceiptsPage = (function() {
       return;
     }
 
-    const selInv = unpaid.find(i => i.id === preInvoiceId) || unpaid[0];
+    const selInv = preInvoiceId ? (unpaid.find(i => i.id === preInvoiceId) || null) : null;
+    const invLabel = (i) => {
+      const desc = (i.serviceDescription || i.service || (Array.isArray(i.items) && i.items[0] && (i.items[0].description || i.items[0].name)) || i.department || 'Billing Services');
+      return `${i.id} — ${desc} — Outstanding: ${fmt(i.outstandingBalance)}`;
+    };
 
     MedoraComponents.openModal({
       title: 'Record Payment',
@@ -252,87 +256,121 @@ window.PaymentsReceiptsPage = (function() {
           </details>
           <a id="rp-shift-review" href="#cash-management?tab=history" hidden>Review in Cash Management</a>
         </div>
-        <form id="form-record-payment">
-          ${preInvoiceId ? '' : '<div class="form-group"><label class="form-label" for="rp-patient-search">Patient Search / MRN</label><input class="form-control" id="rp-patient-search" placeholder="Name, patient ID, MRN, mobile or invoice"></div>'}
-          <div class="form-group">
-            <label class="form-label">Select Invoice <span class="required">*</span></label>
-            <select class="form-control" id="rp-invoice" required>
-              ${unpaid.map(i => `<option value="${esc(i.id)}" ${i.id === selInv.id ? 'selected' : ''}>${esc(i.id)} — ${esc(i.patientName)} (Outstanding: ${fmt(i.outstandingBalance)})</option>`).join('')}
-            </select>
-          </div>
-          <div id="rp-inv-summary" style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12.5px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-            <span>Total: <strong id="rp-tot">${fmt(selInv.totalAmount)}</strong></span>
-            <span>Paid: <strong id="rp-paid">${fmt(selInv.paidAmount)}</strong></span>
-            <span>Outstanding: <strong id="rp-bal">${fmt(selInv.outstandingBalance)}</strong></span>
-            <span>After Payment: <strong id="rp-after">${fmt(0)}</strong></span>
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Payment Amount <span class="required">*</span></label>
-              <input type="number" step="0.01" min="0.01" class="form-control" id="rp-amount" value="${MedoraStore.getPatientPayable(selInv).toFixed(2)}" required />
+        <form id="form-record-payment" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="form-grid" style="gap:10px;">
+            ${preInvoiceId ? '' : `
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="rp-patient-search">Patient Search / MRN</label>
+                <input class="form-control" id="rp-patient-search" placeholder="Search by name, Patient ID or MRN..." value="" autocomplete="off" />
+              </div>
+            `}
+            <div class="form-group" style="margin-bottom:0; ${preInvoiceId ? 'grid-column:1 / -1;' : ''}">
+              <label class="form-label" for="rp-invoice">Select Invoice <span class="required">*</span></label>
+              <select class="form-control" id="rp-invoice" required>
+                <option value="">-- Select Invoice --</option>
+                ${unpaid.map(i => `<option value="${esc(i.id)}" ${selInv && i.id === selInv.id ? 'selected' : ''}>${esc(invLabel(i))}</option>`).join('')}
+              </select>
             </div>
-            <div class="form-group">
-              <label class="form-label">Payment Method (Facility Enabled) <span class="required">*</span></label>
+          </div>
+
+          <div id="rp-inv-summary" style="background:#FAFBFB; border:1px solid var(--border-light); border-radius:6px; padding:9px 12px; font-size:12.5px; display:grid; grid-template-columns:repeat(4,1fr); gap:8px;">
+            <div><span style="display:block; font-size:11px; color:var(--text-secondary);">Total Invoice</span><strong id="rp-tot">${selInv ? fmt(selInv.totalAmount) : '—'}</strong></div>
+            <div><span style="display:block; font-size:11px; color:var(--text-secondary);">Already Paid</span><strong id="rp-paid">${selInv ? fmt(selInv.paidAmount) : '—'}</strong></div>
+            <div><span style="display:block; font-size:11px; color:var(--text-secondary);">Outstanding</span><strong id="rp-bal">${selInv ? fmt(selInv.outstandingBalance) : '—'}</strong></div>
+            <div><span style="display:block; font-size:11px; color:var(--text-secondary);">Remaining After</span><strong id="rp-after">${selInv ? fmt(0) : '—'}</strong></div>
+          </div>
+
+          <div class="form-grid" style="gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="rp-amount">Payment Amount (GHS) <span class="required">*</span></label>
+              <input type="number" step="0.01" min="0.01" class="form-control" id="rp-amount" value="${selInv ? MedoraStore.getPatientPayable(selInv).toFixed(2) : ''}" placeholder="Select an invoice first" required />
+              <div id="rp-amount-error" style="display:none; color:#B91C1C; font-size:11px; margin-top:2px;"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="rp-method">Payment Method (Facility Enabled) <span class="required">*</span></label>
               <select class="form-control" id="rp-method" required>
                 ${methods.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}
               </select>
             </div>
           </div>
-          <div id="rp-split-box" style="display:none; background:#FAFBFB; border:1px solid var(--border-color); border-radius:6px; padding:12px; margin-bottom:14px;">
-            <div style="font-size:12px; font-weight:600; margin-bottom:8px;">Split Payment Breakdown (Must equal Payment Amount)</div>
-            <div class="form-grid">
+
+          <div id="rp-split-box" style="display:none; background:#FAFBFB; border:1px solid var(--border-color); border-radius:6px; padding:10px;">
+            <div style="font-size:11.5px; font-weight:600; margin-bottom:6px;">Split Payment Breakdown (Must equal Payment Amount)</div>
+            <div class="form-grid" style="gap:10px;">
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label">Cash Portion</label>
                 <input type="number" step="0.01" min="0" class="form-control" id="rp-split-cash" value="0" />
               </div>
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label">Digital Portion</label>
-                <select class="form-control" id="rp-split-method">${digital.map(m => `<option>${esc(m)}</option>`).join('')}</select>
+                <select class="form-control" id="rp-split-method" style="margin-bottom:6px;">${digital.map(m => `<option>${esc(m)}</option>`).join('')}</select>
                 <input type="number" step="0.01" min="0" class="form-control" id="rp-split-other" value="0" />
               </div>
             </div>
           </div>
-          <div class="form-hint" id="rp-context"></div>
-          <div class="form-grid">
-            <label id="rp-cash-fields">Cash received <input class="form-control" id="rp-cash-received" type="number" min="0.01" step="0.01">
-              <span id="rp-change" class="form-hint"></span></label>
-            <label id="rp-terminal-fields" hidden>Terminal reference <input class="form-control" id="rp-terminal"></label>
-            <label id="rp-provider-fields" hidden>Payment provider <input class="form-control" id="rp-provider"></label>
-            <label id="rp-account-fields" hidden>Hospital bank account <select class="form-control" id="rp-account"><option value="">Select account</option>
-              ${state.billingConfig.bankAccounts.filter(a => a.active && a.facilityId === state.activeFacilityId).map(a =>
-                `<option value="${esc(a.id)}">${esc(a.bank)} · ${esc(a.maskedNumber)}</option>`).join('')}</select></label>
-          </div>
-          <label id="rp-verification" hidden><input type="checkbox" id="rp-confirmed"> Verified digital payment reference (demo)</label>
-          <div class="form-grid">
-            <div class="form-group">
-              <label class="form-label">Transaction Reference</label>
-              <input type="text" class="form-control text-mono" id="rp-ref" placeholder="e.g. MOMO-123456 or Receipt Ref" />
+
+          <div class="form-grid" style="gap:10px;">
+            <div class="form-group" id="rp-cash-fields" style="margin-bottom:0;">
+              <label class="form-label" for="rp-cash-received">Cash Received</label>
+              <input class="form-control" id="rp-cash-received" type="number" min="0.01" step="0.01" placeholder="Enter cash tendered" />
+              <span id="rp-change" class="form-hint"></span>
             </div>
-            <div class="form-group">
-              <label class="form-label">Payment Date & Time</label>
-              <input type="text" class="form-control" id="rp-datetime" value="${esc(MedoraStore.nowTimeStr())}" readonly />
+            <div class="form-group" id="rp-ref-wrap" hidden style="margin-bottom:0;">
+              <label class="form-label" id="rp-ref-label" for="rp-ref">Transaction Reference <span class="required">*</span></label>
+              <input type="text" class="form-control text-mono" id="rp-ref" placeholder="Enter transaction reference" />
+            </div>
+            <div class="form-group" id="rp-terminal-fields" hidden style="margin-bottom:0;">
+              <label class="form-label" for="rp-terminal">POS Terminal ID</label>
+              <input class="form-control" id="rp-terminal" placeholder="e.g. POS-TERM-01" />
+            </div>
+            <div class="form-group" id="rp-provider-fields" hidden style="margin-bottom:0;">
+              <label class="form-label" for="rp-provider">Mobile Money Provider</label>
+              <input class="form-control" id="rp-provider" placeholder="e.g. MTN MoMo, Telecel Cash" />
+            </div>
+            <div class="form-group" id="rp-account-fields" hidden style="margin-bottom:0;">
+              <label class="form-label" for="rp-account">Hospital Bank Account <span class="required">*</span></label>
+              <select class="form-control" id="rp-account"><option value="">Select account</option>
+                ${state.billingConfig.bankAccounts.filter(a => a.active && a.facilityId === state.activeFacilityId).map(a =>
+                  `<option value="${esc(a.id)}">${esc(a.bank)} · ${esc(a.maskedNumber)}</option>`).join('')}</select>
             </div>
           </div>
-          <div class="form-grid">
+
+          <label id="rp-verification" hidden style="display:flex; align-items:center; gap:8px; font-size:12px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:6px; padding:7px 10px; color:#92400E;">
+            <input type="checkbox" id="rp-confirmed" />
+            <span>I confirmed the transaction reference manually (<strong>simulated demo verification</strong> — not live payment gateway processing).</span>
+          </label>
+
+          <div class="form-grid" style="gap:10px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">Payment Date &amp; Time</label>
+              <input type="text" class="form-control" id="rp-datetime" value="${esc(MedoraStore.nowTimeStr())}" readonly style="background:#F3F4F6;" />
+            </div>
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label">Recorded By</label>
-              <input type="text" class="form-control" value="${esc(MedoraStore.getStaffProfile().name)}" readonly />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label">Notes</label>
-              <input type="text" class="form-control" id="rp-notes" placeholder="Optional payment notes (No real card credentials)" />
+              <input type="text" class="form-control" value="${esc(MedoraStore.getStaffProfile().name)}" readonly style="background:#F3F4F6;" />
             </div>
           </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="rp-notes">Notes <span style="font-weight:400; color:var(--text-muted);">(Optional)</span></label>
+            <input type="text" class="form-control" id="rp-notes" value="" placeholder="Optional payment notes (no card numbers or PINs)" />
+          </div>
+          <div class="form-hint" id="rp-context" style="margin-top:0;"></div>
         </form>
       `,
       footerHtml: `
         <button type="button" class="btn btn-secondary" onclick="MedoraComponents.closeModal()">Cancel</button>
-        <button type="button" class="btn btn-primary" id="btn-submit-rp">Confirm Payment & Issue Receipt</button>
+        <button type="button" class="btn btn-primary" id="btn-submit-rp" disabled>Confirm Payment & Issue Receipt</button>
       `,
       onRender: (overlay) => {
         const invSel = overlay.querySelector('#rp-invoice');
         const amtInp = overlay.querySelector('#rp-amount');
+        const amtErr = overlay.querySelector('#rp-amount-error');
         const mSel = overlay.querySelector('#rp-method');
+        const refWrap = overlay.querySelector('#rp-ref-wrap');
+        const refLabel = overlay.querySelector('#rp-ref-label');
+        const refInp = overlay.querySelector('#rp-ref');
+        const confirmChk = overlay.querySelector('#rp-confirmed');
         const splitBox = overlay.querySelector('#rp-split-box');
         const cashReceived = overlay.querySelector('#rp-cash-received');
         const counter = MedoraStore.getAssignedCounter();
@@ -343,6 +381,19 @@ window.PaymentsReceiptsPage = (function() {
         const shiftReview = overlay.querySelector('#rp-shift-review');
         shiftReview.onclick = () => MedoraComponents.closeModal();
         const openShift = () => counter && MedoraStore.getOpenShift(counter.drawerId);
+
+        const isPaymentValid = () => {
+          const inv = state.invoices.find(i => i.id === invSel.value);
+          if (!inv) return false;
+          const payable = MedoraStore.getPatientPayable(inv);
+          const val = parseFloat(amtInp.value);
+          if (Number.isNaN(val) || val <= 0 || val > payable) return false;
+          if (mSel.value !== 'Cash') {
+            if (!refInp.value.trim() || !confirmChk.checked) return false;
+          }
+          return true;
+        };
+
         const syncShift = () => {
           const shift = openShift();
           const authorized = MedoraStore.getStaffProfile().permissions.canRecordPayment;
@@ -351,7 +402,7 @@ window.PaymentsReceiptsPage = (function() {
           shiftNotice.hidden = Boolean(shift && authorized);
           shiftControls.hidden = !counter || !authorized || Boolean(blocked);
           shiftReview.hidden = !blocked || !authorized;
-          submitBtn.disabled = !shift || !authorized || !invSel.value;
+          submitBtn.disabled = !shift || !authorized || !isPaymentValid();
           shiftStatus.textContent = !authorized ? 'Your role cannot record payments.' :
             !counter ? 'A cashier counter must be assigned before you can record payments.' :
             blocked && !shift ? `${counter.name} has an existing shift that needs review before payments can resume.` :
@@ -373,13 +424,17 @@ window.PaymentsReceiptsPage = (function() {
           amtInp.focus();
         };
         const syncContext = inv => {
+          if (!inv) {
+            overlay.querySelector('#rp-context').textContent = 'Select a patient and an unpaid or partially paid invoice to begin.';
+            return;
+          }
           const patient = MedoraStore.getPatientById(inv.patientId);
           const advance = state.payments.filter(p => p.patientId === inv.patientId).reduce((sum, p) => sum + MedoraStore.getAdvanceBalance(p), 0);
           const payable = MedoraStore.getPatientPayable(inv);
           overlay.querySelector('#rp-context').textContent = [
             patient?.mrn, inv.encounterId, inv.department, `Patient payable ${fmt(payable)}`,
             `Insurer portion ${fmt(inv.outstandingBalance - payable)}`, `Available advance ${fmt(advance)}`,
-            counter?.name || 'No counter assigned', openShift()?.id, 'Receipt number assigned on confirmation'
+            counter?.name || 'No counter assigned', openShift()?.id
           ].filter(Boolean).join(' · ');
         };
         syncContext(selInv);
@@ -387,44 +442,85 @@ window.PaymentsReceiptsPage = (function() {
 
         const updateAfterBalance = () => {
           const inv = state.invoices.find(i => i.id === invSel.value);
-          if (!inv) return;
-          const val = parseFloat(amtInp.value) || 0;
-          const after = MedoraStore.roundMoney(Math.max(0, inv.outstandingBalance - val));
+          if (!inv) {
+            overlay.querySelector('#rp-after').textContent = '—';
+            amtErr.style.display = 'none';
+            overlay.querySelector('#rp-change').textContent = '';
+            syncShift();
+            return;
+          }
+          const payable = MedoraStore.getPatientPayable(inv);
+          const val = parseFloat(amtInp.value);
+          if (amtInp.value !== '' && (Number.isNaN(val) || val <= 0)) {
+            amtErr.style.display = 'block';
+            amtErr.textContent = 'Payment amount must be greater than 0.';
+          } else if (val > payable) {
+            amtErr.style.display = 'block';
+            amtErr.textContent = `Cannot exceed payable balance (${fmt(payable)}).`;
+          } else {
+            amtErr.style.display = 'none';
+          }
+          const after = MedoraStore.roundMoney(Math.max(0, inv.outstandingBalance - (Number.isNaN(val) ? 0 : val)));
           overlay.querySelector('#rp-after').textContent = fmt(after);
-          const cash = mSel.value === 'Split Payment' ? Number(overlay.querySelector('#rp-split-cash').value) : val;
+          const cash = mSel.value === 'Split Payment' ? Number(overlay.querySelector('#rp-split-cash').value) : (val || 0);
           overlay.querySelector('#rp-change').textContent = cashReceived.value ? `Change: ${fmt(Math.max(0, Number(cashReceived.value) - cash))}` : '';
+          syncShift();
         };
 
         invSel.onchange = () => {
-          syncShift();
           const inv = state.invoices.find(i => i.id === invSel.value);
           if (inv) {
             overlay.querySelector('#rp-tot').textContent = fmt(inv.totalAmount);
             overlay.querySelector('#rp-paid').textContent = fmt(inv.paidAmount);
             overlay.querySelector('#rp-bal').textContent = fmt(inv.outstandingBalance);
             amtInp.value = MedoraStore.getPatientPayable(inv).toFixed(2);
+            amtInp.max = MedoraStore.getPatientPayable(inv).toFixed(2);
             syncContext(inv);
-            updateAfterBalance();
+          } else {
+            overlay.querySelector('#rp-tot').textContent = '—';
+            overlay.querySelector('#rp-paid').textContent = '—';
+            overlay.querySelector('#rp-bal').textContent = '—';
+            overlay.querySelector('#rp-after').textContent = '—';
+            amtInp.value = '';
+            syncContext(null);
           }
+          updateAfterBalance();
         };
 
         amtInp.oninput = updateAfterBalance;
         cashReceived.oninput = updateAfterBalance;
+        refInp.oninput = syncShift;
+        confirmChk.onchange = syncShift;
         overlay.querySelector('#rp-split-cash').oninput = updateAfterBalance;
+
         const patientSearch = overlay.querySelector('#rp-patient-search');
         if (patientSearch) patientSearch.oninput = event => {
-          const visible = unpaid.filter(i => MedoraStore.patientMatches(MedoraStore.getPatientById(i.patientId), event.target.value));
-          invSel.innerHTML = visible.map(i => `<option value="${esc(i.id)}">${esc(i.id)} — ${esc(i.patientName)} · ${fmt(i.outstandingBalance)}</option>`).join('');
-          if (!visible.length) overlay.querySelector('#rp-context').textContent = 'No payable invoice matches this patient search.';
+          const q = event.target.value.trim();
+          const visible = !q ? unpaid : unpaid.filter(i => MedoraStore.patientMatches(MedoraStore.getPatientById(i.patientId), q));
+          invSel.innerHTML = `<option value="">-- Select Invoice (${visible.length}) --</option>` +
+            visible.map(i => `<option value="${esc(i.id)}">${esc(invLabel(i))}</option>`).join('');
+          if (!visible.length) overlay.querySelector('#rp-context').textContent = 'No unpaid or partially paid invoice matches this patient search.';
           invSel.onchange();
         };
 
         mSel.onchange = () => {
+          const isCash = mSel.value === 'Cash';
           splitBox.style.display = mSel.value === 'Split Payment' ? 'block' : 'none';
-          overlay.querySelector('#rp-verification').hidden = mSel.value === 'Cash';
-          overlay.querySelector('#rp-confirmed').checked = false;
-          overlay.querySelector('#rp-ref').required = mSel.value !== 'Cash';
+          overlay.querySelector('#rp-verification').hidden = isCash;
+          confirmChk.checked = false;
+          refWrap.hidden = isCash;
+          refInp.required = !isCash;
           const digitalMethod = mSel.value === 'Split Payment' ? overlay.querySelector('#rp-split-method').value : mSel.value;
+          if (digitalMethod.includes('Card')) {
+            refLabel.innerHTML = 'Terminal Transaction Reference <span class="required">*</span>';
+            refInp.placeholder = 'e.g. POS-REF-88412';
+          } else if (digitalMethod === 'Bank Transfer') {
+            refLabel.innerHTML = 'Bank Transaction Reference <span class="required">*</span>';
+            refInp.placeholder = 'e.g. BANK-TRX-202612';
+          } else {
+            refLabel.innerHTML = 'Mobile Money Transaction Reference <span class="required">*</span>';
+            refInp.placeholder = 'e.g. MOMO-TRX-99410';
+          }
           overlay.querySelector('#rp-cash-fields').hidden = !['Cash', 'Split Payment'].includes(mSel.value);
           overlay.querySelector('#rp-terminal-fields').hidden = !digitalMethod.includes('Card');
           overlay.querySelector('#rp-provider-fields').hidden = !['Mobile Money', 'Online Payment', 'UPI'].includes(digitalMethod);

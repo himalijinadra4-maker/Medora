@@ -14,6 +14,7 @@ window.MedoraAppointmentsHubPage = (function() {
   const components = window.MedoraComponents;
 
   let activeTab = 'today'; // 'today' | 'upcoming' | 'schedules' | 'care-programs' | 'history'
+  let appointmentTypeFilter = 'All Types';
   let todayStatusFilter = 'All';
   let upcomingDateFilter = 'All';
   let upcomingDoctorFilter = 'All';
@@ -33,6 +34,24 @@ window.MedoraAppointmentsHubPage = (function() {
     const todayAppts = allAppts.filter(a => a.date === todayDate);
     const upcomingAppts = allAppts.filter(a => a.date > todayDate && a.status !== 'Completed' && a.status !== 'Cancelled');
     const historyAppts = allAppts.filter(a => a.date < todayDate || a.status === 'Completed' || a.status === 'Cancelled');
+
+    function matchesType(a) {
+      if (appointmentTypeFilter === 'All Types') return true;
+      const cat = a.appointmentCategory || 'Doctor Appointment';
+      return cat === appointmentTypeFilter;
+    }
+
+    function renderTypeFilterSelect(id) {
+      return `
+        <select class="select-filter" id="${id}" style="height:36px; font-size:12px;">
+          <option value="All Types" ${appointmentTypeFilter === 'All Types' ? 'selected' : ''}>All Types</option>
+          <option value="Doctor Appointment" ${appointmentTypeFilter === 'Doctor Appointment' ? 'selected' : ''}>Doctor Appointment</option>
+          <option value="Laboratory Appointment" ${appointmentTypeFilter === 'Laboratory Appointment' ? 'selected' : ''}>Laboratory Appointment</option>
+          <option value="Imaging / Radiology Appointment" ${appointmentTypeFilter === 'Imaging / Radiology Appointment' ? 'selected' : ''}>Imaging / Radiology Appointment</option>
+          <option value="Other Department Appointment" ${appointmentTypeFilter === 'Other Department Appointment' ? 'selected' : ''}>Other Department Appointment</option>
+        </select>
+      `;
+    }
     const doctors = store.getFacilityDoctors ? store.getFacilityDoctors() : [];
     const carePrograms = store.getFacilityCarePrograms ? store.getFacilityCarePrograms() : [];
 
@@ -73,7 +92,7 @@ window.MedoraAppointmentsHubPage = (function() {
           </div>
           <div class="page-header-actions">
             <button class="btn btn-primary" id="hub-btn-book-appointment">
-              ${icons.get('plus')} Book Consultation Appointment
+              ${icons.get('plus')} Book Appointment
             </button>
           </div>
         </div>
@@ -120,6 +139,7 @@ window.MedoraAppointmentsHubPage = (function() {
     // ==========================================
     function renderTodayTab() {
       const filteredToday = todayAppts.filter(a => {
+        if (!matchesType(a)) return false;
         if (todayStatusFilter === 'All') return true;
         return a.status === todayStatusFilter;
       });
@@ -129,11 +149,13 @@ window.MedoraAppointmentsHubPage = (function() {
           <div class="card-header" style="flex-wrap:wrap; gap:12px;">
             <div class="card-title">
               ${icons.get('appointments')}
-              <span>Today's Outpatient Appointments (${todayDate})</span>
+              <span>Today's Appointments (${todayDate})</span>
             </div>
 
-            <div style="display:flex; align-items:center; gap:8px;">
-              <label style="font-size:12px; color:#666666; font-weight:500;">Filter Status:</label>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label style="font-size:12px; color:#666666; font-weight:500;">Type:</label>
+              ${renderTypeFilterSelect('today-type-select')}
+              <label style="font-size:12px; color:#666666; font-weight:500;">Status:</label>
               <select class="select-filter" id="today-status-select" style="height:36px; font-size:12px;">
                 <option value="All" ${todayStatusFilter === 'All' ? 'selected' : ''}>All Statuses (${todayAppts.length})</option>
                 <option value="Scheduled" ${todayStatusFilter === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
@@ -148,11 +170,11 @@ window.MedoraAppointmentsHubPage = (function() {
             <table class="table">
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Patient Name</th>
-                  <th>MRN & Identifiers</th>
-                  <th>Doctor & Department</th>
-                  <th>Consultation Type</th>
+                  <th>Date & Time</th>
+                  <th>Patient & MRN</th>
+                  <th>Type</th>
+                  <th>Department & Service</th>
+                  <th>Assigned Professional</th>
                   <th>Status</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
@@ -173,47 +195,54 @@ window.MedoraAppointmentsHubPage = (function() {
 
       return records.map(a => {
         const isCheckedIn = a.status === 'Checked-in' || a.status === 'In Consultation' || a.status === 'Completed';
+        const cat = a.appointmentCategory || 'Doctor Appointment';
+        const svc = a.serviceName || a.type || 'General Consultation';
+        const prof = a.doctorName || 'Not Assigned';
 
         return `
           <tr>
-            <td style="font-weight:700; white-space:nowrap; color:#111111;">${a.time}</td>
+            <td style="white-space:nowrap;">
+              <div style="font-weight:700; color:#111111;">${a.time}</div>
+              <div style="font-size:11px; color:#777777;">${a.date}</div>
+            </td>
             <td>
               <div style="font-weight:600; color:#111111;">${window.MedoraComponents.renderPatientNameLink(a.patientName, a.patientId, a.mrn)}</div>
-            </td>
-            <td class="text-mono" style="font-size:12px; color:#555555;">
-              ${a.mrn || 'MRN-RECORD'}
+              <div class="text-mono" style="font-size:11px; color:#555555;">${a.mrn || 'MRN-RECORD'}</div>
             </td>
             <td>
-              <div style="font-weight:500; font-size:12.5px;">${a.doctorName}</div>
-              <div style="font-size:11px; color:#777777;">${a.department}</div>
+              <span class="badge badge-neutral" style="font-size:10.5px;">${cat.replace(' Appointment', '')}</span>
             </td>
             <td>
-              <span class="badge badge-neutral" style="font-size:11px;">${a.type || 'General Consultation'}</span>
+              <div style="font-weight:500; font-size:12.5px;">${a.department || 'Not Assigned'}</div>
+              <div style="font-size:11px; color:#777777;">${svc}</div>
             </td>
+            <td style="font-size:12.5px;">${prof}</td>
             <td>${getAppointmentBadge(a.status)}</td>
             <td style="text-align:right;">
-              <div class="table-actions" style="justify-content:flex-end;">
+              <div class="table-actions" style="justify-content:flex-end; gap:6px; flex-wrap:nowrap;">
                 ${a.status === 'Scheduled' ? `
                   <button class="btn btn-secondary btn-sm" onclick="MedoraActions.confirmAppointmentAction('${a.id}')" title="Confirm Appointment">
                     ${icons.get('check')} Confirm
                   </button>
                 ` : ''}
                 ${!isCheckedIn ? `
-                  <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openCheckinModal('${a.id}')" title="Check-in Patient">
+                  <button class="btn btn-primary btn-sm" onclick="MedoraActions.openCheckinModal('${a.id}')" title="Check-in Patient">
                     Check-in
                   </button>
                 ` : `
                   <span class="badge badge-success" style="font-size:11px;">Checked-in</span>
                 `}
-                <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openAppointmentDetailsModal('${a.id}')" title="View Appointment Details">
-                  ${icons.get('eye')} Details
+                <button class="btn btn-icon-only" onclick="MedoraActions.printPatientSticker('${a.patientId}', '${a.id}')" title="Print / Reprint Sticker">
+                  ${icons.get('printer')}
                 </button>
-                <button class="btn btn-icon-only" onclick="MedoraActions.openRescheduleModal('${a.id}')" title="Reschedule Appointment">
-                  ${icons.get('clock')}
-                </button>
-                <button class="btn btn-icon-only" onclick="MedoraActions.cancelAppointmentAction('${a.id}')" title="Cancel Appointment">
-                  ${icons.get('x')}
-                </button>
+                <div class="medora-action-menu">
+                  <button type="button" class="medora-action-toggle" onclick="toggleMedoraActionMenu(this, event)" title="More Actions" aria-label="More Actions">&#8942;</button>
+                  <div class="medora-action-dropdown">
+                    <button type="button" class="medora-action-item" onclick="MedoraActions.openAppointmentDetailsModal('${a.id}')">View Details</button>
+                    <button type="button" class="medora-action-item" onclick="MedoraActions.openRescheduleModal('${a.id}')">Reschedule</button>
+                    <button type="button" class="medora-action-item danger" onclick="MedoraActions.cancelAppointmentAction('${a.id}')">Cancel Appointment</button>
+                  </div>
+                </div>
               </div>
             </td>
           </tr>
@@ -225,10 +254,10 @@ window.MedoraAppointmentsHubPage = (function() {
     // 2. UPCOMING APPOINTMENTS TAB
     // ==========================================
     function renderUpcomingTab() {
-      let filtered = upcomingAppts;
+      let filtered = upcomingAppts.filter(matchesType);
 
       if (upcomingDoctorFilter !== 'All') {
-        filtered = filtered.filter(a => a.doctorId === upcomingDoctorFilter || a.doctorName.includes(upcomingDoctorFilter));
+        filtered = filtered.filter(a => a.doctorId === upcomingDoctorFilter || (a.doctorName && a.doctorName.includes(upcomingDoctorFilter)));
       }
       if (upcomingDateFilter !== 'All') {
         filtered = filtered.filter(a => a.date === upcomingDateFilter);
@@ -242,10 +271,11 @@ window.MedoraAppointmentsHubPage = (function() {
           <div class="card-header" style="flex-wrap:wrap; gap:12px;">
             <div class="card-title">
               ${icons.get('appointments')}
-              <span>Future Scheduled Consultations (${filtered.length})</span>
+              <span>Upcoming Scheduled Appointments (${filtered.length})</span>
             </div>
 
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              ${renderTypeFilterSelect('upcoming-type-select')}
               <select class="select-filter" id="upcoming-doctor-select" style="height:36px; font-size:12px;">
                 <option value="All" ${upcomingDoctorFilter === 'All' ? 'selected' : ''}>All Doctors</option>
                 ${doctors.map(d => `
@@ -266,12 +296,11 @@ window.MedoraAppointmentsHubPage = (function() {
             <table class="table">
               <thead>
                 <tr>
-                  <th>Appointment Date & Time</th>
-                  <th>Patient Name</th>
-                  <th>MRN</th>
-                  <th>Assigned Doctor</th>
-                  <th>Department</th>
+                  <th>Date & Time</th>
+                  <th>Patient & MRN</th>
                   <th>Type</th>
+                  <th>Department & Service</th>
+                  <th>Assigned Professional</th>
                   <th>Status</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
@@ -287,10 +316,14 @@ window.MedoraAppointmentsHubPage = (function() {
 
     function renderUpcomingRows(records) {
       if (!records || !records.length) {
-        return `<tr><td colspan="8" style="text-align:center; padding:32px; color:#666666;">No upcoming future appointments found for the selected filter.</td></tr>`;
+        return `<tr><td colspan="7" style="text-align:center; padding:32px; color:#666666;">No upcoming future appointments found for the selected filter.</td></tr>`;
       }
 
-      return records.map(a => `
+      return records.map(a => {
+        const cat = a.appointmentCategory || 'Doctor Appointment';
+        const svc = a.serviceName || a.type || 'Consultation';
+        const prof = a.doctorName || 'Not Assigned';
+        return `
         <tr>
           <td>
             <div style="font-weight:700; color:#111111;">${a.date}</div>
@@ -298,11 +331,14 @@ window.MedoraAppointmentsHubPage = (function() {
           </td>
           <td>
             <div style="font-weight:600; color:#111111;">${window.MedoraComponents.renderPatientNameLink(a.patientName, a.patientId, a.mrn)}</div>
+            <div class="text-mono" style="font-size:11px; color:#555555;">${a.mrn || 'MRN-RECORD'}</div>
           </td>
-          <td class="text-mono" style="font-size:12px; color:#555555;">${a.mrn || 'MRN-RECORD'}</td>
-          <td>${a.doctorName}</td>
-          <td>${a.department}</td>
-          <td><span class="badge badge-neutral" style="font-size:11px;">${a.type || 'Consultation'}</span></td>
+          <td><span class="badge badge-neutral" style="font-size:10.5px;">${cat.replace(' Appointment', '')}</span></td>
+          <td>
+            <div style="font-weight:500; font-size:12.5px;">${a.department || 'Not Assigned'}</div>
+            <div style="font-size:11px; color:#777777;">${svc}</div>
+          </td>
+          <td>${prof}</td>
           <td>${getAppointmentBadge(a.status)}</td>
           <td style="text-align:right;">
             <div class="table-actions" style="justify-content:flex-end;">
@@ -311,6 +347,9 @@ window.MedoraAppointmentsHubPage = (function() {
                   ${icons.get('check')} Confirm
                 </button>
               ` : ''}
+              <button class="btn btn-icon-only" onclick="MedoraActions.printPatientSticker('${a.patientId}', '${a.id}')" title="Print / Reprint Sticker">
+                ${icons.get('printer')}
+              </button>
               <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openAppointmentDetailsModal('${a.id}')" title="View Details">
                 ${icons.get('eye')} Details
               </button>
@@ -323,7 +362,8 @@ window.MedoraAppointmentsHubPage = (function() {
             </div>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // ==========================================
@@ -682,7 +722,7 @@ window.MedoraAppointmentsHubPage = (function() {
     // 5. APPOINTMENT HISTORY TAB
     // ==========================================
     function renderHistoryTab() {
-      let filteredHistory = historyAppts;
+      let filteredHistory = historyAppts.filter(matchesType);
       if (historyStatusFilter !== 'All') {
         filteredHistory = filteredHistory.filter(a => a.status === historyStatusFilter);
       }
@@ -692,11 +732,13 @@ window.MedoraAppointmentsHubPage = (function() {
           <div class="card-header" style="flex-wrap:wrap; gap:12px;">
             <div class="card-title">
               ${icons.get('clock')}
-              <span>Past Consultation & Appointment History</span>
+              <span>Past Appointment History</span>
             </div>
 
-            <div style="display:flex; align-items:center; gap:8px;">
-              <label style="font-size:12px; color:#666666; font-weight:500;">Filter Status:</label>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label style="font-size:12px; color:#666666; font-weight:500;">Type:</label>
+              ${renderTypeFilterSelect('history-type-select')}
+              <label style="font-size:12px; color:#666666; font-weight:500;">Status:</label>
               <select class="select-filter" id="history-status-select" style="height:36px; font-size:12px;">
                 <option value="All" ${historyStatusFilter === 'All' ? 'selected' : ''}>All Historical Statuses (${historyAppts.length})</option>
                 <option value="Completed" ${historyStatusFilter === 'Completed' ? 'selected' : ''}>Completed</option>
@@ -710,17 +752,20 @@ window.MedoraAppointmentsHubPage = (function() {
             <table class="table">
               <thead>
                 <tr>
-                  <th>Appointment Date & Time</th>
-                  <th>Patient Name</th>
-                  <th>MRN</th>
-                  <th>Doctor & Department</th>
-                  <th>Consultation Type</th>
+                  <th>Date & Time</th>
+                  <th>Patient & MRN</th>
+                  <th>Type</th>
+                  <th>Department & Service</th>
+                  <th>Assigned Professional</th>
                   <th>Final Outcome</th>
                   <th style="text-align:right;">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                ${filteredHistory.length ? filteredHistory.map(a => `
+                ${filteredHistory.length ? filteredHistory.map(a => {
+                  const cat = a.appointmentCategory || 'Doctor Appointment';
+                  const svc = a.serviceName || a.type || 'Consultation';
+                  return `
                   <tr>
                     <td>
                       <div style="font-weight:700; color:#111111;">${a.date}</div>
@@ -728,16 +773,20 @@ window.MedoraAppointmentsHubPage = (function() {
                     </td>
                     <td>
                       <div style="font-weight:600; color:#111111;">${window.MedoraComponents.renderPatientNameLink(a.patientName, a.patientId, a.mrn)}</div>
+                      <div class="text-mono" style="font-size:11px; color:#555555;">${a.mrn || 'MRN-RECORD'}</div>
                     </td>
-                    <td class="text-mono" style="font-size:12px; color:#555555;">${a.mrn || 'MRN-RECORD'}</td>
+                    <td><span class="badge badge-neutral" style="font-size:10.5px;">${cat.replace(' Appointment', '')}</span></td>
                     <td>
-                      <div style="font-weight:500; font-size:12.5px;">${a.doctorName}</div>
-                      <div style="font-size:11px; color:#777777;">${a.department}</div>
+                      <div style="font-weight:500; font-size:12.5px;">${a.department || 'Not Assigned'}</div>
+                      <div style="font-size:11px; color:#777777;">${svc}</div>
                     </td>
-                    <td><span class="badge badge-neutral" style="font-size:11px;">${a.type || 'Consultation'}</span></td>
+                    <td>${a.doctorName || 'Not Assigned'}</td>
                     <td>${getAppointmentBadge(a.status)}</td>
                     <td style="text-align:right;">
                       <div class="table-actions" style="justify-content:flex-end;">
+                        <button class="btn btn-icon-only" onclick="MedoraActions.printPatientSticker('${a.patientId}', '${a.id}')" title="Reprint Sticker">
+                          ${icons.get('printer')}
+                        </button>
                         <button class="btn btn-secondary btn-sm" onclick="MedoraActions.openAppointmentDetailsModal('${a.id}')" title="View Historical Details">
                           ${icons.get('eye')} Details
                         </button>
@@ -747,7 +796,8 @@ window.MedoraAppointmentsHubPage = (function() {
                       </div>
                     </td>
                   </tr>
-                `).join('') : `<tr><td colspan="7" style="text-align:center; padding:32px; color:#666666;">No historical appointment records found matching the filter.</td></tr>`}
+                `;
+                }).join('') : `<tr><td colspan="7" style="text-align:center; padding:32px; color:#666666;">No historical appointment records found matching the filter.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -790,6 +840,17 @@ window.MedoraAppointmentsHubPage = (function() {
       if (bookBtn) {
         bookBtn.onclick = () => window.MedoraActions.openBookAppointmentModal();
       }
+
+      // Appointment Type filters (shared across Today, Upcoming, History)
+      ['today-type-select', 'upcoming-type-select', 'history-type-select'].forEach(selId => {
+        const el = document.getElementById(selId);
+        if (el) {
+          el.onchange = (e) => {
+            appointmentTypeFilter = e.target.value;
+            updateView();
+          };
+        }
+      });
 
       // Today status filter
       const todayFilter = document.getElementById('today-status-select');

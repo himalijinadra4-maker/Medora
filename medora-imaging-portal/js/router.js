@@ -82,11 +82,10 @@ window.MedoraRouter = (function() {
     const searchDropdown = document.getElementById('global-search-results');
     if (searchDropdown) searchDropdown.classList.remove('active');
 
-    const coordinatorRoutes = ['imaging-orders', 'appointments', 'check-in-preparation', 'patients',
-      'billing-coordination', 'billing-status', 'staff-management', 'reports'];
-    const forbidden = MedoraStore.isTechnician() && coordinatorRoutes.includes(baseRoute);
+    const restrictedTechRoutes = ['billing-coordination', 'billing-status', 'staff-management', 'consent-management'];
+    const forbidden = MedoraStore.isTechnician() && restrictedTechRoutes.includes(baseRoute);
     const handler = forbidden
-      ? c => { c.innerHTML = '<div class="card"><h1 class="page-title">Coordinator access required</h1></div>'; }
+      ? c => { c.innerHTML = '<div class="card"><h1 class="page-title">Access Restricted</h1><p class="text-sub" style="margin-top:6px;">Your assigned imaging role does not have permission to access this module. Contact the Imaging Department Head.</p></div>'; }
       : routes[path] || routes[baseRoute] || routes['dashboard'];
     const contentContainer = document.getElementById('page-content');
     if (contentContainer && handler) {

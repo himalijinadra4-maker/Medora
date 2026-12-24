@@ -55,9 +55,9 @@
 }
 
 .btn-success {
-  background-color: #0F766E;
+  background-color: #2D302E;
   color: #FFFFFF;
-  border-color: #0F766E;
+  border-color: #2D302E;
 }
 
 .btn-success:hover {
@@ -311,7 +311,7 @@
 }
 
 .stat-card.kpi-blue:hover {
-  border-color: #007BBF;
+  border-color: #272A28;
 }
 
 .stat-card.kpi-blue .stat-icon-wrapper {
@@ -328,7 +328,7 @@
 
 .stat-card.kpi-teal:hover,
 .stat-card.success-stat:hover {
-  border-color: #0F766E;
+  border-color: #2D302E;
 }
 
 .stat-card.kpi-teal .stat-icon-wrapper,

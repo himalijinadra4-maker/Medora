@@ -30,11 +30,14 @@ window.MedoraSettingsPage = (function() {
   ];
 
   const personalSections = [
-    { id: 'profile', label: 'Administrator Profile & Credentials', icon: 'user' },
-    { id: 'notifications', label: 'Account & Notifications', icon: 'bell' },
-    { id: 'security', label: 'Security & Authentication', icon: 'lock' },
+    { id: 'profile', label: 'Profile Settings', icon: 'user' },
+    { id: 'shifts', label: 'Shift Details', icon: 'calendar' },
+    { id: 'my-leave', label: 'Leave & Holidays', icon: 'calendar' },
+    { id: 'attendance', label: 'My Attendance', icon: 'clock' },
+    { id: 'payslips', label: 'My Payslips', icon: 'creditCard' },
+    { id: 'notifications', label: 'Notification Preferences', icon: 'bell' },
     { id: 'language', label: 'Language & Preferences', icon: 'globe' },
-    { id: 'my-leave', label: 'My Availability & Leave', icon: 'calendar' }
+    { id: 'security', label: 'Security & Authentication', icon: 'lock' }
   ];
 
   const facilitySections = [
@@ -77,7 +80,7 @@ window.MedoraSettingsPage = (function() {
   }
 
   function render(container, subTab) {
-    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
+    /* duplicate bottom HR settings mount disabled */
     if (subTab && allSectionIds.includes(subTab)) {
       activeSection = subTab;
     }
@@ -190,6 +193,24 @@ window.MedoraSettingsPage = (function() {
 
     const panel = document.getElementById('settings-detail-panel');
     if (activeSection === 'profile') renderAdminProfile(panel, store, state);
+    if (['shifts', 'my-leave', 'attendance', 'payslips'].includes(activeSection) && window.MedoraSettingsV2 && typeof window.MedoraSettingsV2.renderPanel === 'function') {
+      const adm = state.admin || {};
+      const hrTab = activeSection === 'my-leave' ? 'leave' : activeSection;
+      panel.innerHTML = window.MedoraSettingsV2.renderPanel(hrTab, {
+        name: adm.name || 'Facility Administrator',
+        accountId: adm.staffId || adm.employeeId || 'ADM-2026-001',
+        staffId: adm.staffId || adm.employeeId || 'ADM-2026-001',
+        employeeId: adm.employeeId || adm.staffId || 'ADM-2026-001',
+        role: adm.role || 'Facility Administrator',
+        department: adm.department || 'Hospital Administration',
+        email: adm.email || '',
+        phone: adm.phone || '',
+        shift: adm.workingHours || '08:00 AM – 05:00 PM',
+        hospital: (state.facility && state.facility.name) || 'St. Jude Medical Center',
+        currency: 'GHS'
+      }, { portal: 'medora-facility-admin-portal', onRefresh: () => render(container) });
+      return;
+    }
     if (activeSection === 'notifications') renderNotifPrefs(panel, store, state);
     if (activeSection === 'security') renderSecurity(panel, store, state);
     if (activeSection === 'language') renderLanguage(panel, store, state);
@@ -487,18 +508,43 @@ window.MedoraSettingsPage = (function() {
             const end = document.getElementById('al-end').value;
             if (end < start) { comp.showToast('End Date cannot precede Start Date.', 'error'); return; }
             const reqId = 'ALV-' + Math.floor(100 + Math.random() * 899);
+            const leaveTypeVal = document.getElementById('al-type').value;
+            const reasonVal = document.getElementById('al-reason').value.trim();
             store.update(s => {
               s.adminLeaveRequests.unshift({
                 id: reqId,
-                leaveType: document.getElementById('al-type').value,
+                leaveType: leaveTypeVal,
                 durationMode: document.getElementById('al-mode').value,
                 startDate: start,
                 endDate: end,
-                reason: document.getElementById('al-reason').value.trim(),
+                reason: reasonVal,
                 status: 'Pending'
               });
               store.addAuditLog('Leave Request', 'Settings', 'Submitted', `Submitted administrator leave request ${reqId} (${start} – ${end}) to approval hierarchy.`);
             });
+            if (window.MedoraBridge && typeof window.MedoraBridge.upsert === 'function') {
+              try {
+                const adm = (state && state.admin) || {};
+                const sid = adm.staffId || adm.employeeId || 'ADM-001';
+                window.MedoraBridge.upsert('leaveRequests', {
+                  id: reqId,
+                  staffId: sid,
+                  employeeId: sid,
+                  staffName: adm.name || 'Facility Administrator',
+                  role: 'Facility Administrator',
+                  department: 'Administration',
+                  type: leaveTypeVal,
+                  startDate: start,
+                  endDate: end,
+                  reason: reasonVal,
+                  status: 'Pending',
+                  sourcePortal: 'medora-facility-admin-portal'
+                }, 'medora-facility-admin-portal');
+                if (typeof window.MedoraBridge.notify === 'function') {
+                  window.MedoraBridge.notify({ title: 'Leave Request Pending — ' + (adm.name || sid), targetPortal: 'hr-payroll', sourcePortal: 'medora-facility-admin-portal', details: `${leaveTypeVal} (${start} to ${end})` });
+                }
+              } catch (_e) {}
+            }
             comp.closeModal();
             comp.showToast('Leave request submitted to approval hierarchy.');
           });

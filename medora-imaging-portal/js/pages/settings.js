@@ -37,7 +37,7 @@ window.SettingsPage = (function() {
   }
 
   function render(container, params = {}) {
-    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
+    /* duplicate bottom HR settings mount disabled */
     if (params && params.section) activeSection = params.section;
     const staff = MedoraStore.getStaffProfile();
     const settings = MedoraStore.getState().settings;
@@ -90,32 +90,47 @@ window.SettingsPage = (function() {
           </div>
 
           <div class="settings-nav-item ${activeSection === 'profile' ? 'active' : ''}" onclick="SettingsPage.switchSection('profile')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('user')} <span>Imaging Staff Profile & Credentials</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('user')} <span>Profile Settings</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
-          <div class="settings-nav-item ${activeSection === 'notifications' ? 'active' : ''}" onclick="SettingsPage.switchSection('notifications')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('bell')} <span>Account & Notifications</span></span>
-            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
-          </div>
-
-          <div class="settings-nav-item ${activeSection === 'security' ? 'active' : ''}" onclick="SettingsPage.switchSection('security')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('lock')} <span>Security & Authentication</span></span>
-            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
-          </div>
-
-          <div class="settings-nav-item ${activeSection === 'language' ? 'active' : ''}" onclick="SettingsPage.switchSection('language')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('settings')} <span>Language & Preferences</span></span>
+          <div class="settings-nav-item ${activeSection === 'shifts' ? 'active' : ''}" onclick="SettingsPage.switchSection('shifts')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('appointments')} <span>Shift Details</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
           <div class="settings-nav-item ${activeSection === 'leave' ? 'active' : ''}" onclick="SettingsPage.switchSection('leave')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic("appointments")} <span>My Availability &amp; Leave</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('appointments')} <span>Leave &amp; Holidays</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'attendance' ? 'active' : ''}" onclick="SettingsPage.switchSection('attendance')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('clock') || ic('appointments')} <span>My Attendance</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'payslips' ? 'active' : ''}" onclick="SettingsPage.switchSection('payslips')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('billing-status') || ic('shield')} <span>My Payslips</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'notifications' ? 'active' : ''}" onclick="SettingsPage.switchSection('notifications')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('bell')} <span>Notification Preferences</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'language' ? 'active' : ''}" onclick="SettingsPage.switchSection('language')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('settings')} <span>Language &amp; Preferences</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'security' ? 'active' : ''}" onclick="SettingsPage.switchSection('security')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('lock')} <span>Security &amp; Authentication</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
           <div class="settings-nav-item ${activeSection === 'audit' ? 'active' : ''}" onclick="SettingsPage.switchSection('audit')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('shield')} <span>Audit & Activity Trail</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('shield')} <span>Audit Log</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
@@ -168,7 +183,16 @@ window.SettingsPage = (function() {
             return MedoraComponents.showToast('A leave request already covers part of this date range.', 'warning');
           }
           const id = 'LEAVE-' + crypto.randomUUID();
-          requests.unshift({ id, staffId: staff.staffId, type, startDate, endDate, reason, status: 'Pending' });
+          const newReq = { id, staffId: staff.staffId, staffName: staff.name || '', role: staff.designation || 'Imaging Staff', department: 'Imaging & Radiology', type, startDate, endDate, reason, status: 'Pending', sourcePortal: 'medora-imaging-portal' };
+          requests.unshift(newReq);
+          if (window.MedoraBridge && typeof window.MedoraBridge.upsert === 'function') {
+            try {
+              window.MedoraBridge.upsert('leaveRequests', Object.assign({ employeeId: staff.staffId }, newReq), 'medora-imaging-portal');
+              if (typeof window.MedoraBridge.notify === 'function') {
+                window.MedoraBridge.notify({ title: 'Leave Request Pending — ' + (staff.name || staff.staffId), targetPortal: 'hr-payroll', sourcePortal: 'medora-imaging-portal', details: type + ' (' + startDate + ' to ' + endDate + ')' });
+              }
+            } catch (_e) {}
+          }
           MedoraStore.addAuditLog({ activity: 'Leave Request Submitted', recordId: id, module: 'Settings', details: startDate + ' to ' + endDate });
           MedoraStore.saveState();
           MedoraComponents.closeModal();
@@ -184,6 +208,21 @@ window.SettingsPage = (function() {
 
 
 
+    if (['shifts', 'leave', 'attendance', 'payslips'].includes(activeSection) && window.MedoraSettingsV2 && typeof window.MedoraSettingsV2.renderPanel === 'function') {
+      return window.MedoraSettingsV2.renderPanel(activeSection, {
+        name: staff.name || 'Daniel Mensah',
+        accountId: staff.staffId || 'IMG-2026-018',
+        staffId: staff.staffId || 'IMG-2026-018',
+        employeeId: staff.staffId || 'IMG-2026-018',
+        role: staff.designation || staff.operationalRole || 'Imaging Staff',
+        department: staff.department || 'Radiology & Imaging',
+        email: staff.email || '',
+        phone: staff.phone || '',
+        shift: staff.workingHours || '08:30 AM – 04:30 PM',
+        hospital: staff.assignedCenter || 'St. Jude Medical Center',
+        currency: 'GHS'
+      }, { portal: 'medora-imaging-portal', onRefresh: () => SettingsPage.switchSection(activeSection) });
+    }
     if (activeSection === 'leave') {
       const requests = MedoraStore.getState().leaveRequests.filter(item => item.staffId === staff.staffId);
       const today = MedoraData.getRelDate(0);

@@ -12,28 +12,7 @@ window.SettingsPage = (function() {
   let auditCategory = 'all';
 
   
-  function _mountMedoraHrSettingsV2(container) {
-    try {
-      if (!container || !window.MedoraSettingsV2) return;
-      let host = container.querySelector('#medoraHrSettingsV2Mount');
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'medoraHrSettingsV2Mount';
-        host.style.marginTop = '18px';
-        const header = document.createElement('div');
-        header.style.cssText = 'font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;';
-        header.textContent = 'HR Profile, Shifts & Leave (Synced)';
-        const inner = document.createElement('div');
-        host.appendChild(header);
-        host.appendChild(inner);
-        container.appendChild(host);
-        window.MedoraSettingsV2.render(inner, (typeof staff !== 'undefined' && staff ? { name: staff.name || 'Billing Officer', employeeId: staff.id || staff.employeeId || '', role: staff.role || 'Billing Officer', department: staff.department || 'Billing & Finance', email: staff.email || 'billing@medora.org' } : { name: 'Billing Officer', employeeId: '', role: 'Billing Officer', department: 'Billing & Finance' }), { portal: 'medora-billing-portal' });
-      }
-    } catch (_e) {}
-  }
-
   function render(container, params = {}) {
-    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
     if (params && params.section) activeSection = params.section;
     const staff = MedoraStore.getStaffProfile();
     const settings = MedoraStore.getState().settings;
@@ -86,31 +65,43 @@ window.SettingsPage = (function() {
           </div>
 
           <div class="settings-nav-item ${activeSection === 'profile' ? 'active' : ''}" onclick="SettingsPage.switchSection('profile')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('user')} <span>Billing Staff Profile & Credentials</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('user')} <span>Profile Settings</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+          <div class="settings-nav-item ${activeSection === 'shifts' ? 'active' : ''}" onclick="SettingsPage.switchSection('shifts')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('calendar') || ic('clock')} <span>Shift Details</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
           <div class="settings-nav-item ${activeSection === 'leave' ? 'active' : ''}" onclick="SettingsPage.switchSection('leave')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('clock')} <span>My Availability &amp; Leave</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('clock')} <span>Leave &amp; Holidays</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+          <div class="settings-nav-item ${activeSection === 'attendance' ? 'active' : ''}" onclick="SettingsPage.switchSection('attendance')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('clock')} <span>My Attendance</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+          <div class="settings-nav-item ${activeSection === 'payslips' ? 'active' : ''}" onclick="SettingsPage.switchSection('payslips')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('invoices')} <span>My Payslips</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
           <div class="settings-nav-item ${activeSection === 'notifications' ? 'active' : ''}" onclick="SettingsPage.switchSection('notifications')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('bell')} <span>Account & Notifications</span></span>
-            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
-          </div>
-
-          <div class="settings-nav-item ${activeSection === 'security' ? 'active' : ''}" onclick="SettingsPage.switchSection('security')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('lock')} <span>Security & Authentication</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('bell')} <span>Notification Preferences</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
           <div class="settings-nav-item ${activeSection === 'language' ? 'active' : ''}" onclick="SettingsPage.switchSection('language')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('settings')} <span>Language & Preferences</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('settings')} <span>Language &amp; Preferences</span></span>
+            <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'security' ? 'active' : ''}" onclick="SettingsPage.switchSection('security')">
+            <span style="display:flex; align-items:center; gap:10px;">${ic('lock')} <span>Security &amp; Password</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
           <div class="settings-nav-item ${activeSection === 'audit' ? 'active' : ''}" onclick="SettingsPage.switchSection('audit')">
-            <span style="display:flex; align-items:center; gap:10px;">${ic('shield')} <span>Audit & Activity Trail</span></span>
+            <span style="display:flex; align-items:center; gap:10px;">${ic('shield')} <span>Audit Log</span></span>
             <span style="color:var(--text-muted);">${ic('chevronRight')}</span>
           </div>
 
@@ -154,7 +145,145 @@ window.SettingsPage = (function() {
     const fmt = MedoraStore.formatMoney;
     const state = MedoraStore.getState();
 
-    if (activeSection === 'leave') return StaffSettings.leaveHtml();
+    const hrUser = {
+      name: staff.name || 'James Miller',
+      accountId: staff.staffId || staff.employeeId || staff.id || '',
+      staffId: staff.staffId || staff.employeeId || staff.id || '',
+      employeeId: staff.employeeId || staff.staffId || staff.id || '',
+      role: staff.role || staff.designation || 'Billing Officer',
+      department: staff.department || 'Billing & Finance',
+      email: staff.email || '',
+      phone: staff.phone || '',
+      shift: staff.workingHours || staff.shift || '08:00 AM – 05:00 PM',
+      hospital: staff.assignedCenter || (state.facility && state.facility.name) || 'St. Jude Medical Center',
+      currency: 'GHS'
+    };
+
+    // Ensure James Miller's demo account (BILL-2026-018) is explicitly linked & seeded once in MedoraBridge
+    // Preserves warnings for genuinely unlinked accounts or explicitly unlinked records.
+    if (
+      hrUser.accountId === 'BILL-2026-018' &&
+      window.MedoraBridge &&
+      window.MedoraIdentity &&
+      typeof window.MedoraIdentity.linkAccount === 'function'
+    ) {
+      try {
+        const existingLink = window.MedoraIdentity.listLinks().find(
+          l => l && l.portal === 'medora-billing-portal' && l.portalAccountId === 'BILL-2026-018'
+        );
+        if (!existingLink || existingLink.status !== 'Unlinked') {
+          const hrEmpId = 'EMP-BILL018';
+          if (!window.MedoraBridge.findById('employees', hrEmpId)) {
+            window.MedoraBridge.upsert('employees', {
+              id: hrEmpId,
+              employeeId: hrEmpId,
+              portalAccountId: 'BILL-2026-018',
+              name: hrUser.name,
+              role: hrUser.role,
+              designation: staff.designation || 'Billing Officer',
+              department: hrUser.department,
+              email: hrUser.email,
+              phone: hrUser.phone,
+              facility: hrUser.hospital,
+              shift: hrUser.shift,
+              status: 'Active',
+              demoSeed: true,
+              dataClassification: 'Prototype Demo Data'
+            }, 'medora-billing-portal');
+          }
+          if (!existingLink) {
+            window.MedoraIdentity.linkAccount({
+              portal: 'medora-billing-portal',
+              portalAccountId: 'BILL-2026-018',
+              hrEmployeeId: hrEmpId,
+              role: hrUser.role,
+              linkedBy: 'Billing Demo Seed'
+            });
+          }
+          const rel = (off) => { const d = new Date(); d.setDate(d.getDate() + off); return d.toISOString().split('T')[0]; };
+          if (!window.MedoraBridge.list('shifts').some(s => s && s.staffId === hrEmpId)) {
+            [
+              { o: 0, n: 'Day Shift', s: '08:00', e: '17:00' },
+              { o: 1, n: 'Morning Billing Desk', s: '07:30', e: '16:30' },
+              { o: 2, n: 'Day Shift', s: '08:00', e: '17:00' },
+              { o: 4, n: 'Cash Reconciliation Shift', s: '09:00', e: '18:00' },
+              { o: 5, n: 'Day Shift', s: '08:00', e: '17:00' }
+            ].forEach((t, i) => {
+              window.MedoraBridge.upsert('shifts', {
+                id: `SHF-BILL018-${i + 1}`,
+                staffId: hrEmpId,
+                staffName: hrUser.name,
+                date: rel(t.o),
+                shiftName: t.n,
+                shift: t.n,
+                start: t.s,
+                end: t.e,
+                timings: `${t.s} – ${t.e}`,
+                department: `${hrUser.department} · ${hrUser.hospital}`,
+                status: 'Published',
+                demoSeed: true
+              }, 'medora-billing-portal');
+            });
+          }
+          if (!window.MedoraBridge.list('leaveRequests').some(l => l && l.staffId === hrEmpId)) {
+            [
+              { id: 'LV-BILL018-1', type: 'Annual Leave', s: -20, e: -18, hd: false, st: 'Approved', r: 'Scheduled family leave (Demo)' },
+              { id: 'LV-BILL018-2', type: 'Sick Leave', s: -6, e: -6, hd: true, st: 'Approved', r: 'Dental checkup (Demo)' },
+              { id: 'LV-BILL018-3', type: 'Annual Leave', s: 12, e: 14, hd: false, st: 'Pending Approval', r: 'Planned personal travel (Demo)' },
+              { id: 'LV-BILL018-4', type: 'Emergency Leave', s: -35, e: -34, hd: false, st: 'Rejected', r: 'Month-end billing close period (Demo)' }
+            ].forEach(l => {
+              window.MedoraBridge.upsert('leaveRequests', {
+                id: l.id, staffId: hrEmpId, staffName: hrUser.name, department: hrUser.department,
+                leaveType: l.type, type: l.type, startDate: rel(l.s), endDate: rel(l.e),
+                halfDay: l.hd, reason: l.r, status: l.st, origin: 'medora-billing-portal', demoSeed: true
+              }, 'medora-billing-portal');
+            });
+          }
+          if (!window.MedoraBridge.list('attendanceRecords').some(a => a && a.staffId === hrEmpId)) {
+            [
+              { o: -1, sh: 'Day Shift', ci: '07:55 AM', co: '05:06 PM', st: 'Present' },
+              { o: -2, sh: 'Morning Billing Desk', ci: '07:29 AM', co: '04:34 PM', st: 'Present' },
+              { o: -3, sh: 'Day Shift', ci: '08:17 AM', co: '05:11 PM', st: 'Late' },
+              { o: -4, sh: 'Cash Reconciliation Shift', ci: '08:56 AM', co: '06:04 PM', st: 'Present' },
+              { o: -5, sh: 'Day Shift', ci: '07:58 AM', co: '05:02 PM', st: 'Present' }
+            ].forEach((a, i) => {
+              window.MedoraBridge.upsert('attendanceRecords', {
+                id: `ATT-BILL018-${i + 1}`, staffId: hrEmpId, staffName: hrUser.name,
+                date: rel(a.o), shift: a.sh, checkIn: a.ci, checkOut: a.co,
+                attendanceStatus: a.st, verificationStatus: a.st, demoSeed: true
+              }, 'medora-billing-portal');
+            });
+          }
+          if (!window.MedoraBridge.list('payslips').some(p => p && p.staffId === hrEmpId)) {
+            [1, 2, 3].forEach((mAgo, i) => {
+              const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - mAgo);
+              const period = d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+              const gross = i === 0 ? 7150 : 6800;
+              const ded = Math.round(gross * 0.145 * 100) / 100;
+              const net = Math.round((gross - ded) * 100) / 100;
+              window.MedoraBridge.upsert('payslips', {
+                id: `PAY-BILL018-${mAgo}`, staffId: hrEmpId, staffName: hrUser.name,
+                department: hrUser.department, role: hrUser.role, periodLabel: period, period,
+                currency: 'GHS', grossEarnings: gross, totalDeductions: ded, netPay: net,
+                earnings: [{ label: 'Basic Salary', amount: 6800 }, ...(i === 0 ? [{ label: 'Month-End Allowance', amount: 350 }] : [])],
+                deductions: [{ label: 'Statutory Deductions (Demo)', amount: ded }],
+                status: i === 0 ? 'Finalized' : 'Paid', demoSeed: true
+              }, 'medora-billing-portal');
+            });
+          }
+        }
+      } catch (_e) {}
+    }
+
+    if (['shifts', 'leave', 'attendance', 'payslips'].includes(activeSection) && window.MedoraSettingsV2 && typeof window.MedoraSettingsV2.renderPanel === 'function') {
+      return window.MedoraSettingsV2.renderPanel(activeSection, hrUser, {
+        portal: 'medora-billing-portal',
+        onRefresh: () => SettingsPage.switchSection(activeSection)
+      });
+    }
+    if (activeSection === 'leave') {
+      return StaffSettings.leaveHtml();
+    }
     if (activeSection === 'profile') {
       return `
         <div>

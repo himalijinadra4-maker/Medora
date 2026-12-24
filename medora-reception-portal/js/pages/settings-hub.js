@@ -20,10 +20,12 @@ window.MedoraSettingsHubPage = (function() {
 
   function render(container, activeTab) {
     if (activeTab) {
-      if (['profile', 'notifications', 'language', 'preferences', 'security', 'audit'].includes(activeTab)) {
+      if (['profile', 'shifts', 'leave', 'attendance', 'payslips', 'notifications', 'language', 'preferences', 'security', 'audit'].includes(activeTab)) {
         activeSection = (activeTab === 'preferences') ? 'language' : activeTab;
       } else if (activeTab === 'my-profile') {
         activeSection = 'profile';
+      } else if (activeTab === 'availability') {
+        activeSection = 'leave';
       } else if (activeTab === 'auth' || activeTab === 'password') {
         activeSection = 'security';
       } else if (activeTab === 'activity') {
@@ -34,6 +36,22 @@ window.MedoraSettingsHubPage = (function() {
     }
 
     const store = window.MedoraStore;
+
+    // Mount shared My Availability & Leave module when active
+    if (activeSection === 'leave' && window.MedoraAvailabilityLeave) {
+      const mountEl = container.querySelector('#reception-al-mount');
+      if (mountEl) {
+        window.MedoraAvailabilityLeave.mount(mountEl, {
+          portalId: 'medora-reception-portal',
+          staffId: receptionist.staffId || 'REC-2026-014',
+          staffName: receptionist.name || 'Olivia Carter',
+          role: receptionist.role || 'Receptionist',
+          department: receptionist.department || 'Patient Reception & Admitting Desk',
+          workingHours: receptionist.shift || '07:30 AM – 04:30 PM (Morning Shift)',
+          getAvailability: () => (store.getState().onlineStatus || 'Online')
+        });
+      }
+    }
     const state = store.getState();
     const receptionist = state.receptionist || {
       name: 'Olivia Carter',
@@ -106,6 +124,34 @@ window.MedoraSettingsHubPage = (function() {
             <span style="color:var(--text-muted);">${icons.get('chevronRight')}</span>
           </div>
 
+          <div class="settings-nav-item ${activeSection === 'shifts' ? 'active' : ''}" data-section="shifts">
+            <span style="display:flex; align-items:center; gap:10px;">
+              ${icons.get('clock')} <span>Shift Details</span>
+            </span>
+            <span style="color:var(--text-muted);">${icons.get('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'leave' ? 'active' : ''}" data-section="leave">
+            <span style="display:flex; align-items:center; gap:10px;">
+              ${icons.get('clock')} <span>Leave &amp; Holidays</span>
+            </span>
+            <span style="color:var(--text-muted);">${icons.get('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'attendance' ? 'active' : ''}" data-section="attendance">
+            <span style="display:flex; align-items:center; gap:10px;">
+              ${icons.get('clock')} <span>My Attendance</span>
+            </span>
+            <span style="color:var(--text-muted);">${icons.get('chevronRight')}</span>
+          </div>
+
+          <div class="settings-nav-item ${activeSection === 'payslips' ? 'active' : ''}" data-section="payslips">
+            <span style="display:flex; align-items:center; gap:10px;">
+              ${icons.get('billing') || icons.get('fileText') || icons.get('clock')} <span>My Payslips</span>
+            </span>
+            <span style="color:var(--text-muted);">${icons.get('chevronRight')}</span>
+          </div>
+
           <div class="settings-nav-item ${activeSection === 'notifications' ? 'active' : ''}" data-section="notifications">
             <span style="display:flex; align-items:center; gap:10px;">
               ${icons.get('bell')} <span>Notification Preferences</span>
@@ -154,6 +200,29 @@ window.MedoraSettingsHubPage = (function() {
   }
 
   function renderSectionContent(receptionist, settings, auditLogs) {
+    // 1B. HR SELF-SERVICE TABS (Shift Details, Leave & Holidays, My Attendance, My Payslips)
+    if (['shifts', 'leave', 'attendance', 'payslips'].includes(activeSection) && window.MedoraSettingsV2 && typeof window.MedoraSettingsV2.renderPanel === 'function') {
+      return window.MedoraSettingsV2.renderPanel(activeSection, {
+        name: receptionist.name || 'Olivia Carter',
+        accountId: receptionist.staffId || 'REC-2026-014',
+        staffId: receptionist.staffId || 'REC-2026-014',
+        employeeId: receptionist.staffId || 'REC-2026-014',
+        role: receptionist.role || 'Senior Reception Specialist',
+        department: receptionist.department || 'Patient Reception & Admitting Desk',
+        email: receptionist.email || 'olivia.carter@stjude.medora.health',
+        phone: receptionist.phone || '',
+        shift: receptionist.shift || '07:30 AM – 04:30 PM',
+        hospital: receptionist.facilityName || 'St. Jude Medical Center',
+        currency: 'GHS'
+      }, {
+        portal: 'medora-reception-portal',
+        onRefresh: () => { if (window.MedoraRouter && window.MedoraRouter.refresh) window.MedoraRouter.refresh(); }
+      });
+    }
+    if (activeSection === 'leave') {
+      return '<div id="reception-al-mount"></div>';
+    }
+
     // 1. PROFILE SETTINGS
     if (activeSection === 'profile') {
       return `
@@ -504,6 +573,22 @@ window.MedoraSettingsHubPage = (function() {
 
   function attachListeners(container, receptionist, settings, auditLogs) {
     const store = window.MedoraStore;
+
+    // Mount shared My Availability & Leave module when active
+    if (activeSection === 'leave' && window.MedoraAvailabilityLeave) {
+      const mountEl = container.querySelector('#reception-al-mount');
+      if (mountEl) {
+        window.MedoraAvailabilityLeave.mount(mountEl, {
+          portalId: 'medora-reception-portal',
+          staffId: receptionist.staffId || 'REC-2026-014',
+          staffName: receptionist.name || 'Olivia Carter',
+          role: receptionist.role || 'Receptionist',
+          department: receptionist.department || 'Patient Reception & Admitting Desk',
+          workingHours: receptionist.shift || '07:30 AM – 04:30 PM (Morning Shift)',
+          getAvailability: () => (store.getState().onlineStatus || 'Online')
+        });
+      }
+    }
 
     // Navigation items
     container.querySelectorAll('.settings-nav-item[data-section]').forEach(item => {

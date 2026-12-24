@@ -41,7 +41,7 @@ window.SettingsPage = (function() {
   }
 
   function render(container, params = {}) {
-    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
+    /* duplicate bottom HR settings mount disabled */
     if (params.section) {
       activeSection = params.section;
     }
@@ -87,20 +87,32 @@ window.SettingsPage = (function() {
             <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('user')} Profile Settings</span>
             ${MedoraComponents.getIcon('chevronRight')}
           </div>
-          <div class="settings-nav-item ${activeSection === 'security' ? 'active' : ''}" onclick="SettingsPage.switchSection('security')">
-            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('lock')} Account &amp; Security</span>
+          <div class="settings-nav-item ${activeSection === 'shifts' ? 'active' : ''}" onclick="SettingsPage.switchSection('shifts')">
+            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('calendar')} Shift Details</span>
             ${MedoraComponents.getIcon('chevronRight')}
           </div>
           <div class="settings-nav-item ${activeSection === 'leave' ? 'active' : ''}" onclick="SettingsPage.switchSection('leave')">
-            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('calendar')} Leave &amp; Availability</span>
+            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('calendar')} Leave &amp; Holidays</span>
+            ${MedoraComponents.getIcon('chevronRight')}
+          </div>
+          <div class="settings-nav-item ${activeSection === 'attendance' ? 'active' : ''}" onclick="SettingsPage.switchSection('attendance')">
+            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('clock') || MedoraComponents.getIcon('calendar')} My Attendance</span>
+            ${MedoraComponents.getIcon('chevronRight')}
+          </div>
+          <div class="settings-nav-item ${activeSection === 'payslips' ? 'active' : ''}" onclick="SettingsPage.switchSection('payslips')">
+            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('shield')} My Payslips</span>
             ${MedoraComponents.getIcon('chevronRight')}
           </div>
           <div class="settings-nav-item ${activeSection === 'notifications' ? 'active' : ''}" onclick="SettingsPage.switchSection('notifications')">
             <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('bell')} Notification Preferences</span>
             ${MedoraComponents.getIcon('chevronRight')}
           </div>
+          <div class="settings-nav-item ${activeSection === 'security' ? 'active' : ''}" onclick="SettingsPage.switchSection('security')">
+            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('lock')} Security &amp; Authentication</span>
+            ${MedoraComponents.getIcon('chevronRight')}
+          </div>
           <div class="settings-nav-item ${activeSection === 'audit' ? 'active' : ''}" onclick="SettingsPage.switchSection('audit')">
-            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('shield')} Audit &amp; Activity</span>
+            <span style="display:flex; align-items:center; gap:10px;">${MedoraComponents.getIcon('shield')} Audit Log</span>
             ${MedoraComponents.getIcon('chevronRight')}
           </div>
         </div>
@@ -113,6 +125,21 @@ window.SettingsPage = (function() {
   }
 
   function renderSectionContent(profile) {
+    if (['shifts', 'leave', 'attendance', 'payslips'].includes(activeSection) && window.MedoraSettingsV2 && typeof window.MedoraSettingsV2.renderPanel === 'function') {
+      return window.MedoraSettingsV2.renderPanel(activeSection, {
+        name: profile.name || 'Platform Support Officer',
+        accountId: profile.staffId || 'PSUP-2026-001',
+        staffId: profile.staffId || 'PSUP-2026-001',
+        employeeId: profile.staffId || 'PSUP-2026-001',
+        role: profile.role || 'Platform Support Officer',
+        department: profile.department || 'Platform & IT Support',
+        email: profile.email || '',
+        phone: profile.phone || '',
+        shift: profile.workingHours || '08:00 AM – 05:00 PM',
+        hospital: 'St. Jude Medical Center',
+        currency: 'GHS'
+      }, { portal: 'medora-platform-support-portal', onRefresh: () => SettingsPage.switchSection(activeSection) });
+    }
     if (activeSection === 'profile') {
       return `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">

@@ -1,0 +1,767 @@
+====================================================================================================
+MEDORA HOSPITAL MANAGEMENT SYSTEM — COMPLETE ANALYSIS OF ALL 21 PORTALS
+Connections | Designs | Functions | End-to-End Flows | Integration Gaps
+====================================================================================================
+Repository       : himalijinadra4-maker/Medora (branch: main, commit: 1612ab6)
+Local Path       : c:\Users\admin\OneDrive\Desktop\New folder\Medora
+Generated Date   : 2026-12-23
+Portals Analyzed : 21 portal folders (+ root Nurse Portal copy & shared/ layer)
+Total Footprint  : 587 files | 20,932 KB (~20.4 MB) | 402 JS files | ~3,148 detected functions
+
+TABLE OF CONTENTS
+  1. Executive Summary & Ecosystem Grouping
+  2. Shared Architecture & Cross-Portal Connection Layer
+  3. Design System & UI Standardization Analysis
+  4. Detailed Analysis of All 21 Portals (Connections, Design, Functions, Flows)
+  5. End-to-End Cross-Portal Workflow Diagrams
+  6. Integration Gaps, Version Mismatches & Recommended Fixes
+
+====================================================================================================
+1. EXECUTIVE SUMMARY & ECOSYSTEM GROUPING
+====================================================================================================
+
+[CLINICAL & DIAGNOSTICS] (8 portals)
+  - laboratory-portal                  | 32 files  | 14 JS   | 35 fns   | BRIDGE ACTIVE
+  - medora-ahp-portal                  | 27 files  | 19 JS   | 189 fns  | BRIDGE LOADED (NOT CALLED)
+  - medora-doctor-portal               | 34 files  | 25 JS   | 583 fns  | BRIDGE ACTIVE
+  - medora-imaging-portal              | 30 files  | 22 JS   | 266 fns  | BRIDGE ACTIVE
+  - MEDORA-Radiologist-Portal          | 15 files  | 7 JS    | 125 fns  | BRIDGE LOADED (NOT CALLED)
+  - medora-reception-portal            | 57 files  | 46 JS   | 556 fns  | BRIDGE LOADED (NOT CALLED)
+  - nurse-portal                       | 22 files  | 12 JS   | 8 fns    | BRIDGE ACTIVE
+  - nurse-portal-live                  | 23 files  | 12 JS   | 8 fns    | BRIDGE ACTIVE
+
+[OPERATIONS & WORKFORCE] (4 portals)
+  - department-lead-portal             | 19 files  | 13 JS   | 7 fns    | BRIDGE ACTIVE
+  - hr-payroll-portal                  | 20 files  | 13 JS   | 24 fns   | BRIDGE ACTIVE
+  - medora-facility-admin-portal       | 33 files  | 26 JS   | 217 fns  | BRIDGE ACTIVE
+  - procurement-portal                 | 23 files  | 13 JS   | 8 fns    | BRIDGE ACTIVE
+
+[FINANCIAL & REVENUE CYCLE] (2 portals)
+  - insurance                          | 58 files  | 45 JS   | 223 fns  | NO SHARED BRIDGE
+  - medora-billing-portal              | 35 files  | 25 JS   | 304 fns  | BRIDGE LOADED (NOT CALLED)
+
+[EXECUTIVE & GOVERNANCE] (4 portals)
+  - executive-portal                   | 16 files  | 10 JS   | 13 fns   | BRIDGE LOADED (NOT CALLED)
+  - identity-steward                   | 10 files  | 3 JS    | 258 fns  | BRIDGE LOADED (NOT CALLED)
+  - medical-director-portal            | 19 files  | 12 JS   | 16 fns   | BRIDGE ACTIVE
+  - medora-compliance-quality-portal   | 24 files  | 19 JS   | 140 fns  | BRIDGE ACTIVE
+
+[COMMUNITY & OUTREACH] (1 portals)
+  - chw-portal                         | 24 files  | 17 JS   | 35 fns   | BRIDGE LOADED (NOT CALLED)
+
+[PLATFORM & INFRASTRUCTURE] (2 portals)
+  - core-platform-engines              | 42 files  | 31 JS   | 26 fns   | BRIDGE LOADED (NOT CALLED)
+  - medora-platform-support-portal     | 24 files  | 18 JS   | 107 fns  | BRIDGE ACTIVE
+
+====================================================================================================
+2. SHARED ARCHITECTURE & CROSS-PORTAL CONNECTION LAYER
+====================================================================================================
+
+2.1 SHARED ASSETS IN /shared/ AND CROSS-PORTAL UTILITIES
+  - shared/css/medora-tokens.css          : Official monochrome design tokens (--medora-sidebar-bg: #242424, etc.)
+  - shared/css/medora-shell-overrides.css : Non-destructive CSS alignment layer for sidebar, header, cards, buttons, settings-v2
+  - shared/js/medora-data-bridge.js       : LocalStorage + BroadcastChannel event bus (key: medora_shared_bridge_v1, v1)
+                                            24 collections: employees, patients, appointments, encounters, vitals,
+                                            labOrders, imagingOrders, radiologyReports, invoices, claims, referrals,
+                                            leaveRequests, shifts, attendanceRecords, payslips, staffTasks, incidents,
+                                            resourceRequests, permissions, departments, hospitalConfig, supportTickets,
+                                            notifications, auditEvents
+  - shared/js/medora-identity.js          : Explicit portalAccountId <-> HR EMP-xxx resolver (medora_identity_links_v1)
+                                            Strict rules: never matches by name/email/role, never silently overwrites.
+  - shared/js/medora-ui-init.js           : Auto-refreshes Lucide icons, syncs hospitalConfig name to header badges,
+                                            and scopes bridge notifications per employee.
+  - shared/js/medora-settings-v2.js       : Shared Nurse-style two-column settings panel.
+  - hr-payroll-portal/js/pdf-export.js    : Shared PDF export helper referenced by 16+ portals.
+
+2.2 MEDORA BRIDGE ADOPTION SUMMARY
+  Active MedoraBridge callers (12/21):
+    - department-lead-portal             ops=[list, notify, upsert]  collections=[incidents, resourceRequests, shifts, staffTasks]
+    - hr-payroll-portal                  ops=[findById, list, notify, updateStatus, upsert]  collections=[attendanceRecords, employees, leaveRequests, payslips, shifts]
+    - laboratory-portal                  ops=[list]  collections=[employees, leaveRequests, shifts]
+    - medical-director-portal            ops=[list]  collections=[employees, incidents, leaveRequests, shifts]
+    - medora-compliance-quality-portal   ops=[list, notify, upsert]  collections=[incidents]
+    - medora-doctor-portal               ops=[list, notify, updateStatus, upsert]  collections=[appointments, imagingOrders, labOrders, permissions, supportTickets]
+    - medora-facility-admin-portal       ops=[findById, list, notify, upsert]  collections=[departments, employees, hospitalConfig, permissions]
+    - medora-imaging-portal              ops=[list]  collections=[imagingOrders]
+    - medora-platform-support-portal     ops=[list]  collections=[supportTickets]
+    - nurse-portal                       ops=[findById, list, notify, upsert]  collections=[employees, leaveRequests, shifts, vitals]
+    - nurse-portal-live                  ops=[findById, list, notify, upsert]  collections=[employees, leaveRequests, shifts, vitals]
+    - procurement-portal                 ops=[list, notify, upsert]  collections=[resourceRequests]
+
+  Script loaded, 0 MedoraBridge.* calls yet (8/21):
+    chw-portal, core-platform-engines, executive-portal, identity-steward, medora-ahp-portal, medora-billing-portal, MEDORA-Radiologist-Portal, medora-reception-portal
+
+  Does NOT load shared/bridge scripts (1/21):
+    insurance
+
+2.3 MEDORA BRIDGE COLLECTION READ/WRITE MAP
+  employees         : hr-payroll (RW), facility-admin (RW), nurse/nurse-live (R), lab (R), medical-director (R)
+  shifts            : hr-payroll (RW), dept-lead (RW), nurse/nurse-live (R), lab (R), medical-director (R)
+  leaveRequests     : hr-payroll (RW), nurse/nurse-live (RW), lab (R), medical-director (R)
+  attendanceRecords : hr-payroll (RW)
+  payslips          : hr-payroll (RW)
+  staffTasks        : dept-lead (RW)
+  incidents         : dept-lead (RW), compliance-quality (RW), medical-director (R)
+  resourceRequests  : dept-lead (RW), procurement (RW)
+  departments       : facility-admin (RW)
+  hospitalConfig    : facility-admin (RW) -> auto-applied to headers by medora-ui-init.js
+  permissions       : facility-admin (RW), doctor (RW)
+  appointments      : doctor (RW)
+  labOrders         : doctor (RW)  [Note: Nurse <-> Lab use separate medora_shared_lab_orders_v1!]
+  imagingOrders     : doctor (RW), imaging (R)
+  vitals            : nurse/nurse-live (RW)
+  supportTickets    : doctor (RW), platform-support (R)
+  (Defined in bridge but currently UNUSED by any portal: patients, encounters, radiologyReports,
+   invoices, claims, referrals, auditEvents [via generic upsert])
+
+2.4 DIRECT LOCALSTORAGE SHARING (OUTSIDE MedoraBridge)
+  - medora_shared_lab_orders_v1         : nurse-portal <-> nurse-portal-live <-> laboratory-portal (shared-lab-flow.js v4)
+  - medora_core_inventory_forecast_v1   : core-platform-engines <-> procurement-portal
+  - medora_published_staff_tasks_v1     : published by department-lead-portal
+  - medora_reception_store_v6           : STILL read by medora-doctor-portal (MISMATCH: Reception now writes v10!)
+  - medora_nurse_* (6 keys)             : shared between duplicate copies nurse-portal & nurse-portal-live
+
+2.5 IDENTITY MAPPING (MedoraIdentity)
+  - Writers (linkAccount/unlinkAccount) : medora-facility-admin-portal (ONLY writer)
+  - Readers (getLinkedStaffId)          : nurse-portal, nurse-portal-live
+  - Demo seed built into medora-identity.js: Sarah Johnson (NUR-1024 <-> EMP-024 <-> STF-NUR-24)
+
+====================================================================================================
+3. DESIGN SYSTEM & UI STANDARDIZATION ANALYSIS
+====================================================================================================
+
+  GOLD STANDARD REFERENCE: nurse-portal
+    - Sidebar BG       : #242424 (expanded 252px, collapsed 64px, hover #353535, active #414141)
+    - Top Header       : 64px height, #FFFFFF background, #E5E7EB bottom border
+    - Page Background  : #F8F9FA | Cards: #FFFFFF with 1px #E5E7EB border, 8px radius
+    - Primary Button   : #303030 (hover #181818) | Primary Accent: #1D211F
+    - Typography       : Inter / Plus Jakarta Sans (UI), JetBrains Mono (codes/IDs), tabular-nums
+    - Icons            : Lucide Icons (auto-refreshed via medora-ui-init.js MutationObserver)
+    - Settings Pattern : settings-v2 (two-column card with avatar banner + left vertical nav)
+
+  ALIGNMENT STATUS ACROSS 21 PORTALS:
+    - Native Nurse-Portal shell (11 portals): chw, core-platform-engines, department-lead, executive,
+      hr-payroll, identity-steward, laboratory, medical-director, nurse-portal, nurse-portal-live, procurement
+    - Aligned via shared/medora-tokens.css + medora-shell-overrides.css (9 team portals):
+      medora-ahp, medora-billing, medora-compliance-quality, medora-doctor, medora-facility-admin,
+      medora-imaging, medora-platform-support, MEDORA-Radiologist-Portal, medora-reception-portal
+    - NOT aligned via shared CSS tokens (1 portal): insurance
+    - Branding difference: medora-doctor-portal & medora-reception-portal use "MEDOREA" title; others use "MEDORA".
+    - Libraries used:
+      Lucide Icons : 18/21 portals
+      PDF Export   : 19/21 portals
+      Chart.js     : 3/21 portals (executive, nurse, nurse-live)
+      Bootstrap    : 2/21 portals (facility-admin, reception)
+
+====================================================================================================
+4. DETAILED ANALYSIS OF ALL 21 PORTALS
+====================================================================================================
+
+----------------------------------------------------------------------------------------------------
+1. CHW-PORTAL  —  Community Health Worker Portal — Medora
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Community & Outreach | Community Health Worker (CHW)
+  Purpose            : Field outreach portal for household registration, home visits, community health checks, care programs, and referrals to hospital facilities.
+  Codebase Size      : 24 files (883 KB) | HTML: 1 | CSS: 5 | JS: 17 | ~35 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Inter/Plus Jakarta Sans/JetBrains Mono, Lucide icons, settings-v2).
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : None detected (static/in-memory or via bridge only)
+  Key Modules/Files  : js/app.js, js/auth.js, js/care-programs.js, js/consent.js, js/dashboard.js, js/data.js, js/health-checks.js, js/households.js, js/messages.js, js/navigation.js, js/pages.js, js/patients.js, js/referrals.js, js/reports.js, js/sync-centre.js, js/tasks-alerts.js, js/visits.js
+  Routes / Views     : dashboard, households, patients, visits, health-checks, care-programs, referrals, tasks-alerts, messages, reports, consent, settings, help, profile, tasks-alerts/alerts, forgot-password, messages/messages, messages/notifications, messages/alerts
+  Core Functions     :
+    * Household & patient registration in community catchment areas
+    * Scheduled home visit logging & follow-up tracking
+    * Community health checks / vitals screening
+    * Care program enrollment & adherence tracking
+    * Hospital referral generation & sync centre queue
+    * Tasks, alerts, messages, consent tracking & field reports
+  Primary Flow       : CHW registers household/patient -> logs home visit & health check -> enrolls in care program or raises referral -> queues updates in Sync Centre (intended to feed Reception / Doctor).
+
+----------------------------------------------------------------------------------------------------
+2. CORE-PLATFORM-ENGINES  —  Core Platform Engines — Medora Hospital Management System
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Platform & Infrastructure | Platform / Architecture Admin
+  Purpose            : Central simulation hub hosting 14+ reusable healthcare platform engines (FHIR schema, audit chain, billing, consent, deduplication, escalation, inventory forecasting, OAuth/API, data warehouse, AI aggregation).
+  Codebase Size      : 42 files (614 KB) | HTML: 1 | CSS: 5 | JS: 31 | ~26 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=YES
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Lucide icons, settings-v2). Includes server.ps1 + Netlify config.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons]
+  Shared Modules     : medora-data-bridge.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : None
+  LocalStorage Keys  : medora_core_audit_chain_v1, medora_core_billing_tx_v1, medora_core_consent_engine_v1, medora_core_ctx_cache, medora_core_dedup_reviews_v1, medora_core_escalation_alerts_v1, medora_core_identity_engine_v1, medora_core_inventory_forecast_v1, medora_core_online_status, medora_core_referrals_v1, medora_core_tasks_v1, medora_core_warehouse_v1
+  Key Modules/Files  : js/app.js, js/auth.js, js/consent.js, js/dashboard.js, js/data-management.js, js/data.js, js/engine/ai-aggregation-engine.js, js/engine/audit-engine.js, js/engine/billing-revenue-engine.js, js/engine/clinical-data-service.js, js/engine/consent-engine.js, js/engine/context-engine.js, js/engine/data-warehouse-engine.js, js/engine/deduplication-engine.js, js/engine/escalation-engine.js, js/engine/fhir-schema.js, js/engine/identity-permissions-engine.js, js/engine/inventory-forecasting-engine.js, js/engine/mock-data-provider.js, js/engine/oauth-api-engine.js
+  Routes / Views     : dashboard, professionals, consent, data-management, settings, help, settings/notifications, settings/profile, settings/leaves, settings/password
+  Core Functions     :
+    * AI Aggregation Engine & Data Warehouse Engine
+    * Cryptographic Audit Chain Engine (medora_core_audit_chain_v1)
+    * Billing & Revenue Engine (medora_core_billing_tx_v1)
+    * Consent Engine & Identity/Permissions Engine
+    * Patient Deduplication Engine & Escalation Engine
+    * FHIR Schema & Clinical Data Service layer
+    * Inventory Forecasting Engine (shared via medora_core_inventory_forecast_v1)
+    * OAuth/API Engine & Context Engine
+  Primary Flow       : Core engines compute forecasts, audit chains, consent policies, and billing/dedup rules in localStorage -> Procurement directly shares medora_core_inventory_forecast_v1; other portals currently do not call these engines directly.
+
+----------------------------------------------------------------------------------------------------
+3. DEPARTMENT-LEAD-PORTAL  —  Department Lead Portal — Medora Hospital Management System
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Operations & Workforce | Department Lead / Unit Manager
+  Purpose            : Department-level staff oversight, shift/resource scheduling, task publishing to frontline staff, and incident reporting.
+  Codebase Size      : 19 files (565 KB) | HTML: 1 | CSS: 4 | JS: 13 | ~7 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Lucide icons, settings-v2). Uses shared PDF export.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list, notify, upsert] | collections=[incidents, resourceRequests, shifts, staffTasks]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_dept_lead_portal_v1, medora_dl_online_status, medora_published_staff_tasks_v1
+  Key Modules/Files  : js/app.js, js/auth-service.js, js/auth.js, js/dashboard.js, js/data.js, js/help.js, js/incidents.js, js/navigation.js, js/resources-schedule.js, js/settings.js, js/shared-service.js, js/staff-management.js, js/tasks-mgmt.js
+  Routes / Views     : dashboard, staff-management, tasks, resources-schedule, incidents, settings, help, settings/security, settings/profile, settings/my-shifts, settings/notifications, settings/language, settings/password, forgot-password
+  Core Functions     :
+    * Staff directory & department performance oversight
+    * Task creation & publishing (medora_published_staff_tasks_v1 & bridge staffTasks)
+    * Resource & shift scheduling (bridge shifts & resourceRequests)
+    * Incident logging & escalation (bridge incidents)
+    * Bridge notifications to downstream portals
+    * Role-scoped settings (profile, my shifts, security, notifications, password)
+  Primary Flow       : Dept Lead assigns shift/tasks -> publishes staffTasks to Nurse/staff -> submits resourceRequests (read by Procurement) -> logs incidents (read by Compliance & Medical Director).
+
+----------------------------------------------------------------------------------------------------
+4. EXECUTIVE-PORTAL  —  Executive – Group Owner (BI Command Centre) — Medora Healthcare Ecosystem
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Executive & Governance | Executive / Group Owner
+  Purpose            : BI Command Centre providing multi-branch financial summaries, employer health analytics, executive KPIs, and strategic alerts.
+  Codebase Size      : 16 files (338 KB) | HTML: 1 | CSS: 5 | JS: 10 | ~13 functions
+  Runtime / Deploy   : Local server script=NO | Netlify config=NO
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Chart.js, Lucide icons, settings-v2).
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, Chart.js, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : None
+  LocalStorage Keys  : None detected (static/in-memory or via bridge only)
+  Key Modules/Files  : js/alerts.js, js/app.js, js/auth.js, js/dashboard.js, js/data.js, js/employer-health.js, js/financial-reports.js, js/navigation.js, js/pdf-export.js, js/settings-help.js
+  Routes / Views     : command-centre, alerts, employer-health, financial-reports, settings, help-support, financial-reports/branches
+  Core Functions     :
+    * Command Centre KPI dashboard with Chart.js visualizations
+    * Strategic alert monitoring & escalation view
+    * Employer health program analytics
+    * Financial reports & branch-level performance comparisons
+    * PDF report export & executive settings/help
+  Primary Flow       : Executive reviews branch financials, employer health, and alerts -> exports PDF summaries. Currently uses static/mock data (no live MedoraBridge reads yet).
+
+----------------------------------------------------------------------------------------------------
+5. HR-PAYROLL-PORTAL  —  HR &amp; Payroll Portal — Medora Healthcare Ecosystem
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Operations & Workforce | HR & Payroll Officer
+  Purpose            : Authoritative source of truth for employee master records (EMP-xxx), attendance, leave approvals, duty rosters/shifts, and payroll/payslips.
+  Codebase Size      : 20 files (1000 KB) | HTML: 1 | CSS: 5 | JS: 13 | ~24 functions
+  Runtime / Deploy   : Local server script=NO | Netlify config=NO
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Lucide icons). Hosts the shared js/pdf-export.js utility used across 16+ other portals.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, pdf-export.js
+  Bridge Operations  : ops=[findById, list, notify, updateStatus, upsert] | collections=[attendanceRecords, employees, leaveRequests, payslips, shifts]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : None
+  LocalStorage Keys  : medora_hr_online_status
+  Key Modules/Files  : js/app.js, js/auth.js, js/comp-ess-docs.js, js/dashboard.js, js/data.js, js/my-duty-roster.js, js/navigation.js, js/payroll.js, js/pdf-export.js, js/recruitment-exit.js, js/reports-admin.js, js/rostering-attendance-leave.js, js/staff-licences.js
+  Routes / Views     : dashboard, recruitment, staff, employment, licences, compensation, payroll, attendance, rostering, leave, documents, reports, ess, exit, settings, settings/profile, my-duty-roster, settings/preferences
+  Core Functions     :
+    * Authoritative Employee Master CRUD (bridge employees)
+    * Attendance tracking (bridge attendanceRecords)
+    * Leave request workflow & approval/rejection (bridge leaveRequests)
+    * Shift & duty roster publishing (bridge shifts)
+    * Payroll processing & payslip generation (bridge payslips)
+    * Employee Self-Service (ESS) documents & compensation
+    * Cross-portal notifications on HR/leave/shift updates
+  Primary Flow       : HR maintains employees -> Facility Admin links portal accounts via MedoraIdentity -> HR publishes shifts/approves leaveRequests -> Nurse, Lab, and Medical Director read shifts/leaveRequests/employees live.
+
+----------------------------------------------------------------------------------------------------
+6. IDENTITY-STEWARD  —  Identity Steward Portal — Medora Hospital
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Executive & Governance | Identity Steward / MPI Manager
+  Purpose            : Master Patient Index (MPI) governance portal for resolving duplicate patient records, identity verification, affiliations, and access requests.
+  Codebase Size      : 10 files (688 KB) | HTML: 1 | CSS: 5 | JS: 3 | ~258 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Lucide icons, settings-v2).
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_ids_access_requests_v2, medora_ids_support_tickets_v2, medora_ids_user_settings_v1
+  Key Modules/Files  : js/app.js, js/auth.js, js/data.js
+  Routes / Views     : dashboard, duplicates, verification, affiliations, alerts, audit-log, access-requests, settings, help, settings/profile, change-password, help/new-ticket, forgot-password
+  Core Functions     :
+    * Duplicate patient detection & merge review queue
+    * Patient/staff identity verification workflows
+    * Cross-facility/provider affiliation management
+    * Suspicious identity alerts & audit logging
+    * Access request review (medora_ids_access_requests_v2)
+    * Internal support ticket logging (medora_ids_support_tickets_v2)
+  Primary Flow       : Identity Steward reviews duplicates & verification queue -> approves/rejects merges and access requests -> logs audit events. Currently uses isolated localStorage (not yet wired to MedoraBridge).
+
+----------------------------------------------------------------------------------------------------
+7. INSURANCE  —  Insurance Claims Portal — Medora Hospital
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Financial & Revenue Cycle | Insurance Claims Officer
+  Purpose            : End-to-end insurance operations: eligibility verification, pre-authorization, copayment calculation, claim creation/validation/submission, tracking, remittances, and appeals.
+  Codebase Size      : 58 files (1271 KB) | HTML: 2 | CSS: 11 | JS: 45 | ~223 functions
+  Runtime / Deploy   : Local server script=NO | Netlify config=NO
+  Design & Shell     : 2-page app (index.html login + dashboard.html). Uses Lucide icons and Inter/Plus Jakarta Sans, but DOES NOT load shared/ CSS tokens or MedoraBridge JS scripts.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons]
+  Shared Modules     : NONE
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_ins_appeals, medora_ins_emergency_cases, medora_ins_info_requests, medora_ins_remittances, medora_ins_retro_auths
+  Key Modules/Files  : assets/js/appeals.js, assets/js/audit-service.js, assets/js/audit-trail.js, assets/js/auth.js, assets/js/claim-creation-data.js, assets/js/claim-creation.js, assets/js/claim-lines.js, assets/js/claim-submission.js, assets/js/claim-tracking.js, assets/js/claim-validation-data.js, assets/js/claim-validation-engine.js, assets/js/claim-validation.js, assets/js/claims-data.js, assets/js/claims-history.js, assets/js/copayment-data.js, assets/js/copayment-engine.js, assets/js/copayment.js, assets/js/dashboard.js, assets/js/duplicate-detector.js, assets/js/eligibility-data.js
+  Routes / Views     : dashboard, verification, preauth, copayment, claims, reconciliation, reports, audit, settings, help
+  Core Functions     :
+    * Patient insurance eligibility verification
+    * Pre-authorization & retro-authorization workflows (medora_ins_retro_auths)
+    * Emergency case exceptions (medora_ins_emergency_cases)
+    * Copayment calculation & claim-line validation engine
+    * Claim creation, submission, tracking & claims history
+    * Remittance reconciliation (medora_ins_remittances)
+    * Denial appeals & info requests (medora_ins_appeals, medora_ins_info_requests)
+    * Audit trail, reports & PDF/export views
+  Primary Flow       : Insurance verifies eligibility -> approves pre-auth -> builds & validates claim lines -> submits/tracks claim -> reconciles remittance -> manages appeals. Currently isolated from Billing & MedoraBridge.
+
+----------------------------------------------------------------------------------------------------
+8. LABORATORY-PORTAL  —  Laboratory Portal — Medora Hospital Management System
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Lab Technician / Lab Manager
+  Purpose            : Clinical laboratory workflow managing incoming lab orders, specimen/sample collection & tracking, testing, result entry, reports catalogue, and safety/ops.
+  Codebase Size      : 32 files (1573 KB) | HTML: 1 | CSS: 5 | JS: 14 | ~35 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=YES
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Lucide icons, settings-v2). Connected to shared-lab-flow.js + MedoraBridge.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list] | collections=[employees, leaveRequests, shifts]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : None
+  LocalStorage Keys  : medora_lab_availability_status, medora_lab_portal_data_v1
+  Key Modules/Files  : js/app.js, js/auth.js, js/connected-lab-ui.js, js/dashboard.js, js/data.js, js/i18n.js, js/my-duty-roster.js, js/navigation.js, js/ops-admin.js, js/orders-samples.js, js/pdf-export.js, js/safety-clinical.js, js/shared-lab-flow.js, js/testing-results.js
+  Routes / Views     : dashboard, patients-care, orders-queue, samples, testing-results, reports-catalogue, operations, communications, consent, settings, help, communications/notifications, settings/profile, my-duty-roster, settings/leaves, settings/preferences
+  Core Functions     :
+    * Connected Lab Order Queue (reads/updates shared medora_shared_lab_orders_v1)
+    * Sample collection, barcode/tracking & rejection handling
+    * Testing & result entry with critical value flagging
+    * Reports catalogue & PDF export
+    * My Duty Roster (reads HR employees, shifts, leaveRequests via MedoraBridge)
+    * Safety/clinical compliance, operations admin & consent management
+    * Availability status & multilingual i18n helper
+  Primary Flow       : Nurse/Doctor submits lab order -> Lab receives in shared-lab-flow.js queue -> collects sample -> runs test & publishes result -> Nurse sees completed result in real time. Lab also reads HR duty rosters via MedoraBridge.
+
+----------------------------------------------------------------------------------------------------
+9. MEDICAL-DIRECTOR-PORTAL  —  Medical Director Portal — Medora Healthcare Ecosystem
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Executive & Governance | Medical Director
+  Purpose            : Executive clinical governance covering clinical approvals, hospital policies, audits, access governance, consent oversight, incidents, and department quality.
+  Codebase Size      : 19 files (659 KB) | HTML: 1 | CSS: 5 | JS: 12 | ~16 functions
+  Runtime / Deploy   : Local server script=NO | Netlify config=NO
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Lucide icons, settings-v2). Reads live MedoraBridge collections.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list] | collections=[employees, incidents, leaveRequests, shifts]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : None
+  LocalStorage Keys  : None detected (static/in-memory or via bridge only)
+  Key Modules/Files  : js/access-incidents.js, js/app.js, js/approvals-policies-audits.js, js/auth.js, js/consent-management.js, js/dashboard.js, js/data.js, js/departments-quality.js, js/my-duty-roster.js, js/navigation.js, js/pdf-export.js, js/reports-settings-help.js
+  Routes / Views     : dashboard, approvals, policies, audits, access, consent, incidents, departments, quality, reports, settings, help, settings/profile, my-duty-roster, settings/preferences
+  Core Functions     :
+    * Clinical approval queue & policy governance
+    * Hospital-wide clinical audits & quality metrics
+    * Access control & consent management oversight
+    * Incident review (reads bridge incidents from Dept Lead / Compliance)
+    * Department performance review & My Duty Roster (reads HR employees/shifts/leaveRequests)
+    * Executive reports & PDF export
+  Primary Flow       : Medical Director reads live employees/shifts/leaveRequests (HR) and incidents (Dept Lead / Compliance) via MedoraBridge -> approves policies & reviews department quality.
+
+----------------------------------------------------------------------------------------------------
+10. MEDORA-AHP-PORTAL  —  MEDORA — Allied Health Professional Portal
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Allied Health Professional (PT/OT/Speech/Dietitian)
+  Purpose            : Therapy & rehabilitation portal for assessments, therapy plans, patient scheduling, telemedicine sessions, referrals, tasks, and clinical messaging.
+  Codebase Size      : 27 files (433 KB) | HTML: 1 | CSS: 5 | JS: 19 | ~189 functions
+  Runtime / Deploy   : Local server script=NO | Netlify config=NO
+  Design & Shell     : Team-built portal aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Original sidebar #1F1F1F overridden to #242424.
+  Fonts / Libraries  : Fonts=[inherited] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_ahp_state_v2
+  Key Modules/Files  : assessments, auth, consent, dashboard, messages, patients, profile, referrals, reports, scheduling, settings, tasks, telemedicine, therapy-plans
+  Routes / Views     : settings, consent
+  Core Functions     :
+    * Patient directory & allied health assessments
+    * Therapy plan creation, milestones & progress tracking
+    * Session scheduling & telemedicine consultations
+    * Inter-provider referrals & task management
+    * Consent management, messaging & reports
+  Primary Flow       : Doctor/Nurse refers patient -> AHP assesses patient -> creates therapy plan -> conducts in-person or telemedicine sessions -> generates progress reports. Currently uses isolated medora_ahp_state_v2.
+
+----------------------------------------------------------------------------------------------------
+11. MEDORA-BILLING-PORTAL  —  MEDORA — Billing Portal
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Financial & Revenue Cycle | Billing & Cashier Officer
+  Purpose            : Hospital revenue cycle portal covering patient billing/ledgers, invoices, payments & receipts, cash management, refunds/discounts, financial approvals, and insurance claims.
+  Codebase Size      : 35 files (1179 KB) | HTML: 1 | CSS: 4 | JS: 25 | ~304 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Team-built portal aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Original sidebar #272A28 overridden to #242424.
+  Fonts / Libraries  : Fonts=[Inter] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_billing_portal_v2
+  Key Modules/Files  : accounts, auth, billing-workspace, cash-management, dashboard, financial-approvals, insurance-claims, invoices, patient-billing, patient-detail, payments-receipts, refunds-discounts, reports, revenue-management, settings, staff-settings, support
+  Routes / Views     : patient-ledger
+  Core Functions     :
+    * Patient billing workspace & itemized patient ledger
+    * Invoice generation, tracking & payment/receipt collection
+    * Cash drawer/shift management & reconciliation
+    * Refunds, discounts & financial approval workflow
+    * Insurance claim handoff view (module present, not yet bridged to insurance/)
+    * Revenue management, accounts & financial reporting
+  Primary Flow       : Reception/Clinical encounter generates charges -> Billing creates invoice -> records payment/receipt or prepares insurance claim -> approves discounts/refunds -> reconciles cash & revenue. Currently isolated in medora_billing_portal_v2.
+
+----------------------------------------------------------------------------------------------------
+12. MEDORA-COMPLIANCE-QUALITY-PORTAL  —  MEDORA — Compliance & Quality Officer Portal
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Executive & Governance | Compliance & Quality Officer (CQO)
+  Purpose            : Regulatory compliance, accreditation readiness, SOP management, fraud/waste/abuse detection (duplicate/upcoding/outliers), CAPA, incidents, and patient access logs.
+  Codebase Size      : 24 files (471 KB) | HTML: 1 | CSS: 3 | JS: 19 | ~140 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Team-built portal aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Writes live incidents to MedoraBridge.
+  Fonts / Libraries  : Fonts=[inherited] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list, notify, upsert] | collections=[incidents]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_cqo_portal_v2
+  Key Modules/Files  : accreditation, auth, dashboard, fraud, incidents-capa, messages, patient-access, regulatory, reports, settings, sops, support
+  Routes / Views     : facility, lab, documents, renewals, all, duplicate, upcoding, outliers, audit-trail, incidents, near-miss, capa, messages, notifications, priority-alerts, announcements, logs, suspicious, cross-facility, reports, deadlines, history, library, acknowledgments
+  Core Functions     :
+    * Accreditation tracking, renewals & regulatory document control
+    * SOP library & version governance
+    * Fraud monitoring (duplicate billing, upcoding, statistical outliers)
+    * Incidents, near-miss reporting & CAPA tracking (bridge incidents)
+    * Patient access & cross-facility suspicious activity audit logs
+    * Priority alerts, announcements & compliance reports
+  Primary Flow       : CQO monitors incidents/near-misses (synced with Dept Lead & Medical Director via MedoraBridge) -> opens CAPA -> audits access/fraud outliers -> prepares accreditation reports.
+
+----------------------------------------------------------------------------------------------------
+13. MEDORA-DOCTOR-PORTAL  —  MEDOREA — Doctor Portal Web Application
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Physician / Attending Doctor
+  Purpose            : Comprehensive clinical workstation (583 functions, 25 JS files) for consultations, OPD/IPD appointments, prescriptions, diagnostic orders (lab & imaging), telemedicine, remote monitoring, and referrals.
+  Codebase Size      : 34 files (2035 KB) | HTML: 1 | CSS: 4 | JS: 25 | ~583 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Branded MEDOREA — Doctor Portal. Aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Original teal gradient sidebar overridden to #242424.
+  Fonts / Libraries  : Fonts=[inherited] | Libs=[PDF Export]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list, notify, updateStatus, upsert] | collections=[appointments, imagingOrders, labOrders, permissions, supportTickets]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_doctor_online_status, medora_doctor_portal_state_v6, medora_reception_store_v6
+  Key Modules/Files  : appointments, audit, billing-payments, care-management, clinical-alerts, consent-management, consultations, dashboard, diagnostics, messages, patients, prescriptions, remote-monitoring, reports-analytics, settings, support, tasks-referrals, telemedicine
+  Routes / Views     : today, upcoming, pending-requests, pending-consent, history, invoices, pending, all, active, programs, critical, warning, escalations, resolved, approved, rejected, requests, labs, imaging, ready, messages, notifications, priority-alerts, recent, favorites ... (+4 more)
+  Core Functions     :
+    * Appointments queue (today, upcoming, pending requests, history)
+    * Consultations, clinical notes & patient EHR views
+    * Prescriptions & care management programs
+    * Diagnostics ordering: writes labOrders & imagingOrders to MedoraBridge
+    * Telemedicine & remote patient monitoring
+    * Clinical alerts (critical/warning/escalations) & consent requests
+    * Billing/payment summaries, tasks, referrals & audit log
+    * IT support ticket creation (bridge supportTickets)
+  Primary Flow       : Doctor views appointments (synced via bridge + legacy medora_reception_store_v6!) -> conducts consultation -> writes labOrders/imagingOrders/permissions/supportTickets to MedoraBridge -> Imaging reads imagingOrders; Platform Support reads supportTickets.
+
+----------------------------------------------------------------------------------------------------
+14. MEDORA-FACILITY-ADMIN-PORTAL  —  MEDORA — Facility Administrator Portal
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Operations & Workforce | Facility Administrator
+  Purpose            : Single/multi-facility operations hub managing departments, hospital config, staff accounts, roles & permissions, OPD/IPD bed capacity, emergency ops, and cross-portal account-to-HR identity linking.
+  Codebase Size      : 33 files (985 KB) | HTML: 1 | CSS: 4 | JS: 26 | ~217 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Team-built portal aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Bootstrap + PDF export.
+  Fonts / Libraries  : Fonts=[Inter] | Libs=[PDF Export, Bootstrap]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[findById, list, notify, upsert] | collections=[departments, employees, hospitalConfig, permissions]
+  Identity Resolver  : getLinkedStaffId, linkAccount, unlinkAccount
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_facility_admin_state_v1
+  Key Modules/Files  : appointments, auth, billing-payments, care-management, communication, dashboard, department-ops, emergency, help-support, hospital-management, notifications, opd-ipd-beds, patient-management, privacy-compliance, reports, roles-permissions, settings, staff-management, task-management
+  Routes / Views     : settings/profile, settings/facility, settings/security, emergency, list, walkin, queue, calendar, patient-management/register, overview, invoices, payments, discounts, refunds, receipts, plans, programs, messages, notifications, priority-alerts, announcements, staff-management, communication/announcements, laboratory, pharmacy ... (+35 more)
+  Core Functions     :
+    * Hospital config management (bridge hospitalConfig — synced live to all portal headers by medora-ui-init.js)
+    * Department & bed/ward operations (bridge departments, opd-ipd-beds)
+    * Staff management & ONLY portal executing MedoraIdentity.linkAccount() / unlinkAccount()
+    * Roles & permissions governance (bridge permissions)
+    * Emergency operations, patient management, appointments, billing & care management views
+    * Privacy/compliance, communication, notifications & task management
+  Primary Flow       : Facility Admin sets hospitalConfig (auto-updates header badges across portals) -> manages departments & permissions -> links portalAccountIds to HR EMP-xxx IDs via MedoraIdentity.
+
+----------------------------------------------------------------------------------------------------
+15. MEDORA-IMAGING-PORTAL  —  MEDORA — Imaging Portal
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Imaging Technologist / Radiology Staff
+  Purpose            : Diagnostic imaging workflow for scheduling, performing, and tracking X-ray/CT/MRI/Ultrasound orders, critical findings, imaging reports, consent, and billing status.
+  Codebase Size      : 30 files (808 KB) | HTML: 1 | CSS: 4 | JS: 22 | ~266 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Team-built portal aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Reads live imagingOrders from MedoraBridge.
+  Fonts / Libraries  : Fonts=[Inter] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list] | collections=[imagingOrders]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_imaging_portal_state_v2, medora_img_session
+  Key Modules/Files  : appointments, auth, billing-status, consent-management, critical-findings, dashboard, imaging-orders, imaging-reports, messages-alerts, patients, profile, reports, settings, support
+  Routes / Views     : (hash/JS dynamic router)
+  Core Functions     :
+    * Incoming Imaging Orders queue (reads bridge imagingOrders from Doctor Portal)
+    * Imaging appointment scheduling & modality workflow
+    * Imaging report drafting & status tracking
+    * Critical findings flagging & escalation
+    * Patient consent verification & billing status view
+    * Operational reports & support/messaging
+  Primary Flow       : Doctor places imagingOrder in MedoraBridge -> Imaging Portal lists order -> schedules/acquires scan -> tracks billing/consent & critical findings -> hands off to Radiologist Portal (currently not yet bridged to Radiologist).
+
+----------------------------------------------------------------------------------------------------
+16. MEDORA-PLATFORM-SUPPORT-PORTAL  —  MEDORA — Platform Support Panel
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Platform & Infrastructure | IT / Platform Support Engineer
+  Purpose            : System health, device management, integration monitoring, backup & recovery, user support, and IT support ticket resolution.
+  Codebase Size      : 24 files (368 KB) | HTML: 1 | CSS: 3 | JS: 18 | ~107 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Team-built portal aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Reads live supportTickets from MedoraBridge.
+  Fonts / Libraries  : Fonts=[inherited] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list] | collections=[supportTickets]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_psup_remember_id, medora_psup_state_v2
+  Key Modules/Files  : auth, backup-recovery, dashboard, device-management, help-support, integration-monitoring, notifications, reports, settings, system-monitoring, tickets, user-support
+  Routes / Views     : (hash/JS dynamic router)
+  Core Functions     :
+    * IT Support Ticket queue (reads bridge supportTickets from Doctor Portal)
+    * System uptime & performance monitoring
+    * Integration / API endpoint monitoring
+    * Medical device & workstation management
+    * Backup & disaster recovery tracking
+    * User support, notifications, reports & settings
+  Primary Flow       : Doctor (or staff) submits supportTicket via MedoraBridge -> Platform Support views & triages ticket -> monitors system/integrations/devices/backups.
+
+----------------------------------------------------------------------------------------------------
+17. MEDORA-RADIOLOGIST-PORTAL  —  MEDORA | Radiologist Portal
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Radiologist
+  Purpose            : Specialist diagnostic reading workstation featuring an imaging viewer, reporting, critical-result governance, and account management.
+  Codebase Size      : 15 files (199 KB) | HTML: 1 | CSS: 5 | JS: 7 | ~125 functions
+  Runtime / Deploy   : Local server script=NO | Netlify config=NO
+  Design & Shell     : Team-built portal aligned via shared/medora-tokens.css + medora-shell-overrides.css + medora-settings-v2.js. Smallest JS codebase (7 files, 199KB).
+  Fonts / Libraries  : Fonts=[Inter] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : None detected (static/in-memory or via bridge only)
+  Key Modules/Files  : account-pages.js, app.js, data.js, governance.js, imaging-ui/icons.js, imaging-ui/reference-data.js, viewer.js
+  Routes / Views     : (hash/JS dynamic router)
+  Core Functions     :
+    * Radiology study viewer (viewer.js) & reference data
+    * Diagnostic report authoring & sign-off
+    * Governance & peer-review / critical finding workflows (governance.js)
+    * Account settings & profile pages (account-pages.js)
+  Primary Flow       : Radiologist opens imaging study in viewer -> authors & signs report -> logs governance review. Currently static/in-memory (not yet wired to MedoraBridge radiologyReports or Imaging Portal).
+
+----------------------------------------------------------------------------------------------------
+18. MEDORA-RECEPTION-PORTAL  —  MEDOREA — Reception Portal
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Front-Desk Receptionist / Admissions
+  Purpose            : Front-door hospital operations (556 functions, 46 JS files, largest portal by file count) covering patient registration, MPI search, appointments, walk-ins, queues, check-in, OPD/IPD admissions & beds, consent, scanning, billing, and coordination.
+  Codebase Size      : 57 files (2091 KB) | HTML: 1 | CSS: 4 | JS: 46 | ~556 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=NO
+  Design & Shell     : Branded MEDOREA — Reception Portal (latest update commit 1612ab6). Merged with shared/medora-tokens.css, medora-shell-overrides.css, MedoraBridge, MedoraIdentity, MedoraUI, MedoraSettingsV2, and pdf-export.js.
+  Fonts / Libraries  : Fonts=[Inter] | Libs=[PDF Export, Bootstrap]
+  Shared Modules     : medora-tokens.css, medora-shell-overrides.css, medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : None called in JS
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_auth_session, medora_reception_store_v10
+  Key Modules/Files  : admissions, appointments-hub, appointments, audit, auth, billing-reports-hub, billing, care-programs, checkin, clinical-alerts, consent-management, consent, coordination-hub, dashboard, departments, documents, guardians, identity, laboratory, messages-alerts-hub, messages, notifications, patient-profile, patients-hub, pharmacy, profile, queue-hub, queue, referrals, registration, reports, scanning, schedules, search, settings-hub, settings, support, walkins
+  Routes / Views     : dashboard, clinical-alerts, profile, settings, admissions, beds, transfers, discharge, today, upcoming, schedules, care-programs, history, all, login, reg, appt, payment, user, outpatient, inpatient, pending, packages, subscriptions, invoices ... (+35 more)
+  Core Functions     :
+    * Patient Registration, Search & full Patient Profile hub
+    * Appointments Hub, Walk-ins, Schedules & Queue/Check-in Hub
+    * IPD Admissions, Bed Allocation, Transfers & Discharge
+    * OPD/IPD Billing & Reports Hub (9 KPI cards + client workflows)
+    * Identity Verification, Consent Management & Guardian Records
+    * Document Management & Scanning module
+    * Coordination Hub (Lab, Pharmacy, Referrals, Care Programs)
+    * Messages & Clinical Alerts Hub, Audit Log, Settings & Support
+  Primary Flow       : Reception registers/searches patient -> books appointment or walk-in -> checks in & manages queue -> handles IPD admissions/beds & OPD/IPD billing -> coordinates referrals/lab/pharmacy. NOTE: Uses medora_reception_store_v10 (Doctor Portal still references v6!).
+
+----------------------------------------------------------------------------------------------------
+19. NURSE-PORTAL  —  Nurse Portal — Hospital Management System
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Registered Nurse (RN) — Gold Standard UI
+  Purpose            : Reference UI standard for the entire Medora ecosystem. Manages inpatient tasks, patient records, vitals/clinical care, lab orders, care plans, shift handover, critical alerts, consent, and duty roster.
+  Codebase Size      : 22 files (2099 KB) | HTML: 1 | CSS: 4 | JS: 12 | ~8 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=YES
+  Design & Shell     : GOLD STANDARD REFERENCE (#242424 sidebar, 252px expanded / 64px collapsed, 64px header, #F8F9FA bg, #303030 primary btn, Inter/Plus Jakarta Sans/JetBrains Mono, Lucide icons, Chart.js, settings-v2).
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, Chart.js, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[findById, list, notify, upsert] | collections=[employees, leaveRequests, shifts, vitals]
+  Identity Resolver  : getLinkedStaffId
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_active_hospital, medora_breakglass_patient_, medora_nurse_auth_context, medora_nurse_online_status, medora_task_consent_, medora_vitals_draft_
+  Key Modules/Files  : js/app.js, js/auth.js, js/clinical.js, js/dashboard.js, js/data.js, js/my-duty-roster.js, js/navigation.js, js/nurse-lab-flow.js, js/patients.js, js/shared-lab-flow.js, js/shift-handover.js, js/tasks.js
+  Routes / Views     : dashboard, tasks-inpatient, patients, clinical-care, medication-laboratory, care-monitoring, messages-alerts, critical-alerts, consent, settings, help, messages-alerts/notifications, settings/profile, my-duty-roster, settings/leaves, settings/preferences, settings/password
+  Core Functions     :
+    * Dashboard with KPI cards & Chart.js trends
+    * Tasks & Inpatient Care + Shift Handover
+    * Patients & Records with break-glass emergency access (medora_breakglass_patient_)
+    * Clinical Care & Vitals logging (drafts + writes bridge vitals)
+    * Connected Lab Orders (shared-lab-flow.js <-> Laboratory Portal)
+    * Care Plans & Monitoring + Critical Alerts & Escalations
+    * Consent Management (per-task medora_task_consent_)
+    * My Duty Roster & Leave Requests (reads/writes HR shifts/leaveRequests via MedoraBridge + MedoraIdentity.getLinkedStaffId)
+  Primary Flow       : Nurse logs in (resolves EMP-xxx via MedoraIdentity) -> views tasks/patients -> logs vitals (bridge vitals) -> submits lab order (shared-lab-flow.js -> Lab Portal) -> tracks critical alerts & handover -> views HR duty roster & submits leaveRequests.
+
+----------------------------------------------------------------------------------------------------
+20. NURSE-PORTAL-LIVE  —  Nurse Portal — Hospital Management System
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Clinical & Diagnostics | Registered Nurse (RN) — Live Duplicate Copy
+  Purpose            : Live deployment copy mirroring nurse-portal (identical JS modules, routes, and 6 shared localStorage keys; 23 files vs 22 in nurse-portal).
+  Codebase Size      : 23 files (2100 KB) | HTML: 1 | CSS: 4 | JS: 12 | ~8 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=YES
+  Design & Shell     : Identical to nurse-portal gold standard design system.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, Chart.js, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[findById, list, notify, upsert] | collections=[employees, leaveRequests, shifts, vitals]
+  Identity Resolver  : getLinkedStaffId
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_active_hospital, medora_breakglass_patient_, medora_nurse_auth_context, medora_nurse_online_status, medora_task_consent_, medora_vitals_draft_
+  Key Modules/Files  : js/app.js, js/auth.js, js/clinical.js, js/dashboard.js, js/data.js, js/my-duty-roster.js, js/navigation.js, js/nurse-lab-flow.js, js/patients.js, js/shared-lab-flow.js, js/shift-handover.js, js/tasks.js
+  Routes / Views     : dashboard, tasks-inpatient, patients, clinical-care, medication-laboratory, care-monitoring, messages-alerts, critical-alerts, consent, settings, help, messages-alerts/notifications, settings/profile, my-duty-roster, settings/leaves, settings/preferences, settings/password
+  Core Functions     :
+    * Same full clinical, lab, vitals, consent, handover, and HR duty-roster functionality as nurse-portal
+    * Shares medora_nurse_auth_context, medora_active_hospital, medora_vitals_draft_, medora_breakglass_patient_, medora_task_consent_, medora_nurse_online_status with nurse-portal
+  Primary Flow       : Same workflow as nurse-portal. Note: Having root index.html + nurse-portal/ + nurse-portal-live/ creates 3 copies of the Nurse Portal in the repo that must be kept in sync.
+
+----------------------------------------------------------------------------------------------------
+21. PROCUREMENT-PORTAL  —  Procurement &amp; Supply Chain Officer — Medora Hospital
+----------------------------------------------------------------------------------------------------
+  Group / Role       : Operations & Workforce | Procurement & Supply Chain Officer
+  Purpose            : Hospital inventory management, purchase orders, wholesale supplier management, verification, forecasting, and fulfilling department resource requests.
+  Codebase Size      : 23 files (573 KB) | HTML: 1 | CSS: 5 | JS: 13 | ~8 functions
+  Runtime / Deploy   : Local server script=YES | Netlify config=YES
+  Design & Shell     : Matches Nurse Portal shell (#242424 sidebar, 64px header, Lucide icons, settings-v2). Includes server.ps1 + Netlify config.
+  Fonts / Libraries  : Fonts=[Inter, JetBrains Mono, Plus Jakarta Sans] | Libs=[Lucide Icons, PDF Export]
+  Shared Modules     : medora-data-bridge.js, medora-identity.js, medora-ui-init.js, medora-settings-v2.js, pdf-export.js
+  Bridge Operations  : ops=[list, notify, upsert] | collections=[resourceRequests]
+  Identity Resolver  : Not called directly
+  Cross-Portal Refs  : hr-payroll-portal
+  LocalStorage Keys  : medora_core_inventory_forecast_v1, medora_procurement_online_status, medora_procurement_portal_data_v2
+  Key Modules/Files  : js/app.js, js/auth.js, js/dashboard.js, js/data.js, js/help.js, js/inventory-forecasting-engine.js, js/inventory.js, js/navigation.js, js/procurement.js, js/reports.js, js/settings.js, js/verification.js, js/wholesale.js
+  Routes / Views     : dashboard, procurement, inventory, wholesale, reports, settings, help, notifications, settings/profile, settings/leaves, settings/notifications, settings/password
+  Core Functions     :
+    * Procurement orders & supplier/wholesale management
+    * Inventory tracking & verification workflows
+    * Embedded Inventory Forecasting Engine (shares medora_core_inventory_forecast_v1 with core-platform-engines)
+    * Resource Request fulfillment (reads/updates bridge resourceRequests from Dept Lead)
+    * Notifications, reports & PDF export
+  Primary Flow       : Dept Lead submits resourceRequest via MedoraBridge -> Procurement fulfills order -> updates inventory & forecasting state (medora_core_inventory_forecast_v1 shared with Core Platform Engines).
+
+====================================================================================================
+5. END-TO-END CROSS-PORTAL WORKFLOW DIAGRAMS
+====================================================================================================
+
+5.1 CLINICAL PATIENT JOURNEY
+  [CHW Portal] --(referral, planned)--> [Reception Portal (medora_reception_store_v10)]
+                                                |
+                                 (MISMATCH: Doctor reads v6!)
+                                                v
+                                        [Doctor Portal]
+                                     /      |       \
+                 (bridge labOrders) /       |        \ (bridge imagingOrders)
+                                   v        v         v
+                          [Lab Portal]  [Nurse Portal]  [Imaging Portal]
+                               ^            |  ^              |
+                               | (shared-lab-flow.js v4)      | (not yet bridged)
+                               +------------+                 v
+                                                      [Radiologist Portal]
+
+  [Billing Portal (medora_billing_portal_v2)]  <--not bridged-->  [Insurance Portal (medora_ins_*)]
+
+5.2 WORKFORCE, HR & IDENTITY LIFECYCLE
+  [HR & Payroll Portal] --(employees, shifts, leaveRequests, payslips via MedoraBridge)-->
+      |-- [Facility Admin Portal] (links portalAccountId <-> EMP-xxx via MedoraIdentity)
+      |-- [Nurse Portal / Live]   (reads shifts/employees, submits leaveRequests)
+      |-- [Laboratory Portal]     (reads employees/shifts/leaveRequests for Duty Roster)
+      |-- [Medical Director]      (reads employees/shifts/leaveRequests)
+      +-- [Department Lead]       (publishes shifts & staffTasks via MedoraBridge)
+
+5.3 QUALITY, INCIDENTS & GOVERNANCE FLOW
+  [Department Lead]  --(bridge incidents)--> [Medical Director Portal]
+  [Compliance & Quality] --(bridge incidents)--> [Medical Director Portal]
+  [Facility Admin]   --(bridge hospitalConfig)--> [ALL portals w/ medora-ui-init.js]
+
+5.4 SUPPLY CHAIN & FORECASTING FLOW
+  [Department Lead] --(bridge resourceRequests)--> [Procurement Portal]
+  [Core Platform Engines] <--(medora_core_inventory_forecast_v1)--> [Procurement Portal]
+
+5.5 IT & PLATFORM SUPPORT FLOW
+  [Doctor Portal] --(bridge supportTickets)--> [Platform Support Portal]
+
+====================================================================================================
+6. INTEGRATION GAPS, VERSION MISMATCHES & RECOMMENDED FIXES
+====================================================================================================
+
+  [HIGH] 1. Reception <-> Doctor localStorage Version Mismatch
+            - medora-reception-portal now saves to: medora_reception_store_v10
+            - medora-doctor-portal still reads:     medora_reception_store_v6
+            - Fix: Unify both onto MedoraBridge (patients, appointments, encounters) or v10.
+
+  [HIGH] 2. Dual Lab Order Channels
+            - Doctor writes lab orders to MedoraBridge ("labOrders").
+            - Nurse <-> Laboratory sync via separate key ("medora_shared_lab_orders_v1").
+            - Fix: Mirror Doctor labOrders into shared-lab-flow.js or migrate Nurse/Lab to bridge.
+
+  [HIGH] 3. Insurance Portal Completely Isolated
+            - insurance/ does not load shared/ CSS tokens or MedoraBridge JS scripts.
+            - Fix: Wire shared/ CSS + MedoraBridge (invoices, claims) between Billing and Insurance.
+
+  [MED]  4. 8 Portals Load MedoraBridge Without Calling It
+            - chw, core-platform-engines, executive, identity-steward, medora-ahp,
+              medora-billing, MEDORA-Radiologist-Portal, medora-reception-portal.
+            - Fix: Wire priority flows first: Reception->Doctor, Imaging->Radiologist,
+              Billing->Insurance, Identity Steward->patients, Executive<-KPIs.
+
+  [MED]  5. Duplicate Nurse Portal Copies (3x)
+            - Root index.html, nurse-portal/, and nurse-portal-live/ are near-identical copies.
+            - Fix: Designate one canonical source and automate sync or redirect.
+
+  [LOW]  6. Minor Branding Inconsistency ("MEDORA" vs "MEDOREA")
+            - Doctor & Reception portals use "MEDOREA" while the rest of the ecosystem uses "MEDORA".
+
+  [LOW]  7. Unused Bridge Collections & Missing Standalone Portals
+            - Bridge collections not yet wired: patients, encounters, radiologyReports, invoices,
+              claims, referrals.
+            - Referenced in flows but not present as separate folders: Patient Portal, Pharmacy Portal.
+
+====================================================================================================
+END OF REPORT
+====================================================================================================

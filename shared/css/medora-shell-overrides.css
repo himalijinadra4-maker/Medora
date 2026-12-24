@@ -171,3 +171,581 @@ table thead th {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   DOCTOR PORTAL MASTER DESIGN SYSTEM — TYPOGRAPHY, ICONS & LAYOUT
+   Extracted verbatim from medora-doctor-portal/css/{styles,layout,components}.css
+   Colors & logos preserved per portal (no color overrides below).
+   ========================================================================== */
+:root {
+  --sidebar-width-expanded: 230px;
+  --sidebar-width-collapsed: 66px;
+  --topbar-height: 62px;
+  --border-radius: 8px;
+  --border-radius-lg: 10px;
+  --border-radius-sm: 6px;
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-dropdown: 0 4px 14px rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+html, body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code, pre, .font-mono, .mono-code, .text-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+/* Headings & Text Scale (Doctor Portal verbatim) */
+h1, .page-title, .heading-1 {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.25;
+}
+
+h2, .heading-2 {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.005em !important;
+  line-height: 1.3;
+}
+
+h3, .heading-3 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  line-height: 1.3;
+}
+
+.page-subtitle, .text-sub {
+  font-size: 12px !important;
+  line-height: 1.45;
+}
+
+/* Sidebar Dimensions & Typography (Doctor Portal verbatim) */
+.sidebar,
+aside.sidebar,
+.app-sidebar,
+#sidebar {
+  width: 230px;
+}
+
+.sidebar.collapsed,
+.app-sidebar.collapsed,
+#sidebar.collapsed {
+  width: 66px;
+}
+
+.sidebar-header {
+  height: 62px;
+  padding: 0 16px;
+}
+
+.nav-section-title,
+.nav-group-title {
+  font-size: 10px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em !important;
+  font-weight: 600 !important;
+  padding: 10px 10px 4px 10px;
+}
+
+.sidebar .nav-item,
+.sidebar .nav-link,
+.sidebar .sidebar-link,
+.app-sidebar .nav-link,
+.app-sidebar .nav-item {
+  height: 36px;
+  padding: 0 10px;
+  margin-bottom: 2px;
+  border-radius: 6px;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.sidebar .nav-item.active,
+.sidebar .nav-link.active,
+.sidebar .sidebar-link.active,
+.app-sidebar .nav-link.active {
+  font-weight: 600 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.sidebar .nav-link.active::before,
+.sidebar .nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  background-color: #FFFFFF;
+  border-radius: 0 2px 2px 0;
+}
+
+.sidebar .nav-label {
+  font-size: 13px !important;
+  line-height: 1.25;
+}
+
+/* Unified Outline SVG Icon System (Doctor Portal verbatim: 18px nav, 15px btn, 14px btn-sm, stroke 1.8/2) */
+.sidebar svg,
+.sidebar i[data-lucide],
+.nav-icon svg,
+.card-title svg,
+.card-header svg,
+.stat-icon-wrapper svg,
+.top-header svg,
+.topbar svg,
+.app-header svg {
+  width: 18px;
+  height: 18px;
+  min-width: 16px;
+  min-height: 16px;
+  max-width: 20px;
+  max-height: 20px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nav-icon svg,
+.sidebar svg {
+  stroke-width: 1.8;
+}
+
+.top-header svg,
+.topbar svg,
+.app-header svg {
+  stroke-width: 2;
+}
+
+/* Top Bar Height & Typography (Doctor Portal verbatim) */
+.top-header,
+.topbar,
+.app-header,
+header.top-header {
+  height: 62px !important;
+  min-height: 62px !important;
+  font-size: 13px !important;
+}
+
+/* Cards & KPI Stat Cards (Doctor Portal verbatim) */
+.card,
+.table-card {
+  border-radius: 10px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.card-header {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+}
+
+.card-title {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.2;
+  gap: 8px;
+}
+
+.stat-label,
+.kpi-label {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.2;
+}
+
+.stat-value,
+.kpi-value {
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  line-height: 1.1;
+}
+
+.stat-meta,
+.kpi-meta {
+  font-size: 11.5px !important;
+  line-height: 1.35;
+}
+
+.stat-icon-wrapper {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+/* Tabs (Doctor Portal verbatim) */
+.tabs-header,
+.tab-nav {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.tab-btn,
+.tab-item {
+  padding: 12px 14px;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  font-family: inherit !important;
+  gap: 8px;
+}
+
+/* Tables (Doctor Portal verbatim) */
+table thead th {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+
+table tbody td {
+  font-size: 13px !important;
+  padding: 11px 14px;
+  vertical-align: middle;
+}
+
+/* Forms (Doctor Portal verbatim) */
+.form-label {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+.form-control,
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="date"],
+input[type="password"],
+input[type="search"],
+select,
+textarea {
+  font-family: inherit !important;
+  font-size: 13px !important;
+}
+
+/* Buttons & Button Icons (Doctor Portal verbatim) */
+.btn {
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  height: 36px;
+  padding: 0 14px;
+  gap: 8px;
+  border-radius: 8px;
+  line-height: 1.25;
+}
+
+.btn svg {
+  width: 15px;
+  height: 15px;
+  min-width: 14px;
+  min-height: 14px;
+  max-width: 16px;
+  max-height: 16px;
+  flex-shrink: 0;
+  stroke-width: 2;
+}
+
+.btn-sm {
+  height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+}
+
+.btn-sm svg {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px;
+  min-height: 14px;
+  max-width: 14px;
+  max-height: 14px;
+}
+
+.btn-lg {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+.btn-lg svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-icon-only {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-icon-only svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Modals (Doctor Portal verbatim) */
+.modal-header h2,
+.modal-header h3,
+.modal-title {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+
+.tag-chip {
+  font-size: 11px !important;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   SHARED "MY AVAILABILITY & LEAVE" LAYOUT (IMAGING PORTAL REFERENCE)
+   ========================================================================== */
+.leave-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.leave-settings-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--medora-border-color);
+}
+
+.leave-settings-header h2 {
+  margin: 0 0 4px 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.leave-settings-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+.leave-settings-summary > div {
+  background: var(--medora-surface-secondary);
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-md);
+  padding: 12px 16px;
+}
+
+.leave-settings-summary dt {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--medora-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+
+.leave-settings-summary dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--medora-text-primary);
+}
+
+.leave-settings-section h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 10px 0;
+  color: var(--medora-text-primary);
+}
+
+.leave-approved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leave-approved-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--medora-surface-secondary);
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-md);
+  font-size: 13px;
+}
+
+.leave-settings-empty {
+  margin: 0;
+  padding: 14px;
+  background: var(--medora-surface-secondary);
+  border: 1px dashed var(--medora-border-color);
+  border-radius: var(--medora-radius-md);
+  font-size: 12.5px;
+}
+
+.medora-al-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+
+.medora-al-modal {
+  width: 100%;
+  max-width: 480px;
+  background: #FFFFFF;
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-lg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+}
+
+.medora-al-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--medora-border-color);
+}
+
+.medora-al-modal-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.medora-al-close {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--medora-text-secondary);
+}
+
+.medora-al-modal-body {
+  padding: 18px;
+}
+
+.medora-al-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--medora-border-color);
+  background: var(--medora-surface-secondary);
+}
+
+/* ==========================================================================
+   COMPACT 3-DOT "MORE ACTIONS" DROPDOWN FOR CROWDED TABLES
+   ========================================================================== */
+.medora-action-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.medora-action-toggle {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-md);
+  background: #FFFFFF;
+  color: var(--medora-text-primary);
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.medora-action-toggle:hover {
+  background: var(--medora-surface-secondary);
+}
+
+.medora-action-dropdown {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 155px;
+  background: #FFFFFF;
+  border: 1px solid var(--medora-border-color);
+  border-radius: var(--medora-radius-md);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  padding: 4px;
+  z-index: 500;
+  text-align: left;
+}
+
+.medora-action-menu.open .medora-action-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.medora-action-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--medora-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 7px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.medora-action-item:hover {
+  background: var(--medora-surface-secondary);
+}
+
+.medora-action-item.danger {
+  color: #B91C1C;
+}
+
+.medora-action-item.danger:hover {
+  background: #FEE2E2;
+}

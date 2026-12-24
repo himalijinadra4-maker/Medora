@@ -37,7 +37,11 @@ window.SettingsPage = (function() {
     {
       title: 'Schedule & Availability',
       items: [
-        { id: 'working-hours', label: 'Working Hours' }
+        { id: 'working-hours', label: 'Working Hours' },
+        { id: 'shifts', label: 'Shift Details' },
+        { id: 'leave', label: 'Leave & Holidays' },
+        { id: 'attendance', label: 'My Attendance' },
+        { id: 'payslips', label: 'My Payslips' }
       ]
     }
   ];
@@ -64,7 +68,7 @@ window.SettingsPage = (function() {
   }
 
   function render(container, params) {
-    setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
+    /* duplicate bottom HR settings mount disabled */
     if (params && params.section) activeSection = params.section;
     const u = MedoraStore.getCurrentUser();
     const fac = MedoraStore.getActiveFacility();
@@ -148,6 +152,24 @@ window.SettingsPage = (function() {
     const s = MedoraStore.getSettings();
     const facs = MedoraStore.getAuthorizedFacilities();
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    if (['shifts', 'leave', 'attendance', 'payslips'].includes(sec) && window.MedoraSettingsV2 && typeof window.MedoraSettingsV2.renderPanel === 'function') {
+      const isInd = !!u.independentPracticeMode || /independent/i.test(String(fac.name || ''));
+      return window.MedoraSettingsV2.renderPanel(sec, {
+        name: u.fullName || 'AHP Clinician',
+        accountId: u.id || 'AHP-2026-001',
+        staffId: u.id || 'AHP-2026-001',
+        employeeId: u.id || 'AHP-2026-001',
+        role: u.discipline || 'Allied Health Professional',
+        department: u.department || 'Allied Health & Rehabilitation',
+        email: u.email || '',
+        phone: u.phone || '',
+        shift: u.workingHours || '08:00 AM – 05:00 PM',
+        hospital: fac.name || 'St. Jude Medical Center',
+        currency: 'GHS',
+        isIndependent: isInd
+      }, { portal: 'medora-ahp-portal', onRefresh: () => SettingsPage.selectSection(sec) });
+    }
 
     if (sec === 'view-profile') {
       return `

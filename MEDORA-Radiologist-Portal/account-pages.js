@@ -63,9 +63,17 @@ function ticketModal(){
 }
 function leavePanel(){
   const requests=M.db.leaveRequests||[];
-  const columns=['Reference','Leave type','Start date','End date','Status'];
-  const row=r=>[esc(r.id),esc(r.type),date(r.start),date(r.end),badge(r.status,r.status==='Approved'?'green':'amber')];
-  return '<div class="row between"><div>'+def([['Working hours',staff.hours||'Unavailable'],['Current availability',M.db.profile.availability?'Online':'Offline']])+'</div>'+btn('Apply for Leave','leave','','primary')+'</div><h3 class="section-subtitle">Upcoming Approved Leave</h3>'+table(columns,requests.filter(r=>r.status==='Approved'&&r.end>=M.today()).map(row),'No upcoming approved leave.')+'<h3 class="section-subtitle">My Leave Requests</h3>'+table(columns,requests.map(row),'No leave requests filed.');
+  const today=M.today();
+  const approved=requests.filter(r=>r.status==='Approved'&&r.end>=today);
+  const avail=M.db.profile.availability?'Online':'Offline';
+  const availBadge=M.db.profile.availability?'<span class="badge badge-success"><span class="badge-dot"></span>Online</span>':'<span class="badge badge-neutral"><span class="badge-dot"></span>Offline</span>';
+  const row=r=>[esc(r.type),date(r.start),date(r.end),badge(r.status,r.status==='Approved'?'green':(r.status==='Rejected'?'red':'amber'))];
+  return '<div class="leave-settings">'+
+    '<div class="leave-settings-header"><div><h2>My Availability &amp; Leave</h2><p class="text-sub">View your assigned working hours, current portal availability, and leave requests.</p></div>'+btn('Apply for Leave','leave','','primary')+'</div>'+
+    '<dl class="leave-settings-summary"><div><dt>Assigned working hours</dt><dd>'+esc(staff.hours||'Not recorded')+'</dd></div><div><dt>Current portal availability</dt><dd>'+availBadge+'</dd></div></dl>'+
+    '<section class="leave-settings-section"><h3>Upcoming approved leave</h3>'+(approved.length?'<ul class="leave-approved-list">'+approved.map(r=>'<li><strong>'+esc(r.type)+'</strong><span>'+date(r.start)+(r.end!==r.start?' – '+date(r.end):'')+'</span></li>').join('')+'</ul>':'<p class="leave-settings-empty text-sub">No upcoming approved leave.</p>')+'</section>'+
+    '<section class="leave-settings-section"><h3>My Leave Requests</h3>'+table(['Leave Type','Start Date','End Date','Status'],requests.map(row),'No leave requests submitted.')+'</section>'+
+  '</div>';
 }
 function leaveModal(){
   formModal('Apply for Leave','leave',select('Leave type','type',['Annual Leave','Personal Leave','Other'])+field('Start date','start','','required type="date" min="'+M.today()+'"')+field('End date','end','','required type="date" min="'+M.today()+'"')+area('Reason','reason','',true),'Submit Leave Request');

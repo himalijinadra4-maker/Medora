@@ -541,23 +541,25 @@ window.MedoraComponents = (function() {
     if (!container) return;
     const isCollapsed = MedoraStore.isSidebarCollapsed();
     const metrics = MedoraStore.getSummaryMetrics();
+    const fullAccess = MedoraStore.hasFullAccess ? MedoraStore.hasFullAccess() : !MedoraStore.isTechnician();
+    const modLabel = MedoraStore.getRoleModalityLabel ? MedoraStore.getRoleModalityLabel() : 'Imaging';
 
     const imagingRoutes = [
       { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-      { id: 'imaging-orders', label: 'Imaging Orders', icon: 'imaging-orders', badge: metrics.pendingRequests > 0 ? metrics.pendingRequests : null },
+      { id: 'imaging-orders', label: fullAccess ? 'Imaging Orders' : `${modLabel} Orders`, icon: 'imaging-orders', badge: metrics.pendingRequests > 0 ? metrics.pendingRequests : null },
       { id: 'check-in-preparation', label: 'Check-in & Preparation', icon: 'patients' },
       { id: 'technician-worklist', label: 'Technician Worklist', icon: 'appointments' },
       { id: 'scan-management', label: 'Scan Management', icon: 'imaging-reports' },
-      { id: 'equipment-management', label: 'Equipment Management', icon: 'settings' },
+      { id: 'equipment-management', label: fullAccess ? 'Equipment Management' : `${modLabel} Equipment`, icon: 'settings' },
       { id: 'radiologist-coordination', label: 'Radiologist Coordination', icon: 'imaging-reports' },
       { id: 'messages-alerts', label: 'Messages & Alerts', icon: 'messages-alerts', badge: metrics.unreadMessages || null },
-      { id: 'billing-coordination', label: 'Billing Coordination', icon: 'billing-status' },
+      ...(fullAccess ? [{ id: 'billing-coordination', label: 'Billing Coordination', icon: 'billing-status' }] : []),
       { id: 'reports', label: 'Reports', icon: 'reports' },
-      { id: 'staff-management', label: 'Staff Management', icon: 'patients' }
+      ...(fullAccess ? [{ id: 'staff-management', label: 'Staff Management', icon: 'patients' }] : [])
     ];
 
     const accountRoutes = [
-      { id: 'consent-management', label: 'Consent Management', icon: 'consent-management' },
+      ...(fullAccess ? [{ id: 'consent-management', label: 'Consent Management', icon: 'consent-management' }] : []),
       { id: 'settings', label: 'Settings', icon: 'settings' },
       { id: 'help-support', label: 'Help & Support', icon: 'help-support' }
     ];

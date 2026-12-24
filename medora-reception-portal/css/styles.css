@@ -2,39 +2,39 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Doctor Portal Unified Brand & Surface Palette */
-  --sidebar-bg: #0A3858;
-  --sidebar-active-bg: #007BBF;
-  --sidebar-hover-bg: rgba(255, 255, 255, 0.10);
-  --sidebar-border: #082D47;
+  /* Imaging / Monochrome Grey & Black Brand Palette */
+  --sidebar-bg: #272A28;
+  --sidebar-active-bg: #414542;
+  --sidebar-hover-bg: #333734;
+  --sidebar-border: #383D3A;
 
-  --app-bg: #F4F7FA;
+  --app-bg: #F3F5F4;
   --card-bg: #FFFFFF;
   --topbar-bg: #FFFFFF;
-  --secondary-bg: #EEF4F9;
-  --hover-bg: #EBF3FA;
+  --secondary-bg: #EEEEEE;
+  --hover-bg: #F3F4F6;
 
-  --heading-color: #0A3858;
-  --text-primary: #0F2942;
-  --text-secondary: #4B647A;
-  --text-muted: #6E859A;
-  --border-color: #D8E4EE;
-  --border-light: #E8EFF5;
+  --heading-color: #17201D;
+  --text-primary: #17201D;
+  --text-secondary: #5C6662;
+  --text-muted: #848E8A;
+  --border-color: #DFE4E1;
+  --border-light: #ECEFEF;
 
-  --primary-btn: #007BBF;
-  --primary-btn-hover: #00679F;
+  --primary-btn: #2D302E;
+  --primary-btn-hover: #1F2220;
   --primary-btn-text: #FFFFFF;
 
-  /* Doctor Portal Soft-Tinted KPI Card Tokens */
-  --kpi-blue-bg: #E4F0F9;
-  --kpi-blue-border: #C9DFEE;
-  --kpi-blue-icon-bg: #CEE4F5;
-  --kpi-blue-accent: #007BBF;
+  /* Monochrome KPI Card Tokens */
+  --kpi-blue-bg: #F4F5F6;
+  --kpi-blue-border: #D9DDE0;
+  --kpi-blue-icon-bg: #E5E7EB;
+  --kpi-blue-accent: #272A28;
 
-  --kpi-teal-bg: #E2F2EE;
-  --kpi-teal-border: #C5E3D9;
-  --kpi-teal-icon-bg: #C8E7DE;
-  --kpi-teal-accent: #0F766E;
+  --kpi-teal-bg: #F4F5F6;
+  --kpi-teal-border: #D9DDE0;
+  --kpi-teal-icon-bg: #E5E7EB;
+  --kpi-teal-accent: #272A28;
 
   --kpi-critical-bg: #FCE8E8;
   --kpi-critical-border: #F1CDCD;
@@ -60,10 +60,10 @@
   --critical-text: #B91C1C;
   --critical-border: #F1CDCD;
 
-  --info: #007BBF;
-  --info-bg: #E4F0F9;
-  --info-text: #0A3858;
-  --info-border: #C9DFEE;
+  --info: #272A28;
+  --info-bg: #F3F4F6;
+  --info-text: #17201D;
+  --info-border: #D1D5DB;
 
   /* Dimensions */
   --sidebar-width-expanded: 240px;

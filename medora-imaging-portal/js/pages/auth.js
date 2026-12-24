@@ -11,15 +11,22 @@ window.MedoraAuthPage = (function() {
     let authStep = 'login'; // 'login' | 'otp' | 'signup' | 'approval_pending' | 'forgot' | 'forgot_otp' | 'forgot_new_password'
     let pendingUser = null;
     let resetEmail = 'daniel.mensah@stjude-health.org';
-    const coordinator = { ...MedoraData.staffProfile, operationalRole: 'Imaging Coordinator' };
-    const technician = { ...coordinator, name: 'Abena Boateng', staffId: 'IMG-2026-019',
-      email: 'abena.boateng@stjude-health.org', designation: 'CT/MRI Technologist',
-      operationalRole: 'Imaging Technician', registrationNumber: '', phone: '',
-      permissions: { ...coordinator.permissions, canViewGhanaCard: false } };
-    const findAccount = identity => [coordinator, technician].find(account =>
-      [account.staffId, account.email].some(value => value.toLowerCase() === identity.toLowerCase()));
+    const base = MedoraData.staffProfile;
+    const ACCOUNTS = [
+      { ...base, name: 'Dr. Kwame Mensah', staffId: 'IMG-2026-010', email: 'kwame.mensah@stjude-health.org', designation: 'Imaging Department Head', operationalRole: 'Imaging Department Head', authorizedModalities: ['ALL'], permissions: { ...base.permissions, canViewGhanaCard: true, canManageStaff: true, canViewBilling: true, canViewConsent: true } },
+      { ...base, operationalRole: 'Imaging Coordinator', authorizedModalities: ['ALL'], permissions: { ...base.permissions, canViewGhanaCard: true, canManageStaff: true, canViewBilling: true, canViewConsent: true } },
+      { ...base, name: 'Kofi Asante', staffId: 'IMG-2026-021', email: 'kofi.asante@stjude-health.org', designation: 'MRI Technician', operationalRole: 'MRI Technician', authorizedModalities: ['MRI'], registrationNumber: 'RAD-MRI-2021', permissions: { ...base.permissions, canViewGhanaCard: false, canManageStaff: false, canViewBilling: false, canViewConsent: false } },
+      { ...base, name: 'Abena Boateng', staffId: 'IMG-2026-022', email: 'abena.boateng@stjude-health.org', designation: 'CT Scan Technician', operationalRole: 'CT Scan Technician', authorizedModalities: ['CT Scan'], registrationNumber: 'RAD-CT-2022', permissions: { ...base.permissions, canViewGhanaCard: false, canManageStaff: false, canViewBilling: false, canViewConsent: false } },
+      { ...base, name: 'Yaw Osei', staffId: 'IMG-2026-023', email: 'yaw.osei@stjude-health.org', designation: 'X-Ray Technician', operationalRole: 'X-Ray Technician', authorizedModalities: ['X-ray'], registrationNumber: 'RAD-XR-2023', permissions: { ...base.permissions, canViewGhanaCard: false, canManageStaff: false, canViewBilling: false, canViewConsent: false } },
+      { ...base, name: 'Ama Darko', staffId: 'IMG-2026-024', email: 'ama.darko@stjude-health.org', designation: 'Ultrasound Technician / Sonographer', operationalRole: 'Ultrasound Technician / Sonographer', authorizedModalities: ['Ultrasound'], registrationNumber: 'RAD-US-2024', permissions: { ...base.permissions, canViewGhanaCard: false, canManageStaff: false, canViewBilling: false, canViewConsent: false } },
+      { ...base, name: 'Efua Nyarko', staffId: 'IMG-2026-025', email: 'efua.nyarko@stjude-health.org', designation: 'Mammography Technician', operationalRole: 'Mammography Technician', authorizedModalities: ['Mammography'], registrationNumber: 'RAD-MG-2025', permissions: { ...base.permissions, canViewGhanaCard: false, canManageStaff: false, canViewBilling: false, canViewConsent: false } }
+    ];
+    const findAccount = identity => ACCOUNTS.find(account =>
+      [account.staffId, account.email].some(value => value.toLowerCase() === String(identity || '').trim().toLowerCase()));
     const passwordKey = account => 'medora-demo-password-' + account.staffId;
-    let loginIdentity = 'IMG-2026-018';
+    let selectedRole = 'Imaging Coordinator';
+    const defaultAcct = ACCOUNTS.find(a => a.operationalRole === selectedRole) || ACCOUNTS[0];
+    let loginIdentity = defaultAcct ? defaultAcct.email : '';
 
     const ic = MedoraComponents.getIcon;
 
@@ -49,27 +56,27 @@ window.MedoraAuthPage = (function() {
     function renderStepForm() {
       if (authStep === 'login') {
         return `
-          <div class="auth-demo-box">
-            <div class="auth-demo-badge">${ic('sparkles')} <span>Imaging demonstration accounts</span></div>
-            <div style="font-family:monospace; font-size:11.5px; color:#1F2926;">
-              Staff ID / Email: <strong>IMG-2026-018</strong> / <strong>daniel.mensah@stjude-health.org</strong><br />
-              Technician: <strong>IMG-2026-019</strong><br />Password: <strong>Imaging2026!</strong>
-            </div>
-          </div>
-
           <form id="form-imaging-login">
             <div class="form-group">
-              <label class="form-label">Email or Staff ID <span class="required">*</span></label>
-              <input type="text" class="form-control" id="auth-username" value="${MedoraComponents.escapeHtml(loginIdentity)}" placeholder="IMG-2026-018 or staff email" required />
+              <label class="form-label" for="auth-role">Select Role <span class="required">*</span></label>
+              <select class="form-control" id="auth-role" required>
+                <option value="">-- Select Role --</option>
+                ${ACCOUNTS.map(a => `<option value="${MedoraComponents.escapeHtml(a.operationalRole)}" ${a.operationalRole === selectedRole ? 'selected' : ''}>${MedoraComponents.escapeHtml(a.operationalRole)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="auth-username">Email ID <span class="required">*</span></label>
+              <input type="text" class="form-control" id="auth-username" value="${MedoraComponents.escapeHtml(loginIdentity)}" placeholder="Enter your email ID or staff ID" required autocomplete="off" />
             </div>
 
             <div class="form-group">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <label class="form-label" style="margin:0;">Password <span class="required">*</span></label>
+                <label class="form-label" for="auth-password" style="margin:0;">Password <span class="required">*</span></label>
                 <a href="javascript:void(0)" id="link-forgot-pwd" style="font-size:11.5px; color:var(--mint-text); font-weight:500;">Forgot Password?</a>
               </div>
               <div style="position:relative;">
-                <input type="password" class="form-control" id="auth-password" value="Imaging2026!" placeholder="Enter password" required />
+                <input type="password" class="form-control" id="auth-password" value="${MedoraComponents.escapeHtml(defaultAcct ? (sessionStorage.getItem(passwordKey(defaultAcct)) || 'Imaging2026!') : '')}" placeholder="Enter password" required autocomplete="off" />
                 <button type="button" id="auth-toggle-pwd" title="Show/Hide Password" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); color:var(--text-muted); background:none; border:none; display:flex;">
                   ${ic('eye')}
                 </button>
@@ -78,7 +85,7 @@ window.MedoraAuthPage = (function() {
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; font-size:12px;">
               <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                <input type="checkbox" id="auth-remember" checked />
+                <input type="checkbox" id="auth-remember" />
                 <span>Remember Me on this workstation</span>
               </label>
             </div>
@@ -86,9 +93,6 @@ window.MedoraAuthPage = (function() {
             <div style="display:flex; flex-direction:column; gap:10px;">
               <button type="submit" class="btn btn-primary btn-lg w-full">
                 ${ic('lock')} Login (MFA Required)
-              </button>
-              <button type="button" class="btn btn-secondary btn-lg w-full" id="btn-instant-demo">
-                ${ic('check')} Quick Demo · Imaging Coordinator
               </button>
             </div>
 
@@ -327,19 +331,41 @@ window.MedoraAuthPage = (function() {
         };
       }
 
-      const demoBtn = document.getElementById('btn-instant-demo');
-      if (demoBtn) {
-        demoBtn.onclick = () => completeLogin(coordinator);
+      const roleSel = document.getElementById('auth-role');
+      if (roleSel) {
+        roleSel.onchange = () => {
+          selectedRole = roleSel.value;
+          const acct = ACCOUNTS.find(a => a.operationalRole === selectedRole);
+          const userInp = document.getElementById('auth-username');
+          const pwdInp = document.getElementById('auth-password');
+          if (acct) {
+            loginIdentity = acct.email;
+            if (userInp) userInp.value = acct.email;
+            if (pwdInp) pwdInp.value = sessionStorage.getItem(passwordKey(acct)) || 'Imaging2026!';
+          } else {
+            loginIdentity = '';
+            if (userInp) userInp.value = '';
+            if (pwdInp) pwdInp.value = '';
+          }
+        };
       }
 
       const loginForm = document.getElementById('form-imaging-login');
       if (loginForm) {
         loginForm.onsubmit = (e) => {
           e.preventDefault();
-          loginIdentity = document.getElementById('auth-username').value.trim() || 'IMG-2026-018';
+          selectedRole = document.getElementById('auth-role').value.trim();
+          loginIdentity = document.getElementById('auth-username').value.trim();
+          const pwd = document.getElementById('auth-password').value;
+          if (!selectedRole) {
+            return MedoraComponents.showToast('Please select your assigned role.', 'warning');
+          }
           const account = findAccount(loginIdentity);
-          if (!account || document.getElementById('auth-password').value !== (sessionStorage.getItem(passwordKey(account)) || 'Imaging2026!')) {
-            return MedoraComponents.showToast('Enter valid Imaging demo credentials.', 'error');
+          if (!account || pwd !== (sessionStorage.getItem(passwordKey(account)) || 'Imaging2026!')) {
+            return MedoraComponents.showToast('Invalid email/staff ID or password.', 'error');
+          }
+          if (account.operationalRole !== selectedRole) {
+            return MedoraComponents.showToast(`Selected role does not match this account's assigned role.`, 'error');
           }
           authStep = 'otp';
           updateView();
@@ -355,7 +381,11 @@ window.MedoraAuthPage = (function() {
             MedoraComponents.showToast('Please enter a 6-digit verification code.', 'warning');
             return;
           }
-          completeLogin(findAccount(loginIdentity));
+          const acct = findAccount(loginIdentity);
+          if (!acct || (selectedRole && acct.operationalRole !== selectedRole)) {
+            return MedoraComponents.showToast('Role verification failed. Please log in again.', 'error');
+          }
+          completeLogin(acct);
         };
       }
 

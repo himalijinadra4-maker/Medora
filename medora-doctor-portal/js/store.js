@@ -2956,11 +2956,11 @@ window.MedoraStore = (function() {
     const consentStr = String(patient.consentStatus || 'Full Clinical Consent').toLowerCase();
     const isAuthorized = demoPerm === 'Approved' && !consentStr.includes('restricted') && !consentStr.includes('rejected');
 
-    // Sync with Reception Portal registration record in localStorage when available
+    // Sync with Reception Portal registration record in localStorage (v10 primary, v6 legacy fallback)
     let recPatient = null;
     let recDoc = null;
     try {
-      const rawRec = localStorage.getItem('medora_reception_store_v6');
+      const rawRec = localStorage.getItem('medora_reception_store_v10') || localStorage.getItem('medora_reception_store_v6');
       if (rawRec) {
         const parsedRec = JSON.parse(rawRec);
         const recPatients = parsedRec && Array.isArray(parsedRec.patients) ? parsedRec.patients : [];
@@ -3354,10 +3354,39 @@ window.MedoraStore = (function() {
     };
   }
 
-  // Appointments
+  // Appointments (merges Reception-synced Doctor Appointments from MedoraBridge without duplicates)
   function getAppointments() {
     const list = currentData().appointments || [];
     const facId = getActiveFacilityId();
+    if (window.MedoraBridge && typeof window.MedoraBridge.list === 'function') {
+      try {
+        const bridgeAppts = window.MedoraBridge.list('appointments') || [];
+        const existingIds = new Set(list.map(a => a && a.id));
+        bridgeAppts.forEach(ba => {
+          if (!ba || !ba.id || existingIds.has(ba.id)) return;
+          const cat = ba.appointmentCategory || 'Doctor Appointment';
+          if (cat !== 'Doctor Appointment' && ba.workflowTarget !== 'doctor-appointments') return;
+          list.unshift({
+            id: ba.id,
+            patientId: ba.patientId,
+            patientName: ba.patientName,
+            mrn: ba.mrn || '',
+            doctorId: ba.doctorId || null,
+            doctorName: ba.doctorName || 'Not Assigned',
+            department: ba.department || 'General Medicine',
+            date: ba.date,
+            time: ba.time,
+            type: ba.type || 'General Consultation',
+            status: ba.status || 'Scheduled',
+            reason: ba.notes || '',
+            notes: ba.notes || '',
+            facilityId: ba.facilityId || facId,
+            source: 'MedoraBridge'
+          });
+          existingIds.add(ba.id);
+        });
+      } catch (_e) {}
+    }
     list.forEach((apt, idx) => {
       if (!apt.billing || apt.billing.facilityId !== facId || facId === 'independent-practice') {
         apt.billing = buildAppointmentBillingRecord(apt, idx, facId);

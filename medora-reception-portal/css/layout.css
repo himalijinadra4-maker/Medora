@@ -105,7 +105,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #0A3858;
+  color: #17201D;
 }
 
 .brand-badge svg {
@@ -131,12 +131,12 @@
   font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #0A3858;
+  color: #17201D;
 }
 
 .brand-sub {
   font-size: 9.5px;
-  color: #007BBF;
+  color: #272A28;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 700;

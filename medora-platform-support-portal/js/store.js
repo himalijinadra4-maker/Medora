@@ -262,6 +262,29 @@ window.MedoraStore = (function() {
         appliedAt: nowStamp().split(' ')[0]
       };
       state.leaveRequests.unshift(rec);
+      if (window.MedoraBridge && typeof window.MedoraBridge.upsert === 'function') {
+        try {
+          const prof = state.officer || state.profile || {};
+          const sid = prof.staffId || prof.employeeId || 'PSUP-001';
+          window.MedoraBridge.upsert('leaveRequests', {
+            id,
+            staffId: sid,
+            employeeId: sid,
+            staffName: prof.name || 'Platform Support Officer',
+            role: 'Platform Support Officer',
+            department: 'Platform & IT Support',
+            type: rec.leaveType,
+            startDate: rec.startDate,
+            endDate: rec.endDate,
+            reason: rec.reason,
+            status: 'Pending',
+            sourcePortal: 'medora-platform-support-portal'
+          }, 'medora-platform-support-portal');
+          if (typeof window.MedoraBridge.notify === 'function') {
+            window.MedoraBridge.notify({ title: 'Leave Request Pending — ' + (prof.name || sid), targetPortal: 'hr-payroll', sourcePortal: 'medora-platform-support-portal', details: `${rec.leaveType} (${rec.startDate} to ${rec.endDate})` });
+          }
+        } catch (_e) {}
+      }
       addAuditLog('Leave Request Submitted', `${id} — ${rec.leaveType} (${diff}d)`, '-', 'Pending');
       emit('settings-updated');
       return rec;

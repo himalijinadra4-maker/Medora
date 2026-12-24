@@ -11,25 +11,7 @@ window.SettingsPage = (function() {
   let auditPortal = 'all';
 
   
-  function _mountMedoraHrSettingsV2(container) {
-    try {
-      if (!container || !window.MedoraSettingsV2) return;
-      let host = container.querySelector('#medoraHrSettingsV2Mount');
-      if (!host) {
-        host = document.createElement('div');
-        host.id = 'medoraHrSettingsV2Mount';
-        host.style.marginTop = '18px';
-        const header = document.createElement('div');
-        header.style.cssText = 'font-size:12px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;';
-        header.textContent = 'HR Profile, Shifts & Leave (Synced)';
-        const inner = document.createElement('div');
-        host.appendChild(header);
-        host.appendChild(inner);
-        container.appendChild(host);
-        window.MedoraSettingsV2.render(inner, (typeof officer !== 'undefined' && officer ? { name: officer.name || 'Compliance Officer', employeeId: officer.id || officer.employeeId || '', role: officer.role || 'Compliance & Quality Officer', department: officer.department || 'Quality & Compliance', email: officer.email || 'compliance@medora.org' } : { name: 'Compliance Officer', employeeId: '', role: 'Compliance & Quality Officer', department: 'Quality & Compliance' }), { portal: 'medora-compliance-quality-portal' });
-      }
-    } catch (_e) {}
-  }
+  function _mountMedoraHrSettingsV2() { /* Duplicate bottom HR panel disabled; unified in main Settings nav */ }
 
   function render(container, params = {}) {
     setTimeout(() => _mountMedoraHrSettingsV2(container), 0);
@@ -86,11 +68,14 @@ window.SettingsPage = (function() {
           <div style="padding: 8px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em;">
             Settings &amp; Governance
           </div>
-          ${navItem('profile', 'user', 'Officer Profile & Credentials')}
-          ${navItem('notifications', 'bell', 'Account & Notifications')}
-          ${navItem('security', 'lock', 'Security & Authentication')}
+          ${navItem('profile', 'user', 'Profile Settings')}
+          ${navItem('shifts', 'calendar', 'Shift Details')}
+          ${navItem('schedule', 'calendar', 'Leave & Holidays')}
+          ${navItem('attendance', 'clock', 'My Attendance')}
+          ${navItem('payslips', 'shield', 'My Payslips')}
+          ${navItem('notifications', 'bell', 'Notification Preferences')}
           ${navItem('preferences', 'globe', 'Language & Preferences')}
-          ${navItem('schedule', 'calendar', 'Schedule & Availability')}
+          ${navItem('security', 'lock', 'Security & Authentication')}
           ${navItem('my-activity', 'activity', 'My Activity Trail')}
           ${navItem('audit-logs', 'shield', 'Platform Audit Logs')}
           <div style="border-top:1px solid var(--border-light); margin:8px 0;"></div>
@@ -115,6 +100,20 @@ window.SettingsPage = (function() {
       }
     };
     bindSectionEvents(container, state, officer);
+    if (activeSection === 'schedule' && window.MedoraAvailabilityLeave) {
+      const mountEl = container.querySelector('#cqo-al-mount');
+      if (mountEl) {
+        window.MedoraAvailabilityLeave.mount(mountEl, {
+          portalId: 'medora-compliance-quality-portal',
+          staffId: officer.employeeId || officer.medoraId || 'CQO-001',
+          staffName: officer.name || 'Compliance Officer',
+          role: officer.role || 'Compliance & Quality Officer',
+          department: officer.department || 'Quality & Compliance',
+          workingHours: (officer.workingDays ? officer.workingDays + ', ' : '') + (officer.workingHours || '08:00 AM – 05:00 PM'),
+          getAvailability: () => officer.availability || state.onlineStatus || 'Online'
+        });
+      }
+    }
   }
 
   function navItem(id, icon, label) {
@@ -216,20 +215,24 @@ window.SettingsPage = (function() {
       `;
     }
 
+    if (['shifts', 'schedule', 'attendance', 'payslips'].includes(activeSection) && window.MedoraSettingsV2 && typeof window.MedoraSettingsV2.renderPanel === 'function') {
+      const hrTab = activeSection === 'schedule' ? 'leave' : activeSection;
+      return window.MedoraSettingsV2.renderPanel(hrTab, {
+        name: officer.name || 'Compliance Officer',
+        accountId: officer.employeeId || officer.medoraId || 'CQO-2026-001',
+        staffId: officer.employeeId || officer.medoraId || 'CQO-2026-001',
+        employeeId: officer.employeeId || officer.medoraId || 'CQO-2026-001',
+        role: officer.role || 'Compliance & Quality Officer',
+        department: officer.department || 'Quality & Compliance',
+        email: officer.email || '',
+        phone: officer.phone || '',
+        shift: officer.workingHours || '08:00 AM – 05:00 PM',
+        hospital: facility.name || 'St. Jude Medical Center',
+        currency: 'GHS'
+      }, { portal: 'medora-compliance-quality-portal' });
+    }
     if (activeSection === 'schedule') {
-      return `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border-light);">
-          <div><h3 style="font-size:16px; margin:0;">Schedule &amp; Availability</h3><div class="text-sub">Personal operational availability for compliance reviews and escalations</div></div>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-save-sched">Save Availability</button>
-        </div>
-        <div class="form-grid-2">
-          <div class="form-group"><label class="form-label">Working Days</label><input type="text" class="form-control" id="sch-days" value="${C.esc(officer.workingDays)}" /></div>
-          <div class="form-group"><label class="form-label">Working Hours</label><input type="text" class="form-control" id="sch-hours" value="${C.esc(officer.workingHours)}" /></div>
-          <div class="form-group"><label class="form-label">Availability Status</label><select class="form-control" id="sch-avail"><option value="Online" ${officer.availability === 'Online' ? 'selected' : ''}>Online</option><option value="Offline" ${officer.availability === 'Offline' ? 'selected' : ''}>Offline</option></select></div>
-          <div class="form-group"><label class="form-label">Leave Status</label><input type="text" class="form-control" id="sch-leave" value="${C.esc(officer.leaveStatus)}" /></div>
-        </div>
-        <div class="form-group"><label class="form-label">Availability Notes</label><textarea class="form-control" id="sch-notes">${C.esc(officer.availabilityNotes)}</textarea></div>
-      `;
+      return '<div id="cqo-al-mount"></div>';
     }
 
     if (activeSection === 'my-activity') {

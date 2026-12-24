@@ -355,6 +355,7 @@ window.MedoraStore = (function() {
         savedState.activeFacilityId = 'st-jude'; // Permanently pinned to St. Jude Medical Center
         normalizeWards(savedState.wardsData);
         normalizeClinicalAlertsState(savedState);
+        ensureTodayDemoAppointments(savedState);
         return savedState;
       }
     } catch (e) {
@@ -363,7 +364,231 @@ window.MedoraStore = (function() {
 
     normalizeWards(defaultState.wardsData);
     normalizeClinicalAlertsState(defaultState);
+    ensureTodayDemoAppointments(defaultState);
     return defaultState;
+  }
+
+  function ensureTodayDemoAppointments(targetState) {
+    if (!targetState) return;
+    if (!Array.isArray(targetState.appointments)) targetState.appointments = [];
+    const today = new Date();
+    const fmtDate = (offset) => {
+      const d = new Date(today);
+      d.setDate(d.getDate() + offset);
+      return d.toISOString().split('T')[0];
+    };
+    const todayStr = fmtDate(0);
+    const tomorrowStr = fmtDate(1);
+    const plus2Str = fmtDate(2);
+
+    const hasToday = targetState.appointments.some(a => a && a.date === todayStr);
+    if (hasToday) return;
+
+    const pats = Array.isArray(targetState.patients) ? targetState.patients : [];
+    const docs = Array.isArray(targetState.doctors) ? targetState.doctors : [];
+    const facId = targetState.activeFacilityId || 'st-jude';
+    const pickPat = (i, fallbackName, fallbackMrn) => pats[i % (pats.length || 1)] || { id: 'P-DEMO-' + i, name: fallbackName, mrn: fallbackMrn, hospitalPatientId: fallbackMrn };
+    const pickDoc = (i) => docs[i % (docs.length || 1)] || { id: 'DOC-101', name: 'Dr. Michael Owusu', department: 'General Medicine' };
+
+    const p0 = pickPat(0, 'Kwame Mensah', 'MRN-2026-101');
+    const p1 = pickPat(1, 'Ama Osei', 'MRN-2026-102');
+    const p2 = pickPat(2, 'Yaw Boateng', 'MRN-2026-103');
+    const p3 = pickPat(3, 'Abena Asante', 'MRN-2026-104');
+    const p4 = pickPat(4, 'Kofi Darko', 'MRN-2026-105');
+    const p5 = pickPat(5, 'Efua Nyarko', 'MRN-2026-106');
+    const d0 = pickDoc(0);
+    const d1 = pickDoc(1);
+
+    const seedAppts = [
+      {
+        id: 'APT-TODAY-001',
+        encounterId: 'ENC-TODAY-001',
+        date: todayStr,
+        time: '09:00 AM',
+        patientId: p0.id,
+        patientName: p0.name,
+        hospitalPatientId: p0.hospitalPatientId || p0.id,
+        mrn: p0.mrn,
+        appointmentCategory: 'Doctor Appointment',
+        serviceName: 'General Consultation',
+        doctorId: d0.id,
+        doctorName: d0.name,
+        department: d0.department,
+        type: 'General Consultation',
+        status: 'Scheduled',
+        facilityId: facId,
+        notes: 'Routine outpatient checkup'
+      },
+      {
+        id: 'APT-TODAY-002',
+        encounterId: 'ENC-TODAY-002',
+        date: todayStr,
+        time: '09:30 AM',
+        patientId: p1.id,
+        patientName: p1.name,
+        hospitalPatientId: p1.hospitalPatientId || p1.id,
+        mrn: p1.mrn,
+        appointmentCategory: 'Laboratory Appointment',
+        serviceName: 'Complete Blood Count (CBC)',
+        orderReference: 'LAB-2026-401',
+        referringDoctor: d0.name,
+        doctorId: null,
+        doctorName: 'Not Assigned',
+        department: 'Laboratory',
+        type: 'Laboratory Appointment',
+        status: 'Confirmed',
+        facilityId: facId,
+        notes: 'Morning fasting collection slot'
+      },
+      {
+        id: 'APT-TODAY-003',
+        encounterId: 'ENC-TODAY-003',
+        date: todayStr,
+        time: '10:30 AM',
+        patientId: p2.id,
+        patientName: p2.name,
+        hospitalPatientId: p2.hospitalPatientId || p2.id,
+        mrn: p2.mrn,
+        appointmentCategory: 'Imaging / Radiology Appointment',
+        modality: 'X-ray',
+        serviceName: 'X-ray — Chest X-ray (PA/Lateral)',
+        orderReference: 'IMG-2026-218',
+        referringDoctor: d1.name,
+        doctorId: null,
+        doctorName: 'Not Assigned',
+        department: 'Imaging & Radiology',
+        type: 'Imaging / Radiology Appointment',
+        status: 'Scheduled',
+        facilityId: facId,
+        notes: ''
+      },
+      {
+        id: 'APT-TODAY-004',
+        encounterId: 'ENC-TODAY-004',
+        date: todayStr,
+        time: '11:00 AM',
+        patientId: p3.id,
+        patientName: p3.name,
+        hospitalPatientId: p3.hospitalPatientId || p3.id,
+        mrn: p3.mrn,
+        appointmentCategory: 'Doctor Appointment',
+        serviceName: 'Follow-up Consultation',
+        doctorId: d1.id,
+        doctorName: d1.name,
+        department: d1.department,
+        type: 'Follow-up Consultation',
+        status: 'Confirmed',
+        facilityId: facId,
+        notes: 'Follow-up review'
+      },
+      {
+        id: 'APT-TODAY-005',
+        encounterId: 'ENC-TODAY-005',
+        date: todayStr,
+        time: '01:30 PM',
+        patientId: p4.id,
+        patientName: p4.name,
+        hospitalPatientId: p4.hospitalPatientId || p4.id,
+        mrn: p4.mrn,
+        appointmentCategory: 'Other Department Appointment',
+        serviceName: 'Physical Therapy Assessment',
+        referralReference: 'REF-2026-089',
+        doctorId: null,
+        doctorName: 'Not Assigned',
+        department: 'Physiotherapy',
+        type: 'Other Department Appointment',
+        status: 'Scheduled',
+        facilityId: facId,
+        notes: 'Initial rehab scheduling'
+      },
+      {
+        id: 'APT-TODAY-006',
+        encounterId: 'ENC-TODAY-006',
+        date: todayStr,
+        time: '02:30 PM',
+        patientId: p5.id,
+        patientName: p5.name,
+        hospitalPatientId: p5.hospitalPatientId || p5.id,
+        mrn: p5.mrn,
+        appointmentCategory: 'Laboratory Appointment',
+        serviceName: 'HbA1c (Glycated Hemoglobin)',
+        orderReference: 'LAB-2026-409',
+        referringDoctor: d1.name,
+        doctorId: null,
+        doctorName: 'Not Assigned',
+        department: 'Laboratory',
+        type: 'Laboratory Appointment',
+        status: 'Checked-in',
+        facilityId: facId,
+        notes: ''
+      },
+      {
+        id: 'APT-UP-001',
+        encounterId: 'ENC-UP-001',
+        date: tomorrowStr,
+        time: '09:00 AM',
+        patientId: p0.id,
+        patientName: p0.name,
+        hospitalPatientId: p0.hospitalPatientId || p0.id,
+        mrn: p0.mrn,
+        appointmentCategory: 'Imaging / Radiology Appointment',
+        modality: 'CT Scan',
+        serviceName: 'CT Scan — CT Head (Non-Contrast)',
+        orderReference: 'IMG-2026-225',
+        referringDoctor: d0.name,
+        doctorId: null,
+        doctorName: 'Not Assigned',
+        department: 'Imaging & Radiology',
+        type: 'Imaging / Radiology Appointment',
+        status: 'Scheduled',
+        facilityId: facId,
+        notes: ''
+      },
+      {
+        id: 'APT-UP-002',
+        encounterId: 'ENC-UP-002',
+        date: tomorrowStr,
+        time: '10:00 AM',
+        patientId: p3.id,
+        patientName: p3.name,
+        hospitalPatientId: p3.hospitalPatientId || p3.id,
+        mrn: p3.mrn,
+        appointmentCategory: 'Doctor Appointment',
+        serviceName: 'Teleconsultation',
+        doctorId: d0.id,
+        doctorName: d0.name,
+        department: d0.department,
+        type: 'Teleconsultation',
+        status: 'Confirmed',
+        facilityId: facId,
+        notes: ''
+      },
+      {
+        id: 'APT-UP-003',
+        encounterId: 'ENC-UP-003',
+        date: plus2Str,
+        time: '11:30 AM',
+        patientId: p4.id,
+        patientName: p4.name,
+        hospitalPatientId: p4.hospitalPatientId || p4.id,
+        mrn: p4.mrn,
+        appointmentCategory: 'Other Department Appointment',
+        serviceName: 'Nutritional Assessment',
+        referralReference: 'REF-2026-094',
+        doctorId: null,
+        doctorName: 'Not Assigned',
+        department: 'Dietetics & Nutrition',
+        type: 'Other Department Appointment',
+        status: 'Scheduled',
+        facilityId: facId,
+        notes: ''
+      }
+    ];
+
+    const existingIds = new Set(targetState.appointments.map(a => a && a.id));
+    seedAppts.forEach(a => {
+      if (!existingIds.has(a.id)) targetState.appointments.unshift(a);
+    });
   }
 
   let state = loadInitialState();
@@ -878,6 +1103,24 @@ window.MedoraStore = (function() {
 
     state.patients.unshift(newPatient);
 
+    // Sync registered patient record to shared MedoraBridge (non-clinical identifiers only)
+    if (window.MedoraBridge && typeof window.MedoraBridge.upsert === 'function') {
+      try {
+        window.MedoraBridge.upsert('patients', {
+          id: newPatient.id,
+          hospitalPatientId: newPatient.hospitalPatientId || newPatient.id,
+          medoraId: newPatient.medoraId || '',
+          mrn: newPatient.mrn,
+          name: newPatient.name,
+          gender: newPatient.gender,
+          dob: newPatient.dob,
+          phone: newPatient.phone,
+          consentStatus: newPatient.consentStatus,
+          facilityId: newPatient.facilityId
+        }, 'medora-reception-portal');
+      } catch (_e) {}
+    }
+
     // Register in demonstration universalMedoraRegistry as well
     if (!Array.isArray(state.universalMedoraRegistry)) state.universalMedoraRegistry = [];
     if (!state.universalMedoraRegistry.some(r => r.medoraId === newPatient.medoraId)) {
@@ -1141,6 +1384,24 @@ window.MedoraStore = (function() {
     };
 
     state.patients.unshift(newPatient);
+
+    // Sync registered patient record to shared MedoraBridge (non-clinical identifiers only)
+    if (window.MedoraBridge && typeof window.MedoraBridge.upsert === 'function') {
+      try {
+        window.MedoraBridge.upsert('patients', {
+          id: newPatient.id,
+          hospitalPatientId: newPatient.hospitalPatientId || newPatient.id,
+          medoraId: newPatient.medoraId || '',
+          mrn: newPatient.mrn,
+          name: newPatient.name,
+          gender: newPatient.gender,
+          dob: newPatient.dob,
+          phone: newPatient.phone,
+          consentStatus: newPatient.consentStatus,
+          facilityId: newPatient.facilityId
+        }, 'medora-reception-portal');
+      } catch (_e) {}
+    }
 
     // Add to Identity Verification Queue for later reconciliation
     if (!Array.isArray(state.identityRecords)) state.identityRecords = [];
@@ -1411,6 +1672,24 @@ window.MedoraStore = (function() {
 
     state.patients.unshift(newPatient);
 
+    // Sync registered patient record to shared MedoraBridge (non-clinical identifiers only)
+    if (window.MedoraBridge && typeof window.MedoraBridge.upsert === 'function') {
+      try {
+        window.MedoraBridge.upsert('patients', {
+          id: newPatient.id,
+          hospitalPatientId: newPatient.hospitalPatientId || newPatient.id,
+          medoraId: newPatient.medoraId || '',
+          mrn: newPatient.mrn,
+          name: newPatient.name,
+          gender: newPatient.gender,
+          dob: newPatient.dob,
+          phone: newPatient.phone,
+          consentStatus: newPatient.consentStatus,
+          facilityId: newPatient.facilityId
+        }, 'medora-reception-portal');
+      } catch (_e) {}
+    }
+
     // Append St. Jude Medical Center association to universalMedoraRegistry
     const regItem = (state.universalMedoraRegistry || []).find(r => r.medoraId === rec.medoraId);
     if (regItem) {
@@ -1609,45 +1888,112 @@ window.MedoraStore = (function() {
     });
   }
 
+  // Cross-portal appointment sync helper (MedoraBridge)
+  function syncAppointmentToBridge(appt, action = 'upsert') {
+    if (!appt || !window.MedoraBridge || typeof window.MedoraBridge.upsert !== 'function') return;
+    try {
+      const cat = appt.appointmentCategory || 'Doctor Appointment';
+      const workflowTarget =
+        cat === 'Laboratory Appointment' ? 'laboratory-scheduling' :
+        cat === 'Imaging / Radiology Appointment' ? 'imaging-scheduling' :
+        cat === 'Other Department Appointment' ? 'department-scheduling' :
+        'doctor-appointments';
+      window.MedoraBridge.upsert('appointments', {
+        id: appt.id,
+        encounterId: appt.encounterId || null,
+        appointmentCategory: cat,
+        workflowTarget,
+        type: appt.type || cat,
+        serviceName: appt.serviceName || '',
+        modality: appt.modality || '',
+        orderReference: appt.orderReference || '',
+        referralReference: appt.referralReference || '',
+        referringDoctor: appt.referringDoctor || '',
+        patientId: appt.patientId,
+        patientName: appt.patientName,
+        mrn: appt.mrn || '',
+        doctorId: appt.doctorId || null,
+        doctorName: appt.doctorName || 'Not Assigned',
+        department: appt.department || 'General Medicine',
+        date: appt.date,
+        time: appt.time,
+        status: appt.status || 'Scheduled',
+        facilityId: appt.facilityId || state.activeFacilityId,
+        notes: appt.notes || '',
+        isClinicalOrder: false,
+        syncAction: action
+      }, 'medora-reception-portal');
+    } catch (_e) {
+      // Keep local workflow functional even if bridge is unavailable
+    }
+  }
+
   // Appointment Management
   function bookAppointment(apptData) {
-    const doctor = state.doctors.find(d => d.id === apptData.doctorId);
+    const category = apptData.appointmentCategory || 'Doctor Appointment';
+    const isDoctorAppt = category === 'Doctor Appointment';
+    const doctor = apptData.doctorId ? state.doctors.find(d => d.id === apptData.doctorId) : null;
     const patient = state.patients.find(p => p.id === apptData.patientId);
 
-    // Availability, Blocked & Double Booking Check
-    const dateSlots = getDoctorSlotsForDate(apptData.doctorId, apptData.date);
-    const slotInfo = dateSlots.find(s => s.time === apptData.time);
-    if (slotInfo && slotInfo.status === 'Unavailable') {
-      throw new Error(`Time slot ${apptData.time} is unavailable (${slotInfo.reason}) for ${doctor ? doctor.name : 'the doctor'}.`);
+    // Availability, Blocked & Double Booking Check (when a doctor is assigned)
+    if (doctor) {
+      const dateSlots = getDoctorSlotsForDate(doctor.id, apptData.date);
+      const slotInfo = dateSlots.find(s => s.time === apptData.time);
+      if (slotInfo && slotInfo.status === 'Unavailable') {
+        throw new Error(`Time slot ${apptData.time} is unavailable (${slotInfo.reason}) for ${doctor.name}.`);
+      }
+      const existing = state.appointments.find(a =>
+        a.doctorId === doctor.id &&
+        a.date === apptData.date &&
+        a.time === apptData.time &&
+        a.status !== 'Cancelled'
+      );
+      if (existing || (slotInfo && slotInfo.status === 'Booked')) {
+        throw new Error(`Time slot ${apptData.time} is already booked for ${doctor.name} on ${apptData.date}. Please choose another slot.`);
+      }
+    } else {
+      // Duplicate prevention for non-doctor scheduled appointments (same patient + category + service + date + time)
+      const dupNonDoc = state.appointments.find(a =>
+        a.patientId === apptData.patientId &&
+        (a.appointmentCategory || 'Doctor Appointment') === category &&
+        a.date === apptData.date &&
+        a.time === apptData.time &&
+        a.status !== 'Cancelled'
+      );
+      if (dupNonDoc) {
+        throw new Error(`An identical ${category} is already booked for this patient on ${apptData.date} at ${apptData.time}.`);
+      }
     }
-    const existing = state.appointments.find(a =>
-      a.doctorId === apptData.doctorId &&
-      a.date === apptData.date &&
-      a.time === apptData.time &&
-      a.status !== 'Cancelled'
-    );
 
-    if (existing || (slotInfo && slotInfo.status === 'Booked')) {
-      throw new Error(`Time slot ${apptData.time} is already booked for ${doctor ? doctor.name : 'the doctor'} on ${apptData.date}. Please choose another slot.`);
-    }
+    const defaultDept =
+      category === 'Laboratory Appointment' ? 'Laboratory' :
+      category === 'Imaging / Radiology Appointment' ? 'Imaging & Radiology' :
+      (apptData.department || (doctor ? doctor.department : 'Not Assigned'));
 
     const newAppt = {
-      id: 'APT-2026-' + Math.floor(100 + Math.random() * 900),
+      id: 'APT-2026-' + Math.floor(100 + Math.random() * 900) + '-' + Date.now().toString(36).slice(-2).toUpperCase(),
       encounterId: 'ENC-2026-' + Math.floor(200 + Math.random() * 799),
       date: apptData.date,
       time: apptData.time,
       patientId: patient ? patient.id : 'P-UNKNOWN',
-      patientName: patient ? patient.name : apptData.patientName,
+      patientName: patient ? patient.name : (apptData.patientName || 'Registered Patient'),
+      hospitalPatientId: patient ? (patient.hospitalPatientId || patient.id) : '',
       mrn: patient ? patient.mrn : 'MRN-NEW',
-      doctorId: doctor ? doctor.id : 'DOC-101',
-      doctorName: doctor ? doctor.name : 'Attending Physician',
-      department: doctor ? doctor.department : (apptData.department || 'General Medicine'),
-      type: apptData.type || 'In-person Consultation',
+      appointmentCategory: category,
+      serviceName: apptData.serviceName || '',
+      modality: apptData.modality || '',
+      orderReference: apptData.orderReference || '',
+      referralReference: apptData.referralReference || '',
+      referringDoctor: apptData.referringDoctor || '',
+      doctorId: doctor ? doctor.id : null,
+      doctorName: doctor ? doctor.name : 'Not Assigned',
+      department: doctor ? (apptData.department || doctor.department) : defaultDept,
+      type: apptData.type || (isDoctorAppt ? 'General Consultation' : category),
       status: 'Scheduled',
       linkedInvoiceId: null,
-      billingStatus: 'Pending',
+      billingStatus: isDoctorAppt ? 'Pending' : 'Not Generated',
       facilityId: state.activeFacilityId,
-      notes: apptData.notes || 'Routine consultation booked via Reception Portal.'
+      notes: apptData.notes || ''
     };
 
     state.appointments.unshift(newAppt);
@@ -1671,8 +2017,11 @@ window.MedoraStore = (function() {
       }
     }
 
-    addAuditLog('Appointment Management', 'Book Appointment', `${newAppt.id} (${newAppt.patientName})`, `${newAppt.date} ${newAppt.time} — ${newAppt.doctorName}`);
-    autoGenerateConsultationCharge(newAppt.id);
+    addAuditLog('Appointment Management', 'Book Appointment', `${newAppt.id} (${newAppt.patientName})`, `${category} | ${newAppt.date} ${newAppt.time} — ${newAppt.doctorName}`);
+    if (isDoctorAppt && doctor) {
+      autoGenerateConsultationCharge(newAppt.id);
+    }
+    syncAppointmentToBridge(newAppt, 'create');
     save();
     return newAppt;
   }
@@ -1681,24 +2030,26 @@ window.MedoraStore = (function() {
     const appt = state.appointments.find(a => a.id === id);
     if (!appt) return false;
 
-    const doctor = state.doctors.find(d => d.id === appt.doctorId);
+    const doctor = appt.doctorId ? state.doctors.find(d => d.id === appt.doctorId) : null;
     const todayStr = new Date().toISOString().split('T')[0];
 
-    // Check if new slot is blocked or already booked by another appointment
-    const targetSlots = getDoctorSlotsForDate(appt.doctorId, newDate);
-    const slotInfo = targetSlots.find(s => s.time === newTime);
-    if (slotInfo && slotInfo.status === 'Unavailable') {
-      throw new Error(`Slot ${newTime} on ${newDate} is unavailable (${slotInfo.reason}).`);
-    }
-    const conflicting = state.appointments.find(a =>
-      a.id !== id &&
-      a.doctorId === appt.doctorId &&
-      a.date === newDate &&
-      a.time === newTime &&
-      a.status !== 'Cancelled'
-    );
-    if (conflicting) {
-      throw new Error(`Slot ${newTime} on ${newDate} is already booked for ${appt.doctorName}. Please select another available slot.`);
+    // Check if new slot is blocked or already booked by another appointment (when a doctor is assigned)
+    if (doctor) {
+      const targetSlots = getDoctorSlotsForDate(doctor.id, newDate);
+      const slotInfo = targetSlots.find(s => s.time === newTime);
+      if (slotInfo && slotInfo.status === 'Unavailable') {
+        throw new Error(`Slot ${newTime} on ${newDate} is unavailable (${slotInfo.reason}).`);
+      }
+      const conflicting = state.appointments.find(a =>
+        a.id !== id &&
+        a.doctorId === doctor.id &&
+        a.date === newDate &&
+        a.time === newTime &&
+        a.status !== 'Cancelled'
+      );
+      if (conflicting) {
+        throw new Error(`Slot ${newTime} on ${newDate} is already booked for ${appt.doctorName}. Please select another available slot.`);
+      }
     }
 
     const oldDate = appt.date;
@@ -1745,6 +2096,7 @@ window.MedoraStore = (function() {
     }
 
     addAuditLog('Appointment Management', 'Reschedule Appointment', `${appt.id} (${appt.patientName})`, `Released ${oldSchedule} → Booked ${newDate} at ${newTime}`);
+    syncAppointmentToBridge(appt, 'reschedule');
     save();
     return true;
   }
@@ -1766,6 +2118,7 @@ window.MedoraStore = (function() {
         }
       }
       addAuditLog('Appointment Management', 'Cancel Appointment', `${appt.id} (${appt.patientName})`, reason || 'Patient Request');
+      syncAppointmentToBridge(appt, 'cancel');
       save();
       return true;
     }
@@ -1777,6 +2130,7 @@ window.MedoraStore = (function() {
     if (appt) {
       appt.status = 'Confirmed';
       addAuditLog('Appointment Management', 'Confirm Appointment', `${appt.id} (${appt.patientName})`, 'Confirmed');
+      syncAppointmentToBridge(appt, 'confirm');
       save();
       return true;
     }
@@ -2134,25 +2488,28 @@ window.MedoraStore = (function() {
       appt.status = 'Checked-in';
       appt.checkinDate = now.toISOString().split('T')[0];
       appt.checkinTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const doctor = state.doctors.find(d => d.id === appt.doctorId);
+      const doctor = appt.doctorId ? state.doctors.find(d => d.id === appt.doctorId) : null;
 
-      // Ensure single queue entry exists (no duplicates)
+      // Ensure single queue entry exists per appointment/department (no duplicates)
       const existingQueue = state.queue.find(q =>
-        q.patientId === appt.patientId &&
-        q.doctorId === appt.doctorId &&
+        ((q.appointmentId && q.appointmentId === appt.id) ||
+         (q.patientId === appt.patientId && q.department === appt.department && (q.doctorId || null) === (appt.doctorId || null))) &&
         ['Waiting', 'Called', 'In Consultation'].includes(q.status)
       );
       if (!existingQueue) {
         const token = generateNextQueueToken();
         state.queue.push({
           token,
+          appointmentId: appt.id,
+          appointmentCategory: appt.appointmentCategory || 'Doctor Appointment',
+          serviceName: appt.serviceName || '',
           patientId: appt.patientId,
           patientName: appt.patientName,
           mrn: appt.mrn || 'MRN-RECORD',
           department: appt.department,
-          doctorId: appt.doctorId,
-          doctorName: appt.doctorName,
-          room: doctor ? (doctor.room || 'Consulting Room 1') : 'Consulting Room 1',
+          doctorId: appt.doctorId || null,
+          doctorName: appt.doctorName || 'Not Assigned',
+          room: doctor ? (doctor.room || 'Consulting Room 1') : `${appt.department || 'Service'} Desk`,
           arrivalTime: appt.checkinTime,
           waitingDuration: '0 mins',
           priority: 'Normal',
@@ -2161,7 +2518,8 @@ window.MedoraStore = (function() {
         });
       }
 
-      addAuditLog('Check-in / Check-out', 'Complete Outpatient Check-in', `${appt.id} (${appt.patientName})`, `Arrived ${appt.checkinDate} ${appt.checkinTime}`);
+      addAuditLog('Check-in / Check-out', 'Complete Outpatient Check-in', `${appt.id} (${appt.patientName})`, `Arrived ${appt.checkinDate} ${appt.checkinTime} → ${appt.department} Queue`);
+      syncAppointmentToBridge(appt, 'checkin');
       save();
       return true;
     }
